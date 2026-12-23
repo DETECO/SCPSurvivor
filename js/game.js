@@ -535,6 +535,8 @@ G.Game = (() => {
   }
 
   function renderTechnical() {
+    // The map outlives its operator after returning to the archive.
+    if (!pl) { ctx.clearRect(0, 0, w, h); return; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h); ctx.imageSmoothingEnabled = false;
     ctx.save(); ctx.scale(G.Camera.scale, G.Camera.scale); G.Camera.apply(ctx);

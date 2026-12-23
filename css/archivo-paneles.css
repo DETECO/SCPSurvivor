@@ -187,3 +187,5 @@
   #operations-menu .operations-role-cards-large button[aria-pressed=true] {animation:archivo-ficha .26s ease-out}
   @keyframes archivo-ficha {from {filter:brightness(1.55);transform:scale(.97)}}
 }
+body #technical-pause.overlay > .panel { background:var(--file-steel); border:var(--file-edge); border-top:3px solid #cf6334; color:var(--op-ink) }
+#technical-pause #expanded-build { background:#131619; border-color:#806646; color:#efdeb9 }
