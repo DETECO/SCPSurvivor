@@ -30,6 +30,12 @@ Al entrar en un banco de [niebla](js/world/scene-fog.js), el radar pasa de 900 a
 
 En detalle alto, los seis [operadores](js/ui/operadores-umbral.js) combinan torso, casco y piernas de 48 px con los brazos, manos, armas y caídas del montaje previo. [El Rezagado y El Farol Ciego](docs/areas/ENTIDADES_UMBRAL.md) son conceptos de diseño. El [análisis de la expedición](docs/areas/ESTRUCTURA_ROGUELIKE.md) describe los encuentros activos y el riesgo de repetición.
 
+## Linterna y movimiento
+
+El haz usa la lente del arma principal desde el inicio y durante el apagón. Cada modelo tiene un soporte ajustado al agarre. En equipo doble se emite un solo haz. [Captura de M01](docs/gestion/evidencias/combate-umbral/m01-luz.png) y [montajes](docs/gestion/evidencias/combate-umbral/montajes-luz.png).
+
+Los diez comunes usan ciclos de movimiento por distancia y caída en etapas con las poses existentes. Faltan secuencias independientes dibujadas. En Chromium se comprobaron cuatro sectores en ambas resoluciones y 224 montajes. Pasaron 20 pruebas específicas. La batería completa de 368 corresponde al corte anterior. En tres simulaciones con Guardia inmóvil y disparo automático la supervivencia fue de 19 a 21 segundos. Falta evaluar esquivas, rutas y progresión antes de ajustar dificultad.
+
 ## Trabajo por área
 
 ### Combate — corrección de proporciones y enemigos comunes (23 de diciembre)

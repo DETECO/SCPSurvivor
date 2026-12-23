@@ -138,7 +138,8 @@ G.MonstruosUmbralAI = (() => {
     const pace=e.spd*fog, x=e.x,y=e.y;
     e.x+=dx*pace*dt;e.y+=dy*pace*dt;
     G.World.collide?.(e);
-    const moving=Math.hypot(e.x-x,e.y-y)>.25;
+    const distance=Math.hypot(e.x-x,e.y-y),moving=distance>.01;
+    e.stride=((e.stride||0)+distance)%1200;
     if(e.anim)e.anim.dir=G.Sprites.dirFromAngle(moving?Math.atan2(dy,dx):Math.atan2(pl.y-e.y,pl.x-e.x));
     e.anim?.loop?.(moving?'Walk':'Idle',moving?Math.max(.6,pace/70):1);
   }

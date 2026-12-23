@@ -115,6 +115,14 @@ G.MonstruosUmbralArt = (() => {
     }
   }
 
+  // Quantized motion driven by distance. Stationary monsters keep their feet planted.
+  const motion={
+    'rastrero-moqueta':['crawl',20], 'babosa-cobre':['crawl',30],
+    'polilla-tubo':['flutter',15], 'caja-carga':['hop',24],
+    'marco-ciego':['step',30], 'senalero-torcido':['step',20],
+    'archivista-grapas':['step',24], 'valvula-respirante':['hop',30],
+    'ascensor-sin-puertas':['slide',40], 'casillero-cazador':['step',40]
+  };
   function draw(ctx, enemy, x, y, opts = {}) {
     const id = monsterId(enemy);
     if (!valid(id)) return false;
@@ -128,19 +136,24 @@ G.MonstruosUmbralArt = (() => {
 
     // Movement presentation is subtle, anchored to the opaque baseline.
     // The actual mechanics live in Enemy, independent from the artwork.
-    const time = Number(enemy.bob) || 0;
+
     const progress = clamp(Number(enemy.monsterProgress) || 0, 0, 1);
+    const [kind,period]=motion[id],step=Math.floor((enemy.stride||0)*8/period)%8;
+    const beat=[0, .7,1,.7,0,-.7,-1,-.7][step];
+    const walking=enemy.anim?.cur==='Walk'&&(!enemy.monsterPhase||enemy.monsterPhase==='approach');
+    let lean=0;
     if (enemy.dead) {
-      // There is no approved death pose yet; flatten the recovery silhouette.
-      const fade = clamp(Number(enemy.fade) || 0, 0, 1);
-      sx = 1.11 + 0.05 * fade;
-      sy = 0.34 - 0.12 * fade;
-    } else if (enemy.monsterPhase === 'approach' || !enemy.monsterPhase) {
-      const beat = Math.sin(time * 1.65);
-      if (id === 'polilla-tubo') lift = 1 + 1.5 * beat;
-      else if (id === 'rastrero-moqueta' || id === 'babosa-cobre') {
-        sx = 1 + 0.035 * beat; sy = 1 - 0.06 * beat;
-      } else { sy = 1 + 0.025 * beat; }
+      const fall=clamp((.9-enemy.fade)/.42,0,1);
+      const k=Math.floor(fall*7)/7;
+      sy=1-.77*k*k;sx=1+.13*k;
+      lean=(dir>4?-1:1)*k*(kind==='crawl'?.14:.83);
+      lift=kind==='flutter'?6*(1-k):0;
+    } else if (walking) {
+      if(kind==='flutter'){lift=4+3*beat;sx=1-.18*Math.abs(beat);}
+      if(kind==='hop'){lift=Math.round(5*Math.max(0,beat));sy=1+.07*beat;}
+      if(kind==='slide'){lift=2+beat;lean=.025*beat;}
+      if(kind==='step'){lift=0;lean=.055*beat;}
+      if(kind==='crawl'){sx=1+.09*beat;sy=1-.08*beat;}
     } else if (enemy.monsterPhase === 'warn') {
       sy = 1 - 0.045 * Math.sin(progress * Math.PI);
     } else if (enemy.monsterPhase === 'attack') {
@@ -155,7 +168,26 @@ G.MonstruosUmbralArt = (() => {
     // Outer Enemy.draw already sets opacity. Do not fade a second time.
     if (opts.alpha != null) ctx.globalAlpha = Math.min(ctx.globalAlpha, clamp(opts.alpha, 0, 1));
     const img = opts.flash && G.Sprites?.white ? G.Sprites.white(sheet.img) : sheet.img;
-    ctx.drawImage(img, frame * sheet.size, dir * sheet.size, sheet.size, sheet.size,
+    if(lean){ctx.translate(x,y);ctx.rotate(lean);ctx.translate(-x,-y);}
+    if(walking&&(kind==='step'||kind==='crawl'||kind==='flutter')&&!enemy.dead){
+      const n=sheet.size,left=Math.round(x-bounds.ax*scaleX),top=Math.round(y-lift-bounds.ay*scaleY);
+      const split=kind==='step'?Math.max(0,Math.floor(bounds.ay-n*.18)):0;
+      const part=(u,v,w,h,dx,dy)=>{
+        if(h<=0)return;
+        ctx.drawImage(img,frame*n+u,dir*n+v,w,h,left+Math.round(u*scaleX)+dx,top+Math.round(v*scaleY)+dy,
+          Math.round((u+w)*scaleX)-Math.round(u*scaleX),Math.round((v+h)*scaleY)-Math.round(v*scaleY));
+      };
+      if(kind==='crawl'){
+        for(let i=0;i<4;i++)part(i*n/4,0,n/4,n,0,-Math.round(1.6*Math.sin((step+i)*Math.PI/4)));
+      }else{
+        part(0,0,n,split,0,0);
+        for(const side of [-1,1]){
+          const dx=kind==='step'?Math.round(1.5*side*beat):0;
+          const dy=kind==='step'?Math.round(lift-2*Math.max(0,beat*side)):0;
+          part(side<0?0:n/2,split,n/2,n-split,dx,dy);
+        }
+      }
+    }else ctx.drawImage(img, frame * sheet.size, dir * sheet.size, sheet.size, sheet.size,
       Math.round(x - bounds.ax * scaleX),
       Math.round(y - lift - bounds.ay * scaleY),
       Math.max(1, Math.round(sheet.size * scaleX)),

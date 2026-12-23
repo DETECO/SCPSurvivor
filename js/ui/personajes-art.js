@@ -77,9 +77,22 @@ G.PersonajesArt=(()=>{
   bone(ctx,img,a.cat.parts[48],shoulder,e,Math.max(2,Math.round(a.n*(a.cat.rig?.armWidth??.1))));bone(ctx,img,a.cat.parts[49],e,hand,Math.max(2,Math.round(a.n*(a.cat.rig?.armWidth??.08))));
  }
  function aimFor(pl,w){const t=w._aimTarget;return t&&!t.dead&&t.hp>0&&Number.isFinite(t.x)&&Number.isFinite(t.y)?Math.atan2(t.y-pl.y,t.x-pl.x):Number.isFinite(pl.weaponAim)?pl.weaponAim:Number.isFinite(pl.aim)?pl.aim:0;}
+ // Position along the grip-to-tip axis, rail offset and housing length in 32px units.
+ const lamps=Object.freeze({
+  pistol:[.82,1.45,2.6],smg:[.77,1.7,3],shotgun:[.68,1.65,3.3],
+  baton:[.29,.95,2.3],CC04:[.22,1,2.2],F24:[.24,1,2.2],
+  AR01:[.12,1.2,2],AN09:[.15,1,2],IN03:[.66,2,3],
+  FR07:[.69,1.5,3.2],PE04:[.7,2.65,3.5],RU04:[.62,1.7,2.7],TE01:[.81,1.55,2.6]
+ });
+ function lens(model,n,grip,end,angle){
+  const [t,offset,len]=lamps[model]||lamps.pistol,k=n/32;
+  const side=Math.cos(angle)<-1e-6?-1:1;
+  return {x:grip.x+(end.x-grip.x)*t-Math.sin(angle)*offset*k*side,
+   y:grip.y+(end.y-grip.y)*t+Math.cos(angle)*offset*k*side,length:len*k};
+ }
  function armed(ctx,a,p,img,w,angle,index,count,onLamp){
   const swinging=['baton','CC04','F24'].includes(w.model),n=a.n,wa=angle+(swinging&&w.flash>0?-.7+(1-Math.min(1,w.flash/.16))*1.4:0),ca=Math.cos(wa),sa=Math.sin(wa),side=count===2?(index===0?1:-1):0;
-  const native=w.model!=='pistol',recoil=native&&w.model!=='baton'?n*.035*Math.min(1,(w.flash||0)/.09):0,lower=native&&w.reload>0?n*.025:0;
+  const native=w.model!=='pistol',recoil=!swinging?n*(native?.035:.017)*Math.min(1,(w.flash||0)/.09):0,lower=native&&w.reload>0?n*.025:0;
   const pivot={x:p.origin.x+ca*(n*.18-recoil)-sa*side*n*.09,y:p.origin.y+sa*(n*.18-recoil)+ca*side*n*.09+lower};
   // Seat the single long axis at the shoulder when aiming north so the muzzle clears the helmet.
   if(n===32&&G.OperadoresUmbral&&count===1&&!swinging&&sa<0)pivot.x+=n*.19*sa*sa;
@@ -105,8 +118,13 @@ G.PersonajesArt=(()=>{
   }
   if(w.flash>0)particles?.draw(ctx,w.model,origin,wa,w.flash,n);
   paintHand(hands[0]);
-  if(index===0&&onLamp&&G.SceneDarkness?.enabled?.()&&G.SceneDarkness.on()){
-   const target=approved?.muzzle||approved?.tip||hand(n*.3,0),k=G.SceneDarkness.progress(),lamp={x:target.x-ca*n*.3*(1-k),y:target.y-sa*n*.3*(1-k)};ctx.save();ctx.globalAlpha*=k;ctx.translate(lamp.x,lamp.y);ctx.rotate(wa);ctx.fillStyle='#263039';ctx.fillRect(-n*.13,n*.03,n*.16,n*.1);ctx.fillStyle='#fff2b6';ctx.fillRect(n*.01,n*.045,Math.max(1,n*.035),Math.max(1,n*.06));ctx.restore();onLamp(lamp,wa);
+  if(index===0&&onLamp&&G.SceneDarkness?.enabled?.()){
+   const lamp=lens(w.model,n,hands[0],origin||hand(n*.25,0),wa),u=n/32;
+   ctx.save();ctx.translate(lamp.x,lamp.y);ctx.rotate(wa);
+   ctx.fillStyle='#101c22';ctx.fillRect(-lamp.length,-u,lamp.length,2*u);
+   ctx.fillStyle='#64777a';ctx.fillRect(-lamp.length,-u,lamp.length,.55*u);
+   ctx.fillStyle='#fff4bf';ctx.fillRect(-u,-.65*u,u,1.3*u);
+   ctx.restore();onLamp(lamp,wa);
   }
  }
  function drawWeapons(ctx,pl,options={},weapons=[]){
@@ -134,5 +152,5 @@ G.PersonajesArt=(()=>{
   if(enabled()&&player&&!asset(G.SPRITE_META[player.anim?.dex]?.characterId)?.ready)messages.push('Piezas del personaje no disponibles; dibujo de respaldo.');
   return{message:messages.join(' '),missingModels,approvedPistolReady};
  }
- return{preload,draw,drawWeapons,drawAlly,status,weaponScale,calibrateMount};
+ return{preload,draw,drawWeapons,drawAlly,status,lens,weaponScale,calibrateMount};
 })();

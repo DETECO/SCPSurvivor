@@ -62,6 +62,7 @@ try:
                 }""")
                 assert data['sector']==sector and not data['closed']
                 assert set(data['actual'])==set(data['locals']),data
+                page.wait_for_function("()=>Number.isFinite(G.Game.player._sceneFlashlight?.aim)")
                 maps.append(data['map'])
                 # Walk the clock for some seconds through actual simulation, without damage
                 # to the player. This is not a scripted spawn or a separate test map.
@@ -80,6 +81,14 @@ try:
                   const ctx=canvas.getContext('2d'), results=[];
                   for(const id of ids) {
                     const e=new G.Enemy(G.MonstruosUmbral.defs[id],0,0,{hp:1,spd:1,dmg:1});
+                    e.anim.cur='Walk';e.monsterPhase='approach';
+                    for(let i=0;i<10;i++){
+                      e.stride=i*4;e.dead=false;
+                      G.MonstruosUmbralArt.draw(ctx,e,120,120);
+                      e.dead=true;e.fade=.9-i*.09;
+                      G.MonstruosUmbralArt.draw(ctx,e,120,120);
+                    }
+                    e.dead=false;
                     for(let dir=0;dir<8;dir++) {
                       e.anim.dir=dir;
                       for(const phase of ['approach','warn','attack','recover']){

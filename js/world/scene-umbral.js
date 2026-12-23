@@ -163,13 +163,14 @@ G.Umbral = (() => {
     c.beginPath();c.ellipse(-9,1,phase*20+1,phase*6+1,0,0,Math.PI*2);c.stroke();c.restore();
   }
   function beam(c,fixture,p){
-    const a=Number.isFinite(p.weaponAim)?p.weaponAim:(p.aim||0);
-    const o={x:p.x+9*Math.cos(a),y:p.y-16+9*Math.sin(a)};
+    const o=p._sceneFlashlight;if(!o)return;
+    const a=o.aim;
     const light=G.SceneDarkness,range=258,points=light.visibility(o,a,.44,range,light.segmentsFor(fixture,o,range));
     c.save();c.globalCompositeOperation='screen';c.beginPath();c.moveTo(o.x,o.y);
+    c.globalAlpha*=1-light.progress();
     for(const point of points)c.lineTo(point.x,point.y);
     c.closePath();c.clip();c.translate(o.x,o.y);c.rotate(a);
-    const rgb='255,230,161',active=p.fieldWeapons?.some(w=>w.flash>0);
+    const rgb='255,230,161',active=p.fieldWeapons?.[0]?.flash>0;
     glow(c,62,0,207,99,rgb,active?.40:.26);
     glow(c,35,0,175,42,'255,253,215',.10);
     c.restore();
@@ -186,7 +187,7 @@ G.Umbral = (() => {
       if(!G.SceneP1Full.blocked(f,px,py,42*scale))pool(c,px,py,scale,p,t);
     });
     for(const leak of f.leaks||[])if(cam.sees(leak.x,leak.y,95))pool(c,leak.x,leak.y,1,p,t,true);
-    if(!G.SceneDarkness.on())beam(c,fixture,p);
+
   }
   function shadowVector(x,y){
     let d=310,ox=22,oy=14;
@@ -228,6 +229,7 @@ G.Umbral = (() => {
     c.restore();
   }
   function air(c,cam,fixture,p,t){
+    if(!G.SceneDarkness.on()||G.SceneDarkness.progress()<1)beam(c,fixture,p);
     c.save();c.globalCompositeOperation='screen';
     for(const l of lamps){
       const rgb=l.rgb||style.bulb;

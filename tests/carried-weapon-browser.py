@@ -11,7 +11,7 @@ ORIGIN = 'http://127.0.0.1:4128/'
 def route(request):
     if not request.request.url.startswith(ORIGIN):
         return request.abort()
-    path = (ROOT / request.request.url[len(ORIGIN):].split('?', 1)[0]).resolve()
+    path = (ROOT / (request.request.url[len(ORIGIN):].split('?', 1)[0] or 'index.html')).resolve()
     if not path.is_relative_to(ROOT) or not path.is_file():
         return request.fulfill(status=404)
     return request.fulfill(path=str(path),content_type=mimetypes.guess_type(path.name)[0] or 'application/octet-stream')
@@ -32,10 +32,17 @@ QA = r"""(mode) => {
   p.x=x;p.y=y;p.weaponAim=p.aim=angle;
   images=[];effects=[];
   const w=selected.map(model=>({model,flash:.07,reload:0}));
+  p._sceneFlashlight=null;
   if(ally){
    G.PersonajesArt.drawAlly(ctx,{characterId:'apoyo',x,y,tx:x+5,ty:y,aim:angle,flash:.07,anim:p.anim,weapon:w[0]});
   }else{
    P.drawWeapons(ctx,p,{behind:true},w);P.draw(ctx,p.anim,x,y,{});P.drawWeapons(ctx,p,{behind:false},w);
+  }
+  if(!ally){
+   const l=p._sceneFlashlight;
+   if(!l||!Number.isFinite(l.x+l.y+l.aim)||Math.hypot(l.x-x,l.y-y)>75)throw Error('lens '+selected);
+   const p0=effects.find(f=>f[0]===selected[0]);
+   if(Math.abs(l.aim-p0[2])>1e-6)throw Error('lens aim '+selected);
   }
   if(images.length!==selected.length||effects.length!==selected.length)throw Error('draw/particle count '+selected);
   for(const model of selected){
@@ -73,7 +80,7 @@ def main():
             errors=[]
             page.on('pageerror',lambda error:errors.append(str(error)))
             page.route('**/*',route)
-            page.goto(ORIGIN+'dev.html?prueba=combate-v2&graficos='+mode,wait_until='domcontentloaded')
+            page.goto(ORIGIN+'?graficos='+mode,wait_until='domcontentloaded')
             page.locator('#btn-technical-start:visible').click(timeout=30000)
             page.wait_for_function("()=>G.Game.state==='playing'")
             page.evaluate("()=>G.Game.togglePause()")
