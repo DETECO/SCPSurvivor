@@ -10,6 +10,7 @@
     return len <= reach;
   }
   function tick(e, dt, pl) {
+    if (e.def?.monsterId) return G.MonstruosUmbralAI.tick(e, dt, pl);
     if (e.behavior === 'biological') return G.BiologicalAI.tick(e, dt, pl);
     if (e.behavior === 'containmentBoss') return G.ContainmentBoss.tick(e, dt, pl);
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
@@ -53,6 +54,7 @@
     e.anim.loop(moving ? 'Walk' : 'Idle', moving ? Math.max(0.6, pace / 70) : 1);
   }
   function draw(ctx, e) {
+    if (e.def?.monsterId) return G.MonstruosUmbralAI.draw(ctx,e);
     if (e.behavior === 'biological') return G.BiologicalAI.draw(ctx, e);
     if (e.behavior === 'containmentBoss') return G.ContainmentBoss.draw(ctx, e);
     if (!e.pursuerWarn || e.dead) return;

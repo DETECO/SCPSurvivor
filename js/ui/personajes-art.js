@@ -2,6 +2,31 @@
 G.PersonajesArt=(()=>{
  const cache=new Map(),models=new Set(['pistol','smg','shotgun','baton']);
  if(G.PlayableArsenal?.active())Object.keys(G.PlayableArsenal.profiles).forEach(id=>models.add(id));
+ // Canvas extents are not weapon lengths. The 32px AF01 occupies 21px
+ // of its tile, so drawing the entire tile at actor height makes it
+ // look like a carbine. Aim for ~1/3 actor height for AF01 and clearly
+ // larger, but still human-sized, long guns. Collection art is unchanged.
+ const carriedScale=Object.freeze({
+  pistol:.48,smg:.58,shotgun:.66,baton:.61,AR01:.40,CC04:.70,
+  IN03:.61,FR07:.72,PE04:.69,RU04:.60,TE01:.52,AN09:.40,F24:.70
+ });
+ // The 16px atlas is redrawn, not exactly half the 32px art.
+ // Compensate small differences in their actual occupied widths.
+ const carriedScale16=Object.freeze({
+  pistol:.56,smg:.60,shotgun:.68,baton:.64,AR01:.46,CC04:.73,
+  IN03:.63,FR07:.75,PE04:.69,RU04:.65,TE01:.57,AN09:.40,F24:.73
+ });
+ function weaponScale(model,n=32){return (n===16?carriedScale16:carriedScale)[model]??.60;}
+ function calibrateMount(mount,model,n){
+  if(!mount)return null;
+  const scale=weaponScale(model,n),s=scale*n/mount.width,g=mount.grip;
+  const point=p=>p?{x:g.x+(p.x-g.x)*s,y:g.y+(p.y-g.y)*s}:p;
+  // Scale artwork, support, muzzle and tip around the primary hand.
+  // Residual rotations already applied to anchors commute with this scaling.
+  return {...mount,x:g.x+(mount.x-g.x)*s,y:g.y+(mount.y-g.y)*s,
+   width:mount.width*s,height:mount.height*s,scale,
+   support:point(mount.support),muzzle:point(mount.muzzle),tip:point(mount.tip)};
+ }
  const enabled=()=>G.TrialVisuals?.enabled===true&&['16','32'].includes(G.TrialVisuals.mode);
  function asset(id){
   if(!enabled())return null;
@@ -58,20 +83,23 @@ G.PersonajesArt=(()=>{
   const pivot={x:p.origin.x+ca*(n*.18-recoil)-sa*side*n*.09,y:p.origin.y+sa*(n*.18-recoil)+ca*side*n*.09+lower};
   // Seat the single long axis at the shoulder when aiming north so the muzzle clears the helmet.
   if(n===32&&G.OperadoresUmbral&&count===1&&!swinging&&sa<0)pivot.x+=n*.19*sa*sa;
-  const legacyScale=native?.75:1,hand=(x,y)=>({x:pivot.x+ca*x-sa*y,y:pivot.y+sa*x+ca*y}),hands=[hand(0,n*.07),hand((w.model==='shotgun'?13:w.model==='smg'?7:1)*n/32*legacyScale,n*.08)];
+  const legacyScale=native?.75:1,scale=weaponScale(w.model,n),ratio=scale/legacyScale,
+   hand=(x,y)=>({x:pivot.x+ca*x-sa*y,y:pivot.y+sa*x+ca*y}),
+   hands=[hand(0,n*.07),hand((w.model==='shotgun'?13:w.model==='smg'?7:1)*n/32*scale,n*.07+n*.01*ratio)];
   const art=w.model==='pistol'?G.AF01ApprovedArt:['smg','shotgun','baton'].includes(w.model)?G.ApprovedFieldWeaponArt:G.ArsenalWeaponArt;
-  const approved=w.model==='pistol'?art?.mount(String(n),angle,hands[0]):art?.mount(w.model,String(n),wa,hands[0]);
+  const approved=calibrateMount(w.model==='pistol'?art?.mount(String(n),angle,hands[0]):art?.mount(w.model,String(n),wa,hands[0]),w.model,n);
   if(approved?.support)hands[1]=approved.support;
   const nx=-Math.sin(p.aim),ny=Math.cos(p.aim),half=a.cat.rig?.shoulderHalf??.18,shoulders=[{x:n/2+nx*n*half,y:p.shoulderY+ny*n*.08},{x:n/2-nx*n*half,y:p.shoulderY-ny*n*.08}];
   if((w.model==='baton'||approved&&!approved.support)&&count===1)hands[1]={x:shoulders[1].x,y:p.top+p.torso.h+n*.12};
   const paintHand=h=>source(ctx,img,a.cat.parts[53],h.x,h.y,Math.max(2,Math.round(n*.1)),Math.max(2,Math.round(n*.1)),wa);
   const limbs=count===2?[index]:[1,0];for(const i of limbs){limb(ctx,a,img,shoulders[i],hands[count===2?0:i],i?-1:1,wa);if(i===1&&count===1)paintHand(hands[1]);}
   const particles=G.WeaponParticles, fallbackEnd={pistol:13,smg:18,shotgun:27,baton:19}[w.model];
-  const fallbackLength=(fallbackEnd||0)*n/32*legacyScale;
-  const origin=approved?(approved.tip||approved.muzzle):Number.isFinite(fallbackEnd)?{x:pivot.x+ca*fallbackLength,y:pivot.y+sa*fallbackLength}:null;
+  const fallbackLength=(fallbackEnd||0)*n/32*scale,
+   fallbackY=n*.07*(1-ratio);
+  const origin=approved?(approved.tip||approved.muzzle):Number.isFinite(fallbackEnd)?hand(fallbackLength,fallbackY):null;
   if(approved)art.draw(ctx,approved,particles&&origin?0:w.flash);
   else{
-   ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(wa);weapon(ctx,w.model,n*legacyScale);
+   ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(wa);ctx.translate(0,fallbackY);weapon(ctx,w.model,n*scale);
    if(!particles&&w.model!=='baton'&&w.flash>0){ctx.fillStyle='#fff0b1';ctx.fillRect(fallbackLength,-n*.04,n*.13,n*.08);}
    ctx.restore();
   }
@@ -106,5 +134,5 @@ G.PersonajesArt=(()=>{
   if(enabled()&&player&&!asset(G.SPRITE_META[player.anim?.dex]?.characterId)?.ready)messages.push('Piezas del personaje no disponibles; dibujo de respaldo.');
   return{message:messages.join(' '),missingModels,approvedPistolReady};
  }
- return{preload,draw,drawWeapons,drawAlly,status};
+ return{preload,draw,drawWeapons,drawAlly,status,weaponScale,calibrateMount};
 })();

@@ -32,6 +32,25 @@ En detalle alto, los seis [operadores](js/ui/operadores-umbral.js) combinan tors
 
 ## Trabajo por área
 
+### Combate — corrección de proporciones y enemigos comunes (23 de diciembre)
+
+Se ajustó el montaje individual de las doce armas equipables y del apoyo: la pistola AF01 ocupa aproximadamente un tercio de la altura del operador vista de lado. Las armas largas y pesadas conservan una silueta mayor. El agarre, la mano de apoyo, la boca de fuego y las partículas comparten la nueva escala. El arte de armería y Gacha se conserva.
+
+Los diez monstruos aprobados en EST-MON-NOR-001 se incorporan a las oleadas ordinarias de la expedición, junto con el perseguidor y el biológico anteriores. Cada mapa tiene cuatro nuevos modelos propios en rotación. Los cuatro aparecen al completar las primeras siete apariciones ordinarias, si hay espacio para generarlas. Cada uno tiene aviso y ataque diferenciado. El jefe, las grietas, la presión y la salida conservan sus reglas.
+
+| Mapa | Nuevos comunes de la rotación |
+|---|---|
+| M01 Complejo Liminal | Rastrero de Moqueta, Marco Ciego, Señalero Torcido, Ascensor Sin Puertas |
+| M02 Dársena | Caja de Carga, Válvula Respirante, Polilla de Tubo, Señalero Torcido |
+| M03 Invernadero | Polilla de Tubo, Babosa de Cobre, Válvula Respirante, Rastrero de Moqueta |
+| M04 Archivo | Archivista de Grapas, Casillero Cazador, Marco Ciego, Ascensor Sin Puertas |
+
+Las hojas de ataque aprobadas tienen cinco poses por dirección en 16 y 32 px. El desplazamiento y la caída se representan con transformaciones de esas poses mientras se completan sus animaciones específicas. El balance de las nuevas amenazas y la fidelidad en teléfono físico requieren revisión de juego.
+
+Evidencia: [M01 en móvil](docs/gestion/evidencias/combate-umbral/m01-390.png), [M02 en móvil](docs/gestion/evidencias/combate-umbral/m02-390.png), [montajes de 32 px](docs/gestion/evidencias/combate-umbral/montajes-32.png).
+
+Pruebas: [montajes en ocho direcciones](tests/carried-weapon-browser.py), [apariciones reales en la expedición](tests/monstruos-umbral-browser.py). Las pruebas de navegador usan Chromium sin ventana, reloj adelantado, invulnerabilidad temporal y derrotas de jefe simuladas para comprobar ambos modos y los cuatro sectores. Se prueban 112 montajes por resolución (incluido doble equipo y apoyo).
+
 | Área | Base verificable | Siguiente entrega |
 |---|---|---|
 | ESTRUCTURA | [Reglas](docs/ESTRUCTURA_REGLAS_APROBADAS.md) y [combate](js/systems/field-combat.js) | Mantener la partida infinita, dos armas simultáneas y hasta tres poderes. Conciliar las escalas de rareza de armería y Gacha antes de cruzar premios. |
@@ -39,7 +58,7 @@ En detalle alto, los seis [operadores](js/ui/operadores-umbral.js) combinan tors
 | MENÚS | [HUD](js/ui/corner-hud.js) y [armería](js/ui/armory-014.js) | Comparar con Anillos Operativos MEN-008-C. Reducir la ocupación de los avisos en horizontal pequeño y comprobar lectores de pantalla. |
 | PERSONAJES | [Montaje](js/ui/personajes-art.js) y [variantes de apoyo](js/data/companion-characters.js) | Terminar brazos, manos y caídas según [Umbral](docs/areas/PERSONAJES_20261222.md). Revisar después enemigos, anomalías y jefes. |
 | NIVELES | [Escenarios](js/world/scene-p1-maps.js), [agua](js/world/scene-darsena-water.js) y [rutas](tests/mapas-p1-semillas-20261028.test.js) | Evaluar cruces con niebla y atajos en las salas existentes. Probar reflejos y vegetación móvil en M03. Comprobar línea de visión y rutas de hordas. |
-| ARMAS | [Doce perfiles y F24](js/data/playable-arsenal.js) y [efectos por arma](docs/areas/ARMAS_UMBRAL.md) | Ajustar agarre y boca de fuego del nuevo modelo en ocho direcciones. F24 sigue bloqueada por sala y pose sin verificar. |
+| ARMAS | [Doce perfiles y F24](js/data/playable-arsenal.js) y [efectos por arma](docs/areas/ARMAS_UMBRAL.md) | Validar proporciones en móvil y ajustar retroceso. F24 sigue bloqueada por sala y pose sin verificar. |
 | GACHA | [Simulación en memoria](js/systems/gacha-trial.js) | Usar la silueta del arma en la cápsula y su resultado. Mantener premios ficticios hasta acordar las rarezas. |
 | SONIDO | [Pauta](docs/PAUTA_SONIDO.md) y [motor](js/core/audio.js) | Coordinar disparo, emisor, pulso y goteo con los efectos visuales. Revisar las tres opciones de pulsación de Gacha. |
 | ICONO APP | [Diseño 3 aprobado](docs/areas/ICONO_APP.md) y [manifiesto](manifest.webmanifest) | Mantener el icono y comprobar que el acceso instalado abre la misma expedición en móvil. |
@@ -47,13 +66,13 @@ En detalle alto, los seis [operadores](js/ui/operadores-umbral.js) combinan tors
 ## Orden de la siguiente integración
 
 1. **Personajes y compañeros.** Validar las siluetas de los seis operadores en un teléfono físico. Revisar el agarre de armas pesadas y el retroceso.
-2. **Armas y entorno.** Calibrar las manos del nuevo modelo y los efectos en el corredor de M02. Evaluar el coste de perder alcance de radar frente a la ventaja de frenar la persecución.
+2. **Armas y entorno.** Validar las proporciones y los efectos en combate en el corredor de M02. Evaluar el coste de perder alcance de radar frente a la ventaja de frenar la persecución.
 3. **Interfaz y recompensas.** Compartir identidad visual entre combate, HUD, armería y Gacha. Las [ultimates](docs/PRUEBA_ULTIMATES_V2.md) siguen como trabajo separado de los cinco poderes de grieta.
 4. **Verificación y entrega.** Repetir pruebas con hordas, giros y teléfono físico. Registrar por separado la publicación y la aceptación de Iván. Cuentas, guardado en servidor y pagos permanecen fuera de este corte.
 
 ## Evidencia reproducible
 
-- Compilación de 142 scripts. Se ejecutaron 353 pruebas Node del juego, todas correctas. Se excluyeron las suites de cuentas P05 y del inventario histórico P06.
+- Compilación de 145 scripts. Se ejecutaron 368 pruebas Node del juego, todas correctas. Se excluyeron las suites de cuentas P05 y del inventario histórico P06.
 - [Prueba de inicio](tests/umbral-inicio-browser.py) en Chromium sobre la compilación local. Comprueba el título, el botón, el retrato y el primer mapa en escritorio y móvil, incluyendo un inicio con WebGL desactivado.
 - Pruebas de [niebla](tests/scene-fog.test.js) y [efectos de armas](tests/weapon-particles.test.js). En Chromium se desplazó al jugador al centro de un banco para verificar el HUD y capturar la escena.
 - [Prueba de HUD](tests/hud-008-browser.py) en Chromium con 16 y 32 px, cuatro mapas, doce armas, dos personajes, pausa, habilidad, recarga y tres poderes. Tamaños móviles de 320 × 568, 375 × 667, 390 × 844 y 430 × 932 y sus giros, más escritorio de 1280 × 720. La prueba prepara equipo y poderes para aislar el diseño.

@@ -4,9 +4,9 @@
 
 ## Punto de partida
 
-Las oleadas ordinarias de la [expedición](../../js/systems/expedition.js) alternan tres perseguidores por cada biológico. El catálogo histórico contiene más comportamientos. La variedad de las [cinco anomalías de grieta](../../js/systems/rift-anomalies.js) se concentra en los encuentros especiales.
+Las oleadas ordinarias de la [expedición](../../js/systems/expedition.js) incluyen doce especies comunes: los dos enemigos anteriores y los diez [monstruos Umbral](../../js/data/monstruos-umbral.js) aprobados. Cada mapa tiene cuatro diseños nuevos en rotación. Las [cinco anomalías de grieta](../../js/systems/rift-anomalies.js) conservan sus encuentros especiales.
 
-Iván aprobó diez conceptos para las oleadas comunes según el acta EST-MON-NOR-001 del 28 de octubre, conservada en la carpeta documental SCP-SURVIVOR. Sus hojas de ataque requieren revisión. Primero comprobaría el Marco Ciego en pasos estrechos y la Válvula Respirante en cruces. Los dos diseños siguientes se reservan para añadir decisiones que aún falten. No se han añadido al reparto jugable.
+Iván aprobó diez conceptos para las oleadas comunes según el acta EST-MON-NOR-001 del 28 de octubre, conservada en la carpeta documental SCP-SURVIVOR. Sus hojas de ataque de 16 y 32 px están integradas y los [comportamientos](../../js/systems/monstruos-umbral-ai.js) incluyen carga, vuelo rasante, barrido lateral, proyectil, pulso, doble golpe, cierre frontal, arco y empuje. Se reutilizan poses para la marcha y caída; faltan secuencias específicas completas. Ajustar frecuencia y dificultad con juego real. Los dos diseños siguientes se reservan para añadir decisiones que aún falten y no se han añadido al reparto jugable.
 
 ## Prioridad 1 — El Rezagado
 

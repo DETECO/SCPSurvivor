@@ -32,7 +32,7 @@ test('supports use their own parts and legacy/dead/nonhuman paths remain availab
 test('INC-VIS-001 ordinary pistol uses the approved mount; missing art and unsupported models are disclosed',async()=>{
  const{G,pl,ctx}=setup();await G.PersonajesArt.preload();let mounts=0,draws=0;
  G.WeaponRevisionTrial={active:()=>false};
- G.AF01ApprovedArt={mount(mode,angle,grip){mounts++;return{support:{...grip}}},draw(){draws++},inspect:()=>({loaded:16})};
+ G.AF01ApprovedArt={mount(mode,angle,grip){mounts++;const n=Number(mode);return{grip:{...grip},support:{...grip},x:grip.x-n/2,y:grip.y-n/2,width:n,height:n}},draw(){draws++},inspect:()=>({loaded:16})};
  pl.fieldWeapons=[{model:'pistol',flash:0}];const before=JSON.stringify(pl);
  G.PersonajesArt.drawWeapons(ctx,pl,{},pl.fieldWeapons);
  assert.equal(mounts,1);assert.equal(draws,1);assert.equal(G.PersonajesArt.status().message,'');

@@ -565,7 +565,9 @@ G.Game = (() => {
       }
       const dark=G.SceneDarkness?.enabled?.()&&G.SceneDarkness.current()>0;
       if(!dark)G.Projectiles.draw(ctx);G.FX.draw(ctx);G.RiftPowerArt?.draw(ctx,pl);
-      if(dark){G.SceneDarkness.draw(ctx,pl,G.Camera);G.Projectiles.draw(ctx);G.RiftExpedition?.drawTelegraph(ctx);}
+      if(dark){G.SceneDarkness.draw(ctx,pl,G.Camera);G.Projectiles.draw(ctx);G.RiftExpedition?.drawTelegraph(ctx);
+        if(G.MonstruosUmbralAI)for(const entity of entities)if(entity.def?.monsterId)G.MonstruosUmbralAI.draw(ctx,entity);
+      }
       G.RiftExpedition?.drawOverlay(ctx);
     }
     ctx.restore(); G.World.drawVignette(ctx, w, h);G.RiftExpedition?.drawScreen(ctx,w,h);

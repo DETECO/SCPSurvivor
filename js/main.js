@@ -14,10 +14,11 @@
       G.TechnicalUI.fail(new Error('La escena requiere configuración local sin servicios')); return;
     }
     try {
-      G.Content.install(); G.TrialVisuals.install();
+      G.Content.install(); G.TrialVisuals.install(); G.MonstruosUmbral.install();
       if(G.MapTrial?.expanded||G.MapTrial?.rewardRiftPractice)await G.SceneR7.preload();
       if(G.SceneM01P1.active())await G.SceneM01P1.preload();
       if(G.SceneP1Full.active())await G.SceneP1Full.preload();
+      if(G.SceneP1Full.active())await G.MonstruosUmbralArt.preload();
       await G.AF01ApprovedArt.preload();
       G.ApprovedFieldWeaponArt.preload();G.RiftPowerArt.preload();
       G.ArsenalWeaponArt.preload();

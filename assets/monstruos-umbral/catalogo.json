@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "status": "Diseño visual aprobado; consolidación e integración pendientes",
+  "approvedAt": "2026-10-28",
+  "directions": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N",
+    "NW",
+    "W",
+    "SW"
+  ],
+  "layout": "columns=poses; rows=directions; origin=upper-left",
+  "frameSize": {
+    "16": {
+      "height": 16,
+      "width": 16
+    },
+    "32": {
+      "height": 32,
+      "width": 32
+    }
+  },
+  "action": "Una secuencia de cinco poses clave por modelo; duraciones y daño no definidos.",
+  "models": [
+    {
+      "id": "rastrero-moqueta",
+      "name": "Rastrero de Moqueta",
+      "attack": "Rodar en línea recta",
+      "sourceAtlas": "fuentes/01-rastrero-moqueta.png",
+      "frames": [
+        "acecho",
+        "repliegue",
+        "enrollado",
+        "rodar y frenar",
+        "recuperación"
+      ],
+      "actions": {
+        "32": "32/rastrero-moqueta/Attack.png",
+        "16": "16/rastrero-moqueta/Attack.png"
+      }
+    },
+    {
+      "id": "polilla-tubo",
+      "name": "Polilla de Tubo",
+      "attack": "Picado por una trayectoria fijada",
+      "sourceAtlas": "fuentes/02-polilla-tubo.png",
+      "frames": [
+        "planeo",
+        "alas abiertas",
+        "picado",
+        "vuelo de salida",
+        "recuperación"
+      ],
+      "actions": {
+        "32": "32/polilla-tubo/Attack.png",
+        "16": "16/polilla-tubo/Attack.png"
+      }
+    },
+    {
+      "id": "marco-ciego",
+      "name": "Marco Ciego",
+      "attack": "Zarpazo lateral unilateral",
+      "sourceAtlas": "fuentes/03-marco-ciego.png",
+      "frames": [
+        "brazo retraído",
+        "asoma",
+        "prepara barrido",
+        "zarpazo",
+        "repliegue"
+      ],
+      "actions": {
+        "32": "32/marco-ciego/Attack.png",
+        "16": "16/marco-ciego/Attack.png"
+      }
+    },
+    {
+      "id": "caja-carga",
+      "name": "Caja de Carga",
+      "attack": "Empujar y lanzar una caja pesada",
+      "sourceAtlas": "fuentes/04-caja-carga.png",
+      "frames": [
+        "quieto",
+        "carga",
+        "empuje",
+        "lanzamiento",
+        "recomposición"
+      ],
+      "actions": {
+        "32": "32/caja-carga/Attack.png",
+        "16": "16/caja-carga/Attack.png"
+      }
+    },
+    {
+      "id": "valvula-respirante",
+      "name": "Válvula Respirante",
+      "attack": "Pulso circular breve de aire",
+      "sourceAtlas": "fuentes/05-valvula-respirante.png",
+      "frames": [
+        "reposo",
+        "comprime aire",
+        "hincha mangueras",
+        "exhala",
+        "recuperación"
+      ],
+      "actions": {
+        "32": "32/valvula-respirante/Attack.png",
+        "16": "16/valvula-respirante/Attack.png"
+      }
+    },
+    {
+      "id": "archivista-grapas",
+      "name": "Archivista de Grapas",
+      "attack": "Disparo de una grapa recta",
+      "sourceAtlas": "fuentes/06-archivista-grapas.png",
+      "frames": [
+        "reposo",
+        "abre cajón",
+        "apunta",
+        "disparo",
+        "cierra cajón"
+      ],
+      "actions": {
+        "32": "32/archivista-grapas/Attack.png",
+        "16": "16/archivista-grapas/Attack.png"
+      }
+    },
+    {
+      "id": "senalero-torcido",
+      "name": "Señalero Torcido",
+      "attack": "Dos cortes alternados",
+      "sourceAtlas": "fuentes/07-senalero-torcido.png",
+      "frames": [
+        "quieto",
+        "prepara primer corte",
+        "primer corte",
+        "segundo corte",
+        "recuperación"
+      ],
+      "actions": {
+        "32": "32/senalero-torcido/Attack.png",
+        "16": "16/senalero-torcido/Attack.png"
+      }
+    },
+    {
+      "id": "ascensor-sin-puertas",
+      "name": "Ascensor Sin Puertas",
+      "attack": "Cierre frontal de dos hojas",
+      "sourceAtlas": "fuentes/08-ascensor-sin-puertas.png",
+      "frames": [
+        "abierto",
+        "inicio de cierre",
+        "medio cierre",
+        "golpe de cierre",
+        "reapertura"
+      ],
+      "actions": {
+        "32": "32/ascensor-sin-puertas/Attack.png",
+        "16": "16/ascensor-sin-puertas/Attack.png"
+      }
+    },
+    {
+      "id": "babosa-cobre",
+      "name": "Babosa de Cobre",
+      "attack": "Descarga de arco a un objetivo cercano",
+      "sourceAtlas": "fuentes/09-babosa-cobre.png",
+      "frames": [
+        "reptar",
+        "enrosca cable",
+        "carga",
+        "descarga",
+        "recuperación"
+      ],
+      "actions": {
+        "32": "32/babosa-cobre/Attack.png",
+        "16": "16/babosa-cobre/Attack.png"
+      }
+    },
+    {
+      "id": "casillero-cazador",
+      "name": "Casillero Cazador",
+      "attack": "Soplo frontal que empuja",
+      "sourceAtlas": "fuentes/10-casillero-cazador.png",
+      "frames": [
+        "cerrado",
+        "puerta vibra",
+        "apertura",
+        "soplo",
+        "cierre y recuperación"
+      ],
+      "actions": {
+        "32": "32/casillero-cazador/Attack.png",
+        "16": "16/casillero-cazador/Attack.png"
+      }
+    }
+  ]
+}

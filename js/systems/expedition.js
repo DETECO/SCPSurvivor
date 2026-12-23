@@ -83,7 +83,7 @@ G.Expedition = (() => {
       G.DimensionalRifts.offer({sector,kind,seed:runSeed,geometry,player:pl,force:true});
     }else beginWave();
   }
-  function freeSpawn(enemy){
+  function freeSpawn(enemy,radius=14){
     // Select from the nearby pool before drawing the seeded offset; scanning the
     // entire large map from a remote offset would repeatedly pick its first edge.
     const points=v2()?geometry.spawnPoints.filter(p=>Math.abs(p.x-pl.x)<=G.Camera.w/2+240&&Math.abs(p.y-pl.y)<=G.Camera.h/2+240):geometry.spawnPoints;
@@ -91,8 +91,8 @@ G.Expedition = (() => {
     const offset=Math.floor(spawnRng()*points.length);
     for(let n=0;n<points.length;n++){
       const p=points[(offset+n)%points.length];
-      if(G.Camera.sees(p.x,p.y,20)||!G.World.isFree(p.x,p.y,enemy?enemy.r:14)||!G.Path.reachable(p.x,p.y,pl))continue;
-      if(enemy){enemy.x=p.x;enemy.y=p.y;enemy.pursuerWarn=0;enemy.bioWarn=0;enemy.stalled=0;enemy.losAt=0;}
+      if(G.Camera.sees(p.x,p.y,20)||!G.World.isFree(p.x,p.y,enemy?enemy.r:radius)||!G.Path.reachable(p.x,p.y,pl))continue;
+      if(enemy){enemy.x=p.x;enemy.y=p.y;enemy.pursuerWarn=0;enemy.bioWarn=0;enemy.stalled=0;enemy.losAt=0;if(enemy.def?.monsterId)G.MonstruosUmbralAI?.reset(enemy);}
       return[p.x,p.y];
     }
     return null;
@@ -108,8 +108,8 @@ G.Expedition = (() => {
     if(v2()){
       const cap=trialEnemyCap();
       if(spawnClosed||mapTime>=(G.MapTrial.duration??300)||trialPopulation()>=cap)return false;
-      const pos=freeSpawn();if(!pos)return false;
-      const def=spawned%4===3?G.Content.biological:G.Content.pursuer;
+      const def=G.MonstruosUmbral?.pick(geometry.fixture?.p1full?.id,spawned,mapTime,mapSeed)||(spawned%4===3?G.Content.biological:G.Content.pursuer);
+      const pos=freeSpawn(null,Math.max(14,def.radius||14));if(!pos)return false;
       const e=G.EnemyMgr.add(new G.Enemy(def,pos[0],pos[1],G.ExpeditionPressure.at(sector,mapTime).scale));objectives.push(e);spawned++;return true;
     }
     if((objective==='neutralize'&&spawned>=quota)||(objective==='survive'&&waveTime>=60)||G.EnemyMgr.count>=G.Spawner.CAP)return false;
