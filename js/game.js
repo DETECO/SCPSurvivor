@@ -540,9 +540,11 @@ G.Game = (() => {
     ctx.save(); ctx.scale(G.Camera.scale, G.Camera.scale); G.Camera.apply(ctx);
     G.World.drawGround(ctx, G.Camera);
     if (G.World.fixture?.p1full && !G.RiftExpedition?.state.active) {
+      G.Umbral.floor(ctx,G.Camera,G.World.fixture,pl,time);
       G.SceneP1Full.drawAmbientLighting(ctx, G.Camera, G.World.fixture);
       G.SceneDarsenaWater.drawGround(ctx, G.Camera, G.World.fixture.p1full, pl, time);
-        G.SceneFog.draw(ctx,G.Camera,G.World.fixture.p1full,time);
+      G.Umbral.surface(ctx,G.Camera,G.World.fixture,pl,time);
+      G.SceneFog.draw(ctx,G.Camera,G.World.fixture.p1full,time);
     }
     if (pl && state !== 'ui') {
       G.Pickups.draw(ctx); G.Expedition.draw(ctx, {riftLayer:'ground'});
@@ -551,12 +553,16 @@ G.Game = (() => {
       const rift = G.RiftExpedition?.state.active?null:G.DimensionalRifts?.drawable?.();
       const entities = [...G.EnemyMgr.drawables(G.Camera), ...(G.RiftExpedition?.state.active?[]:(G.MapTrial?.drawables?.()||[])),...(G.RiftExpedition?.drawables()||[]), ...props, ...(rift ? [rift] : []), pl].sort((a,b) => a.y - b.y);
       const propSet = new Set(props);
+      if(G.World.fixture?.p1full&&!G.RiftExpedition?.state.active)G.Umbral.shadows(ctx,entities,propSet,pl);
       for (const entity of entities) {
         if (entity === pl) G.FieldCombat.drawWeapon(ctx, pl, {behind:true});
         if(propSet.has(entity)) G.World.drawProp(ctx,entity,time); else entity.draw(ctx);
         if (entity === pl) G.FieldCombat.drawWeapon(ctx, pl, {behind:false});
       }
-      if(G.World.fixture?.p1full&&!G.RiftExpedition?.state.active)G.SceneP1Full.drawAtmosphere(ctx,G.Camera,time,G.World.fixture);
+      if(G.World.fixture?.p1full&&!G.RiftExpedition?.state.active){
+        G.Umbral.air(ctx,G.Camera,G.World.fixture,pl,time);
+        G.SceneP1Full.drawAtmosphere(ctx,G.Camera,time,G.World.fixture);
+      }
       const dark=G.SceneDarkness?.enabled?.()&&G.SceneDarkness.current()>0;
       if(!dark)G.Projectiles.draw(ctx);G.FX.draw(ctx);G.RiftPowerArt?.draw(ctx,pl);
       if(dark){G.SceneDarkness.draw(ctx,pl,G.Camera);G.Projectiles.draw(ctx);G.RiftExpedition?.drawTelegraph(ctx);}

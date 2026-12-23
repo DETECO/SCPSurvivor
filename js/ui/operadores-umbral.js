@@ -1,0 +1,225 @@
+/* Umbral. Independent 48 px torso and boot layers, anchored at (24,47).
+ * Weapon mounts stay in the original atlas space. S, SE, E, NE, N, NW, W, SW. */
+G.OperadoresUmbral=(()=>{
+  'use strict';
+  const ink='#0b131b', black='#142129', metal='#344951', steel='#5c747b', cold='#b9eff1';
+  const guard=['#182e35','#2a4247','#49656a','#779892','#accfc4'];
+  const medic=['#395362','#68888a','#a0b6b5','#caddd6','#f1fff8'];
+  const rescue=['#57381f','#955522','#d48724','#ffbd38','#ffe786'];
+  const gear={
+    guardia:{coat:guard,width:9,visor:'#ff9c36'},
+    medico:{coat:medic,width:8,visor:'#3afadc'},
+    apoyo:{coat:rescue,width:9,visor:'#89f0e8'},
+    apoyo_delgada:{coat:rescue,width:7,visor:'#89f0e8'},
+    apoyo_fitness:{coat:rescue,width:8,visor:'#89f0e8'},
+    apoyo_curvy:{coat:rescue,width:9,visor:'#89f0e8'}
+  };
+  const cache=new Map();
+  function brush(ctx,dir) {
+    // Mirror the geometry, keeping every edge on a whole pixel.
+    return (x,y,w,h,tone)=>{
+      ctx.fillStyle=tone;
+      ctx.fillRect(dir>4?24-x-w:24+x,y,w,h);
+    };
+  }
+  function legs(ctx,id,dir,step) {
+    const paint=brush(ctx,dir), angle=Math.min(dir,8-dir);
+    const side=angle===2, back=angle>2;
+    const spread=side?2:angle===0||angle===4?5:4;
+    const stride=[0,1,0,-1,0][step], width=gear[id].width<8?2:3;
+    // Passing pose raises the trailing foot. Keep the planted sole at y=46.
+    for(const s of [-1,1]){
+      const far=s<0, lift=step===2&&far||step===4&&!far;
+      const reach=angle===0||angle===4?0:side?6:4;
+      const x=s*spread+s*stride*reach;
+      const y=46-(lift?3:0)-(far&&(side||angle===1||angle===3)&&step===0?2:0)-
+        (stride*s*(back?-1:1)<0&&!side?2:0);
+      const hip=s*(spread-1);
+      const knee=Math.round((x+hip)*.5)+(side?2:0)+(lift&&side?2:0);
+      const col=far&&side?black:metal;
+      // Hip, thigh, strapped kneecap and shin.
+      for(let i=0;i<10;i++){
+        const u=Math.round(hip+(knee-hip)*i/9);
+        paint(u-width-1,27+i,width*2+2,1,ink);
+        paint(u-width,27+i,width*2,1,col);
+        paint(u-width,27+i,1,1,far?steel:'#58727d');
+      }
+      // Folds and outer cargo pocket under the belt.
+      paint(hip-width,30,2*width,1,black);
+      paint(hip-width+1,31,width,1,steel);
+      paint(hip+width-1,32,1,3,black);
+      if(!side||!far){
+        const pouch=hip+(s<0?-width-2:width-2);
+        paint(pouch,30,4,5,ink);paint(pouch+1,31,2,3,col);
+        paint(pouch,30,3,1,steel);paint(pouch+1,32,1,1,gear[id].coat[2]);
+      }
+      for(let i=0;i<7;i++){
+        const u=Math.round(knee+(x-knee)*i/6);
+        const calf=width-(i>3&&width>2?1:0);
+        paint(u-calf-1,y-9+i,calf*2+2,1,ink);
+        paint(u-calf,y-9+i,calf*2,1,black);
+        paint(u-calf,y-9+i,1,1,i===3?steel:metal);
+        if(i===2)paint(u-calf,y-9+i,calf*2,1,ink);
+      }
+      paint(knee-width-1,y-11,width*2+2,4,ink);
+      paint(knee-width,y-11,width*2,back?1:3,col);
+      paint(knee-width+1,y-11,width,1,steel);
+      paint(knee+width-2,y-10,2,2,black);
+      paint(knee-width,y-10,1,1,gear[id].coat[3]);
+      const boot=x-width-1+(side?1:0);
+      paint(boot+1,y-4,2*width,5,ink);
+      paint(boot+2,y-4,2*width-2,2,metal);
+      paint(boot+1,y-4,width,1,steel);
+      const toe=side?3:angle===1?2:s;
+      paint(boot+toe,y-2,2*width+2,3,ink);
+      paint(boot+toe+1,y-2,2*width,2,black);
+      paint(boot+toe+1,y-2,width,1,far?metal:steel);
+    }
+  }
+  function torso(ctx,id,dir,step,portrait) {
+    const {coat:c,visor,width}=gear[id],a=Math.min(dir,8-dir);
+    const back=a>=3,side=a===2,oblique=a===1||a===3;
+    const doc=id==='medico',trooper=id==='guardia',support=c===rescue;
+    const cap=id==='apoyo_delgada',climber=id==='apoyo',runner=id==='apoyo_fitness';
+    const wide=id==='apoyo_curvy',bounce=step===2||step===4?1:0;
+    const pixel=brush(ctx,dir);
+    const box=(x,y,w,h,color)=>pixel(x,y-bounce,w,h,color);
+    const plate=(x,y,w,h,p)=>{
+      box(x+1,y,w-2,h,ink); box(x,y+1,w,h-2,ink);
+      box(x+1,y+1,w-2,h-2,p[0]); box(x+1,y+1,w-3,h-3,p[1]);
+      box(x+1,y+1,w-2,1,p[3]); box(x+1,y+2,2,h-4,p[2]);
+      box(x+1,y+1,2,1,p[4]);
+    };
+    const pack=[black,metal,steel,'#86a1a4',cold];
+    const cross=(x,y)=>{
+      box(x-3,y-3,7,7,'#114548');
+      box(x-1,y-3,3,7,visor);box(x-3,y-1,7,3,visor);
+      box(x-1,y-1,2,2,'#d8fff2');
+    };
+    const w=width-(side?3:oblique?1:0), mid=side?4:oblique?2:0;
+    const tail=step===1?1:step===3?-1:0;
+    // Pack behind the profile, with projecting antenna or coiled cable.
+    if(side||oblique)plate(-w-4,14,8,13,climber?rescue:pack);
+    if(cap||climber){
+      box(-w-2,6+tail,2,15,ink);box(-w-2,7+tail,1,10,steel);box(-w-2,6+tail,2,2,visor);
+    }
+    // Raised collar and fabric under the armor.
+    box(-w,14,w*2,12,ink);box(-w+1,15,w*2-2,11,c[1]);
+    box(-w+1,15,w*2-4,9,c[2]);box(-w+1,16,2,10,c[3]);
+    box(-w+1,24,w*2-2,6,ink);box(-w+2,24,w*2-4,5,c[0]);
+    box(-w+2,24,2,3,c[2]);box(-w+3,27,w*2-6,2,black);
+    // Load-bearing vest and utility belt.
+    const center=side?2:mid;
+    plate(center-5,16,10,11,doc?medic:pack);
+    box(center-3,19,6,1,black);box(center-3,21,6,1,black);
+    box(center-3,23,6,1,black);box(center-2,19,3,1,steel);
+    box(center-3,25,2,2,c[2]);box(center,25,3,2,c[3]);
+    box(center-1,27,3,2,steel);box(center,28,2,1,ink);
+    if(back){
+      plate(center-6,16,12,12,climber?rescue:pack);
+      box(center-4,20,8,1,ink);box(center-4,23,8,1,ink);
+      box(center-4,24,2,2,c[3]);box(center+2,24,2,2,c[3]);
+    }
+    if(doc)cross(center,21);
+    if(runner||climber)for(let i=0;i<10;i++){
+      const x=center+4-i;
+      box(x,16+i,3,2,ink);box(x+1,16+i,1,2,climber?'#df9b47':rescue[3]);
+    }
+    if(climber)for(let i=0;i<3;i++){
+      box(center-3,19+i*2,6,1,'#d78b39');box(center-3,19+i*2,2,1,'#ffe492');
+    }
+    // Shoulder caps remain visible when the aimed weapon is drawn behind the actor.
+    for(const s of [1,-1]){
+      if(side&&s>0)continue;
+      const x=side?-3:s<0?-w-3:w-3, y=side?15:s>0&&oblique?14:16;
+      if(portrait){
+        plate(x,y+2,6,9,c);plate(x,y+9,6,6,pack);
+        box(x+1,y+13,4,3,ink);box(x+1,y+13,2,2,steel);
+      }
+      plate(x,y,trooper&&s<0?7:6,7,c);
+      box(x+1,y+3,4,2,c[2]);box(x+1,y+5,4,1,black);
+      if(s<0){
+        box(x,y+1,1,4,cold);box(x+1,y+3,3,1,doc?'#0a686b':trooper?'#ed8c2f':ink);
+      }
+    }
+    if(doc||wide||trooper){
+      plate(-w-2,24+tail,6,7,doc?medic:pack);
+      box(-w-1,26+tail,4,1,doc?'#0c5550':steel);
+      if(wide)plate(w-3,24-tail,6,7,pack);
+    }
+    if(support){box(-w,25,5,3,ink);box(-w+1,26,3,1,visor);}
+    if(cap){
+      for(let i=0;i<10;i++)box(-w-1-Math.floor(i/3),16+i,5,1,i%4?c[2]:c[3]);
+    }
+    // Scarf, jacket collar and rescue hood.
+    if(trooper){
+      const off=side?-4:-6;
+      for(let i=0;i<8;i++){
+        const x=off-Math.floor(i/2)+tail;
+        box(x,15+i,4,1,'#5c2c24');box(x,15+i,2,1,i%4?'#b34329':'#f48139');
+      }
+      box(-6,13,12,3,'#753226');box(-6,14,9,1,'#db552c');box(-6,14,3,1,'#ffab57');
+    }else{
+      box(-6,12,13,4,c[0]);box(-6,13,11,2,c[3]);box(-6,13,3,1,c[4]);
+      if(wide)box(-6,15,11,2,c[2]);
+    }
+    // Helmet shell. The rear is armored, the side has a short visor and an earcup.
+    const h=side?2:oblique?1:0, shell=runner?pack:c;
+    const head=(x,y,w,height,col)=>box(h+x,y,w,height,col);
+    head(-4,2,8,12,ink);head(-6,3,12,9,ink);head(-7,5,14,6,ink);
+    head(-4,3,8,1,shell[4]);head(-5,4,10,2,shell[2]);head(-6,5,12,5,shell[1]);
+    head(-4,4,6,1,shell[3]);head(-5,5,4,1,shell[3]);
+    head(-6,5,1,4,cold);head(-5,6,9,1,shell[2]);head(3,4,2,2,shell[0]);
+    head(-3,3,2,1,cold);
+    if(cap){
+      head(-6,5,12,3,c[3]);head(-5,7,side||oblique?14:10,1,ink);
+    }else{
+      head(-1,3,2,3,shell[1]);head(-1,3,1,2,shell[3]);
+      head(-2,6,4,2,ink);head(-1,6,2,1,steel);
+    }
+    if(back){
+      head(-5,7,10,4,shell[0]);head(-4,7,8,2,shell[2]);
+      head(-4,9,8,2,black);head(-3,9,6,1,shell[3]);head(-3,11,6,2,metal);
+      head(-2,10,4,1,visor);
+    }else{
+      const left=side?2:oblique?-2:-5, width=side?5:oblique?8:10;
+      head(left-1,7,width+2,5,ink);head(left,8,width,3,doc?'#0b858a':'#894823');
+      head(left,8,width,2,visor);head(left+1,8,2,1,'#fff9cd');
+      const mask=side?4:oblique?2:0;
+      head(mask-3,11,6,3,black);head(mask-2,11,4,1,steel);head(mask-2,13,4,1,metal);
+      head(mask-3,11,1,2,metal);head(mask-1,11,1,2,ink);
+    }
+    if(oblique||side||trooper){
+      const x=side?-5:-7;
+      head(x,7,4,5,ink);head(x+1,7,2,4,metal);
+      head(x+1,7,2,1,steel);head(x+1,9,2,1,visor);
+      if(trooper){head(x-1,5,4,3,ink);head(x,6,3,1,'#fff1aa');}
+    }
+  }
+  function preview(ctx,id,dir=1,phase=0,walking=false){
+    if(!Object.hasOwn(gear,id))return false;
+    const step=walking?1+phase%4:0;
+    ctx.save();legs(ctx,id,dir,step);torso(ctx,id,dir,step,true);ctx.restore();
+    return true;
+  }
+  function layer(id,dir,step,paint){
+    const key=id+'/'+dir+'/'+step+'/'+(paint===legs?'legs':'torso');
+    if(!cache.has(key)){
+      const tile=document.createElement('canvas');
+      tile.width=tile.height=48;
+      paint(tile.getContext('2d'),id,dir,step,false);
+      cache.set(key,tile);
+    }
+    return cache.get(key);
+  }
+  function draw(ctx,id,pose,flash){
+    if(!Object.hasOwn(gear,id))return false;
+    const {n,move,dir,step}=pose;
+    const lower=layer(id,move,step,legs), upper=layer(id,dir,step,torso);
+    const y=n-1-47*n/48;
+    ctx.drawImage(flash?G.Sprites.white(lower):lower,0,y,n,n);
+    ctx.drawImage(flash?G.Sprites.white(upper):upper,0,y,n,n);
+    return true;
+  }
+  return Object.freeze({preview,draw});
+})();

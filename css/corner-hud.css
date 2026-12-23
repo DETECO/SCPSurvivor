@@ -19,6 +19,7 @@ body[data-corner-hud] #scene-hud{
 }
 #corner-face{position:absolute;inset:15%;overflow:hidden;background:radial-gradient(#536953,#14241d 70%);box-shadow:0 0 0 2px #859474,0 0 0 4px #061511}
 #corner-portrait{position:absolute;width:154%;left:-27%;top:-10%;image-rendering:pixelated;max-width:none}
+#corner-portrait.umbral-face{width:145%;left:-18%;top:-1%}
 body[data-corner-hud] #scene-hud .corner-meter{display:contents}
 .corner-meter-dial{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:3.2;transform:rotate(-88deg);pointer-events:none}
 #corner-xp-group svg{transform:scaleX(-1) rotate(-88deg)}

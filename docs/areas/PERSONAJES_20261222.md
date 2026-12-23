@@ -4,7 +4,7 @@
 
 [Volver al estado del juego](../../ESTADO_SCP.md)
 
-La dirección artística queda elegida. Se conservan las tres láminas como referencia histórica. El juego sigue utilizando los modelos anteriores de 16 y 32 px. El redibujo a 48 px y los shaders de iluminación siguen pendientes. [Entidades propuestas](ENTIDADES_UMBRAL.md).
+El 23 de diciembre se incorporaron casco, torso, equipo, piernas y botas de 48 px en detalle alto. Los brazos, las manos, las armas y las poses de caída conservan el montaje de 32 px. El modo de 16 px está disponible en Ajustes. El suelo usa iluminación WebGL con alternativa Canvas. [Entidades propuestas](ENTIDADES_UMBRAL.md).
 
 ## Diagnóstico
 

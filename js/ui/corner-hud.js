@@ -98,7 +98,13 @@ G.CornerHUD = (() => {
     const face = el('corner-portrait'), role = player.soldierId === 'medic' ? 'medico' : 'guardia';
     if (face.dataset.role !== role) {
       face.dataset.role = role;
-      face.src = 'assets/proporciones-personajes-20261025/32/'+role+'/Idle.png';
+      if (G.OperationsMenu?.portrait) {
+        const tile = document.createElement('canvas');
+        tile.width = 128; tile.height = 112;
+        G.OperationsMenu.portrait(tile, role === 'medico' ? 'medic' : 'guard');
+        face.src = tile.toDataURL();
+        face.classList.add('umbral-face');
+      } else face.src = 'assets/proporciones-personajes-20261025/32/'+role+'/Idle.png';
     }
     el('corner-hp-text').textContent = Math.ceil(hp.value)+'/'+Math.ceil(hp.max);
     xp.max = Math.max(1, player.xpNext); xp.value = Math.max(0, player.xp);

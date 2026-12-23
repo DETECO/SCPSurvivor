@@ -114,6 +114,8 @@ G.Lobby014 = (() => {
 
     function apply() {
       if (destroyed) return false;
+      // Umbral shares the same responsive scene and controls across orientations.
+      if (root.classList.contains('umbral')) return false;
       const forced = typeof options.isMobile === 'boolean' ? options.isMobile : undefined;
       const nextActive = shouldUseLandscape({
         width: Number(win.innerWidth) || 0,

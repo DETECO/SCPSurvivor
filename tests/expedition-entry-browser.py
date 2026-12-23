@@ -25,6 +25,9 @@ try:
         page.goto(local, wait_until='domcontentloaded')
         page.locator('#btn-technical-start:visible').wait_for()
         assert page.locator('#btn-technical-start:visible').count()==1
+        assert page.locator('#btn-technical-start').inner_text().strip().lower()=='iniciar expedición'
+        assert 'Umbral' in page.title()
+        assert 'cuatro mapas p1' not in page.locator('body').inner_text().lower()
         assert page.locator('[data-practice],a[href*="prueba"]:visible').count()==0
         page.locator('[data-open-screen="guide"]:visible').first.click()
         page.locator('#operations-guide-title:visible').wait_for()

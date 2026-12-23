@@ -141,6 +141,7 @@
    }
   }
   const floorTiles=[],spawnPoints=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(!wallSet.has(x+','+y))floorTiles.push([x,y]);if(x%3===1&&y%3===1){const p=point(x,y);if(Math.hypot(p.x-entry.x,p.y-entry.y)>220&&!blocked(f,p.x,p.y,30))spawnPoints.push(p);}}
+  f.entry = entry;
   const fog=root.G?.SceneFog || (typeof module==='object' ? require('./scene-fog.js') : null);
   if(fog)f.fog=fog.place(f,rooms,entry,terminalAnchor,exit,TS,rng(seed^0x435055));
   f.decor=f.blocks.map(b=>({type:'p1-wall',p1:b,x:(b.x+b.w/2)*TS,y:(b.y+b.h)*TS,r:0,solid:false}));
@@ -186,6 +187,7 @@
    x.globalAlpha=1;
   }
   x.fillStyle={m01:'rgba(20,13,5,.22)',m02:'rgba(5,12,15,.16)',m03:'rgba(16,19,10,.17)',m04:'rgba(15,13,10,.15)'}[id];x.fillRect(0,0,c.width,c.height);
+  root.G.SuelosUmbral?.paint(x,cx,cy,N,T,fixture,seed,zones[id]);
   return c;
  }
  function visibleProps(fixture,cam){const f=fixture.p1full;return [...f.decor.filter(p=>cam.sees(p.x,p.y,Math.max(p.p1.w,p.p1.h)*TS/2+80)),...f.props.filter(p=>cam.sees(p.x,p.y,p.type==='p1-island'?260:180))];}
@@ -201,8 +203,8 @@
   const left=cam.left(),top=cam.top(),size=256,t=Number.isFinite(time)?time:0;
   // Dust in dry air, cold condensation, drifting pollen and falling paper flecks.
   const [color,drift,fall,rate]={
-   m01:['#ffe7a1',6,-3,3],m02:['#a7e4f8',4,15,3],
-   m03:['#deed86',27,-6,4],m04:['#f6e4c1',16,9,3]
+   m01:['#ffe7a1',12,-5,7],m02:['#a7e4f8',5,21,7],
+   m03:['#deed86',27,-6,8],m04:['#f6e4c1',16,9,6]
   }[id];
   ctx.save();ctx.fillStyle=color;
   for(let gy=Math.floor(top/size)-1;gy<=Math.floor((top+cam.h)/size)+1;gy++)for(let gx=Math.floor(left/size)-1;gx<=Math.floor((left+cam.w)/size)+1;gx++){
@@ -212,7 +214,7 @@
     const x=gx*size+next()*size+drift*sway;
     const h=((next()*size+t*fall*(.65+next()*.8))%size+size)%size,y=gy*size+h;
     if(x<left||x>left+cam.w||y<top||y>top+cam.h)continue;
-    ctx.globalAlpha=(.39+.18*Math.sin(phase*2+t*1.7))*Math.min(1,h/18,(size-h)/18);
+    ctx.globalAlpha=(.54+.26*Math.sin(phase*2+t*1.7))*Math.min(1,h/18,(size-h)/18);
     const width=id==='m04'?2+Math.round(2*Math.abs(sway)):i%2+1;
     const height=id==='m02'?3:i%2+1;
     ctx.fillRect(Math.round(x),Math.round(y),width,height);
@@ -223,7 +225,9 @@
   if(p.type==='p1-object'||p.type==='p1-island'){const [sx,sy,sw,sh]=p.spec.rectPx,[w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,im=store.get(p.type==='p1-island'?'islands-'+id:id)?.image,X=p.x-ax/sw*w,Y=p.y-ay/sh*h;
    const behind=p.type==='p1-island'&&player&&player.y<p.y&&player.x+20>X&&player.x-20<X+w&&player.y+4>Y&&player.y-54<Y+h;
    if(im&&behind){ctx.save();ctx.beginPath();ctx.rect(X,Y,w,h);ctx.rect(player.x-20,player.y-54,40,58);ctx.clip('evenodd');ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(player.x-20,player.y-54,40,58);ctx.clip();ctx.globalAlpha=.5;ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();}
-   else if(im)ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);}
+   else if(im)ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);
+   if(id==='m03'&&p.piece.startsWith('jardinera_'))root.G.Umbral?.leaves(ctx,X,Y,w,h);
+  }
   else{const b=p.p1,X=b.x*TS,Y=b.y*TS,W=b.w*TS,D=b.h*TS,H=52;const behind=player&&player.x>X-16&&player.x<X+W+16&&player.y>Y-H-25&&player.y<Y+D+8;if(behind)ctx.globalAlpha=.55;
    const horizontal=b.w>=b.h;
    ctx.fillStyle='#0004';ctx.beginPath();if(horizontal)ctx.ellipse(X+W/2,Y+D+2,Math.max(12,W/2),4,0,0,Math.PI*2);else ctx.ellipse(X+W/2+3,Y+D/2,8,Math.max(12,D/2),0,0,Math.PI*2);ctx.fill();

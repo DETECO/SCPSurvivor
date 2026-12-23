@@ -102,8 +102,18 @@
       ctx.save();
       ctx.imageSmoothingEnabled=false;
       const t=time+b.phase,dx=Math.round(9*Math.sin(t*.65)),dy=Math.round(4*Math.cos(t*.73));
+      ctx.globalAlpha=.28;
+      ctx.drawImage(layers[0],Math.round(b.x-b.rx*1.22)+dx,Math.round(b.y-b.ry*.73)+dy,2.44*b.rx,b.ry*1.46);
+      ctx.globalAlpha=.85;
       ctx.drawImage(layers[0],Math.round(b.x-b.rx)+dx,Math.round(b.y-b.ry)-dy,2*b.rx,2*b.ry);
       ctx.drawImage(layers[1],Math.round(b.x-b.rx)-dx,Math.round(b.y-b.ry)+dy,2*b.rx,2*b.ry);
+      const player=globalThis.G?.Game?.player;
+      if(player&&inside(b,player.x,player.y)){
+        ctx.globalAlpha=.6;
+        for(const side of [-1,1]){
+          ctx.drawImage(layers[0],Math.round(player.x+side*(34+dx)-34),Math.round(player.y-17+side*dy),68,33);
+        }
+      }
       // Low horizontal ribbons outline the bank without painting over actors or attack warnings.
       for (let i=0;i<13;i++) {
         const u=((t*.105+i*.618)%1)*2-1,v=.65*Math.sin(i*4.5+t*.44);

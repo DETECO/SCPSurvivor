@@ -84,9 +84,9 @@ G.OperationsMenu = (() => {
     <div class="operations-screen" data-screen="home">
       <div class="operations-home-layout">
         <section class="operations-stage" aria-labelledby="operations-selected-title">
-          <h2 id="operations-selected-title">Soldado seleccionado</h2>
+          <h2 id="operations-selected-title">Operador</h2>
           <div class="operations-main-actor">
-            <canvas class="operations-preview-canvas operations-main-preview" data-role="selected" width="180" height="190" aria-label="Vista del soldado seleccionado"></canvas>
+            <canvas class="operations-main-preview" width="128" height="112" role="img" aria-label="Retrato del soldado seleccionado"></canvas>
             <p class="operations-selected-name"></p><p class="operations-selected-ability"></p>
           </div>
           <div class="operations-role-cards" aria-label="Elegir soldado">
@@ -95,6 +95,7 @@ G.OperationsMenu = (() => {
           </div>
         </section>
         <section class="operations-actions" aria-label="Acciones de expedición">
+          <div class="umbral-title"><p>Operación <b>UMBRAL</b></p><strong>SCP <span>SURVIVOR</span></strong></div>
           <div class="operations-start-slot"></div>
           <nav class="operations-nav" aria-label="Menú de operaciones">
             <button type="button" data-open-screen="soldiers"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 27V20a16 16 0 0 1 32 0v7h4v8h-9v-8H13v8H4v-8zM17 31h14v10H17z"/></svg></span><span>Soldados</span></button>
@@ -102,7 +103,7 @@ G.OperationsMenu = (() => {
             <button type="button" data-open-screen="guide"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="24" cy="24" r="15"/><path d="M24 1v14M24 33v14M1 24h14M33 24h14"/></g></svg></span><span>Guía</span></button>
             <button type="button" data-open-screen="settings"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="7"><circle cx="24" cy="24" r="13"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8 8l6 6M34 34l6 6M8 40l6-6M34 14l6-6"/></g><circle cx="24" cy="24" r="5" fill="currentColor"/></svg></span><span>Ajustes</span></button>
           </nav>
-          <button class="operations-weapon-summary" type="button" data-open-screen="weapons"><span class="operations-weapon-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M5 12h37v12H26l-4 17H12l4-17H5zM33 8h6v5h-6z"/></svg></span><span>Armas aprobadas · <b class="operations-weapon-name"></b></span></button>
+          <button class="operations-weapon-summary" type="button" data-open-screen="weapons"><img alt="" width="52" height="52"><span><small>Arma inicial</small><b></b></span></button>
         </section>
       </div>
     </div>
@@ -186,7 +187,10 @@ G.OperationsMenu = (() => {
 
   function update() {
     if (!root) return;
+    const shortcut = byId('gacha-trial-open');
+    if (shortcut && shortcut.textContent !== 'Gacha') shortcut.textContent = 'Gacha';
     const role = currentRole(), soldier = roleData(role);
+    portrait(root.querySelector('.operations-stage .operations-main-preview'),role);
     const name = soldier.name, ability = abilityName(role);
     for (const node of root.querySelectorAll('.operations-selected-name')) node.textContent = name.toUpperCase();
     for (const node of root.querySelectorAll('.operations-selected-ability')) node.textContent = ability;
@@ -195,9 +199,108 @@ G.OperationsMenu = (() => {
     root.querySelector('.operations-health').textContent = statText(role).replace(/^Vida base /, '').split(' · ')[0];
     root.querySelector('.operations-confirm').textContent = `Confirmar ${name}`;
     const catalog = G.Armory014?.getCards?.() || [];
+    const equipped = catalog.find(card => card.model === byId('loadout-weapon-0')?.value);
+    const loadout = root.querySelector('.operations-weapon-summary');
+    loadout.querySelector('b').textContent = equipped?.name || 'Elegir arma';
+    const image = loadout.querySelector('img');
+    image.hidden = !equipped;
+    if (equipped) image.src = G.Armory014.imageFor(equipped);
     const summary = catalog.length ? `${catalog.length} diseños · ${catalog.filter(card => card.selectable).length} equipables` : 'Ver catálogo';
     for (const node of root.querySelectorAll('.operations-weapon-name')) node.textContent = summary;
     for (const button of root.querySelectorAll('.operations-role-card')) button.setAttribute('aria-pressed', String(button.dataset.role === role));
+  }
+
+  // Pixel portrait in three-quarter view. Paint once per role at native resolution.
+  function portrait(canvas, role) {
+    if (canvas.dataset.painted === role) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.dataset.painted = role;
+    const medic = role === 'medic';
+    const ink='#050e13', seal='#0a1a20', iron='#1c3339', edge='#516768';
+    const [dark,lo,mid,hi,rim] = medic ?
+      ['#243b47','#506876','#869f9f','#becfc8','#f1fff8'] :
+      ['#102329','#1c343a','#2a4247','#4e6a69','#9bbab3'];
+    const [deep,glow,hot,white]=medic ?
+      ['#07656c','#16c6bd','#3afadc','#d1ffff'] :
+      ['#99481d','#f17623','#ff9c36','#fff0aa'];
+    const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
+    const slope=(x,y,w,h,sign,c)=>{for(let i=0;i<h;i++)r(x+Math.floor(i*sign),y+i,w,1,c);};
+    const plate=(x,y,w,h,cut,c)=>{
+      for(let i=0;i<h;i++){
+        const inset=Math.max(0,cut-Math.min(i,h-i-1));
+        r(x+inset,y+i,w-2*inset,1,c);
+      }
+    };
+    ctx.clearRect(0,0,128,112);
+    // Pack, whip antenna, coiled radio lead.
+    r(104,17,2,51,ink);r(104,16,1,24,edge);r(103,13,4,8,seal);r(103,13,3,1,hi);
+    r(102,48,6,20,ink);r(103,49,2,11,edge);
+    plate(70,58,46,58,6,ink);plate(72,60,42,30,5,iron);
+    r(83,60,24,1,edge);r(109,63,3,19,seal);
+    for(let i=0;i<9;i++)r(92,65+i*2,14,1,ink);
+    plate(19,62,66,44,8,ink);plate(20,64,63,38,8,iron);
+    slope(20,69,5,16,-.8,hi);slope(22,69,5,18,-.8,seal);
+    plate(35,57,50,40,10,ink);plate(47,62,29,20,4,seal);
+    for(let i=0;i<6;i++)slope(51+i*4,70,2,12,.33,iron);
+    // Segmented carrier and reinforced shoulder.
+    plate(8,80,111,53,11,ink);plate(12,82,100,49,10,seal);
+    slope(12,94,28,20,-.55,lo);slope(12,94,2,20,-.55,rim);
+    slope(22,84,11,30,-.42,ink);slope(23,85,6,30,-.42,iron);
+    slope(48,83,39,32,.35,iron);slope(51,85,34,30,.35,seal);
+    for(let i=0;i<4;i++){r(33,91+6*i,27,4,ink);r(34,91+6*i,24,1,edge);}
+    slope(72,74,16,40,-.5,ink);slope(72,75,13,40,-.5,mid);
+    slope(74,77,8,40,-.5,lo);slope(72,75,2,40,-.5,hi);
+    for(let i=0;i<6;i++)r(73-i*3,78+i*6,8,2,iron);
+    plate(56,91,16,15,2,ink);plate(57,92,14,12,1,edge);r(59,94,10,8,ink);
+    r(61,95,6,4,mid);r(64,101,2,2,glow);
+    plate(78,78,42,47,10,ink);plate(81,80,38,44,9,mid);
+    plate(86,85,32,31,6,lo);plate(88,89,26,22,4,dark);
+    slope(82,88,3,20,-.2,hi);slope(108,80,2,10,1,rim);r(91,80,17,1,hi);
+    r(91,91,18,13,ink);r(92,92,16,11,iron);
+    if(medic){ r(98,92,5,11,'#e75a47');r(94,95,13,5,'#ff6656'); }
+    else{for(let i=0;i<3;i++)slope(96+i*4,94,2,7,-.5,hot);}
+    // Helmet shell cut from overlapping plates.
+    plate(29,8,61,63,15,ink);plate(31,10,57,49,13,mid);
+    plate(38,12,51,44,12,lo);plate(61,14,26,43,10,dark);
+    r(32,29,54,25,ink);r(36,23,43,4,hi);r(47,10,24,2,rim);
+    slope(44,11,2,13,-1,rim);slope(49,12,7,12,-.62,hi);
+    slope(66,11,2,12,.55,iron);slope(68,11,2,11,.6,hi);
+    slope(76,11,2,13,1,hi);r(87,24,1,16,rim);
+    plate(25,26,53,11,3,ink);r(29,27,41,2,hi);r(27,29,37,3,lo);
+    plate(40,18,18,14,3,ink);r(42,20,14,10,iron);r(43,21,11,2,edge);
+    r(44,24,9,4,seal);r(46,25,4,1,hi);r(46,29,5,1,ink);
+    if(medic){r(58,16,10,3,'#cc453d');r(61,13,4,9,'#f36253');}
+    else{r(60,19,7,2,hot);r(60,21,7,1,deep);}
+    // Amber / cyan visor with stepped hot edges and directional reflections.
+    plate(26,34,45,24,5,seal);plate(28,35,40,19,4,ink);
+    plate(29,36,37,15,3,deep);plate(30,37,35,12,2,glow);
+    r(31,38,28,6,hot);r(31,39,19,4,white);r(34,37,10,2,white);
+    slope(44,37,3,11,-.55,white);slope(48,37,1,11,-.55,white);
+    slope(59,37,6,11,-.58,deep);r(53,38,11,2,hot);
+    r(53,46,4,1,hot);r(36,48,13,1,hot);r(34,51,19,1,glow);
+    r(27,39,1,8,white);r(67,40,1,6,glow);
+    // Radio headset, rails and filter mask.
+    plate(72,30,20,29,4,ink);plate(74,31,16,26,3,lo);
+    r(76,32,11,2,hi);r(76,37,11,16,iron);r(78,39,8,12,ink);
+    r(77,42,7,5,mid);r(77,42,6,1,rim);r(81,54,4,1,hot);
+    r(70,28,13,2,edge);r(69,31,3,21,iron);
+    r(90,36,1,15,hi);r(88,46,1,7,rim);
+    slope(69,50,6,19,-.85,ink);slope(68,51,4,17,-.85,mid);slope(67,51,1,16,-.85,hi);
+    plate(28,50,30,25,6,ink);plate(30,52,26,20,4,iron);
+    slope(36,51,8,8,-.5,edge);slope(37,51,2,7,-.5,hot);
+    plate(29,58,14,16,3,ink);r(30,60,2,11,hi);
+    for(let i=0;i<5;i++)r(32,60+2*i,9,1,edge);
+    plate(44,57,19,18,5,ink);plate(45,58,16,15,4,edge);
+    plate(47,59,13,13,4,seal);plate(49,61,9,9,2,ink);
+    for(let i=0;i<3;i++)r(50,63+i*2,7,1,mid);
+    r(47,59,6,1,glow);r(39,74,8,1,iron);
+    // Short, broken highlights on the harness and tiny metal rivets.
+    for(const [x,y] of [[80,26],[74,35],[88,56],[57,70],[90,85],[112,89],[62,93],[24,89],[33,27],[57,24],[50,56],[103,64]]){
+      r(x-1,y,3,2,seal);r(x,y,1,1,rim);
+    }
+    for(let i=0;i<12;i++){r(23-i,71+i,2,1,hot);r(78+i,76-i,2,1,edge);}
+    r(21,70,9,1,glow);r(30,27,9,1,white);
   }
 
   function canvasVisible(canvas) {
@@ -206,15 +309,27 @@ G.OperationsMenu = (() => {
   }
 
   function drawPreview(canvas) {
-    if (!canvasVisible(canvas)) return;
+    if (!canvasVisible(canvas) || !canvas.offsetWidth) return;
     const role = canvas.dataset.role === 'selected' ? currentRole() : canvas.dataset.role;
     const dex = role === 'medic' ? 'medic01' : 'guard01';
     const animator = animators[role], ctx = canvas.getContext('2d');
     if (!animator || !ctx) return;
+    const still = G.OperadoresUmbral?.preview && graphicsMode() !== '16';
+    if (still && canvas.dataset.painted === role) return;
+    canvas.dataset.painted = still ? role : '';
     const scale = Math.max(1, Math.min(2.4, canvas.height / 68));
     animator.scale = scale;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
+    if (still) {
+      const unit = Math.min(canvas.width,canvas.height)/48;
+      ctx.save();
+      ctx.translate((canvas.width-48*unit)/2, (canvas.height-48*unit)/2);
+      ctx.scale(unit,unit);
+      G.OperadoresUmbral.preview(ctx,role==='medic'?'medico':'guardia',7,0,false);
+      ctx.restore();
+      return;
+    }
     const x = Math.round(canvas.width / 2), y = canvas.height - Math.max(10, Math.round(12 * scale));
     G.Sprites.drawShadow(ctx, dex, x, y, scale);
     animator.draw(ctx, x, y, { color: '#aab5a7' });
@@ -273,7 +388,7 @@ G.OperationsMenu = (() => {
 
     initialized = true;
     root = document.createElement('section');
-    root.id = 'operations-menu'; root.className = 'operations-menu';
+    root.id = 'operations-menu'; root.className = 'operations-menu umbral';
     root.innerHTML = template();
     host.classList.add('operations-host');
     document.body.dataset.operationsMenu='true';
@@ -285,6 +400,8 @@ G.OperationsMenu = (() => {
       const node = panel.querySelector(selector);
       if (node && !root.contains(node)) brand.append(node);
     }
+    brand.querySelector('h1').textContent = 'SCP SURVIVOR';
+    brand.querySelector('.eyebrow').textContent = 'OPERACIÓN UMBRAL';
     const startSlot = root.querySelector('.operations-start-slot');
     startButton.textContent = G.RiftExpedition?.practice ? 'Iniciar práctica de grietas' : G.MapTrial.quick ? 'Iniciar práctica rápida' : G.MapTrial.rewardRiftPractice ? 'Iniciar prueba de grieta' : G.MapTrial.chestPractice ? 'Iniciar prueba de cofres' : 'Iniciar expedición';
     startButton.classList.add('operations-expedition-start');
@@ -304,6 +421,7 @@ G.OperationsMenu = (() => {
       if (open && root.contains(open)) setScreen(open.dataset.openScreen);
     });
     byId('field-role')?.addEventListener('change', update);
+    byId('loadout-weapon-0')?.addEventListener('change', update);
     update();
     setScreen('home');
     if (typeof window.MutationObserver === 'function') {
@@ -320,5 +438,5 @@ G.OperationsMenu = (() => {
     return true;
   }
 
-  return { init, isEnabled, approvedWeaponModels, approvedWeaponCardsMarkup, selectSoldier, showScreen: setScreen, render: update };
+  return { init, isEnabled, approvedWeaponModels, approvedWeaponCardsMarkup, selectSoldier, showScreen: setScreen, render: update, portrait };
 })();

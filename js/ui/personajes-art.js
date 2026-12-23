@@ -18,7 +18,7 @@ G.PersonajesArt=(()=>{
  function pose(a,actor,anim){
   const n=a.n,aim=Number.isFinite(actor.weaponAim)?actor.weaponAim:Number.isFinite(actor.aim)?actor.aim:0,dir=G.Sprites.dirFromAngle(aim),walking=actor.walking??anim.cur==='Walk',phase=(anim.frame||0)%4,move=Number.isFinite(actor.moveAngle)?G.Sprites.dirFromAngle(actor.moveAngle):anim.dir||dir;
   const torso=a.cat.parts[dir],leg=a.cat.parts[(walking?2+phase:1)*8+move],bob=walking&&(phase===1||phase===3)?-Math.max(1,n/32):0,top=n-1-leg.h-torso.h+1+bob;
-  return{n,aim,torso,leg,top,origin:{x:n/2,y:top+torso.h*.7},shoulderY:top+torso.h*(a.cat.rig?.shoulderRatio??.62)};
+  return{n,aim,dir,move,step:walking?phase+1:0,torso,leg,top,origin:{x:n/2,y:top+torso.h*.7},shoulderY:top+torso.h*(a.cat.rig?.shoulderRatio??.62)};
  }
  function at(ctx,a,anim,x,y,opts,paint){
   const alpha=opts.alpha??1;if(alpha<=0)return;
@@ -27,7 +27,11 @@ G.PersonajesArt=(()=>{
   if(opts.flash){if(opts.softFlash)ctx.globalAlpha*=.55;paint(G.Sprites.white(a.img));}
   ctx.restore();
  }
- function body(ctx,a,p,img){source(ctx,img,p.leg,p.n/2,p.n-1-p.leg.h/2);source(ctx,img,p.torso,p.n/2,p.top+p.torso.h/2);}
+ function body(ctx,a,p,img){
+  if(a.n===32&&G.OperadoresUmbral?.draw(ctx,a.cat.id,p,img!==a.img))return;
+  source(ctx,img,p.leg,p.n/2,p.n-1-p.leg.h/2);
+  source(ctx,img,p.torso,p.n/2,p.top+p.torso.h/2);
+ }
  function draw(ctx,anim,x,y,opts={}){
   const pl=G.Game?.player;if(!enabled()||!pl||pl.anim!==anim||pl.dead||anim.cur==='Faint')return false;
   const a=asset(G.SPRITE_META[anim.dex]?.characterId);if(!a?.ready)return false;
@@ -52,6 +56,8 @@ G.PersonajesArt=(()=>{
   const swinging=['baton','CC04','F24'].includes(w.model),n=a.n,wa=angle+(swinging&&w.flash>0?-.7+(1-Math.min(1,w.flash/.16))*1.4:0),ca=Math.cos(wa),sa=Math.sin(wa),side=count===2?(index===0?1:-1):0;
   const native=w.model!=='pistol',recoil=native&&w.model!=='baton'?n*.035*Math.min(1,(w.flash||0)/.09):0,lower=native&&w.reload>0?n*.025:0;
   const pivot={x:p.origin.x+ca*(n*.18-recoil)-sa*side*n*.09,y:p.origin.y+sa*(n*.18-recoil)+ca*side*n*.09+lower};
+  // Seat the single long axis at the shoulder when aiming north so the muzzle clears the helmet.
+  if(n===32&&G.OperadoresUmbral&&count===1&&!swinging&&sa<0)pivot.x+=n*.19*sa*sa;
   const legacyScale=native?.75:1,hand=(x,y)=>({x:pivot.x+ca*x-sa*y,y:pivot.y+sa*x+ca*y}),hands=[hand(0,n*.07),hand((w.model==='shotgun'?13:w.model==='smg'?7:1)*n/32*legacyScale,n*.08)];
   const art=w.model==='pistol'?G.AF01ApprovedArt:['smg','shotgun','baton'].includes(w.model)?G.ApprovedFieldWeaponArt:G.ArsenalWeaponArt;
   const approved=w.model==='pistol'?art?.mount(String(n),angle,hands[0]):art?.mount(w.model,String(n),wa,hands[0]);
