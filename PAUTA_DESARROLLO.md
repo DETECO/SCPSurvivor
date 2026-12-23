@@ -1,5 +1,9 @@
 # Pauta vigente de SCP Survivor — revisión ESTRUCTURA
 
+**[Estado actual del proyecto y próximas entregas](ESTADO_SCP.md)** · [Jugar en Windows](Jugar.cmd) · [Diseños de personajes](docs/areas/PERSONAJES_20261222.md)
+
+Las entradas siguientes conservan el contexto de cada entrega anterior.
+
 ## Coordinación vigente — Juanillo / ESTRUCTURA · 23/10/2026
 
 **Estado público posterior — REV-EST-0012 / Control0.15:** [Cierre consolidado](docs/gestion/REV-EST-0012_CIERRE.md). LOT-EST-008 r1 y el correctivo técnico AD02 están publicados en la demo **0.40.1** (`72969306342e84c2d012f2f3941a600c295d0250`). [Recibo de PROGRAMACION](docs/gestion/LOT-EST-008_PUBLICACION.json) y [validación independiente](docs/gestion/LOT-EST-008_VALIDACION.json):318/318 pruebas Node,13 grupos de navegador y12 de poderes en Pages,24/24 archivos críticos, cinco recorridos públicos independientes y carga lenta real de15,17s sin pérdida de estado. Esta actualización acredita la publicación y las comprobaciones técnicas; el balance humano, teléfono físico y aceptación final de Iván siguen pendientes. Fusión, ARM-JUG-001 y servicios reales conservan sus gates.

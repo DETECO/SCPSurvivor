@@ -45,11 +45,12 @@
     const path = !e.flying && G.Path.dirFor(e, pl);
     if (path) [dx, dy] = path;
     const oldX = e.x, oldY = e.y;
-    e.x += dx * e.spd * dt; e.y += dy * e.spd * dt;
+    const pace = e.spd * (G.SceneFog?.mobility(G.World?.fixture?.p1full,e) ?? 1);
+    e.x += dx * pace * dt; e.y += dy * pace * dt;
     if (!e.flying) G.World.collide(e);
     const moving = Math.hypot(e.x - oldX, e.y - oldY) > 0.5;
     e.anim.dir = G.Sprites.dirFromAngle(moving ? Math.atan2(dy, dx) : Math.atan2(pl.y - e.y, pl.x - e.x));
-    e.anim.loop(moving ? 'Walk' : 'Idle', moving ? Math.max(0.6, e.spd / 70) : 1);
+    e.anim.loop(moving ? 'Walk' : 'Idle', moving ? Math.max(0.6, pace / 70) : 1);
   }
   function draw(ctx, e) {
     if (e.behavior === 'biological') return G.BiologicalAI.draw(ctx, e);

@@ -1,0 +1,13 @@
+{
+  "id": "NIV-FIDELIDAD-P1-002-r2",
+  "fecha": "2026-11-02",
+  "estado": "derivado en prueba local; no es aceptación de estos recursos ni publicación",
+  "procedencia": "Generación de imágenes a partir de las láminas P1 y los recintos C1-r2 aprobados; son nuevas adaptaciones y no una reproducción exacta.",
+  "formato": "Cuatro cuadrantes 768x512 por atlas; la prueba usa los tres primeros. Las huellas aproximan la silueta inferior alfa y deben revisarse en juego.",
+  "imagenes": [
+    {"id":"m01","archivo":"conjuntos-m01-r2.png","anchoPx":1536,"altoPx":1024,"sha256":"94b4fd6fefd8e731a31715a932654cda7c8138454909cc9c6f394c9f3fbc721e","referenciaC1":"03-camara-de-anclajes-clean-r2.png","referenciaP1":"01-m01-complejo-liminal-p1.png"},
+    {"id":"m02","archivo":"conjuntos-m02-r2.png","anchoPx":1536,"altoPx":1024,"sha256":"3b82c67048bed30762efe4bd78ac97dd7221786fdbff3d01ef5027ccb26c337f","referenciaC1":"02-galeria-del-fluido-clean-r2.png","referenciaP1":"02-m02-darsena-transferencia-p1.png"},
+    {"id":"m03","archivo":"conjuntos-m03-r2.png","anchoPx":1536,"altoPx":1024,"sha256":"f29abcf5b5908af33a14e50c56b9b449447fab3572531dcd553e5d4f5508548d","referenciaC1":"01-cultivo-invadido-clean-r2.png","referenciaP1":"03-m03-invernadero-contencion-p1.png"},
+    {"id":"m04","archivo":"conjuntos-m04-r2.png","anchoPx":1536,"altoPx":1024,"sha256":"88a7577eb5bcc851e9614633a7e766c0bf41c1a5adb18bba03867b2617adbcd1","referenciaC1":"05-nucleo-de-cuarentena-clean-r2.png","referenciaP1":"04-m04-archivo-cuarentena-p1.png"}
+  ]
+}

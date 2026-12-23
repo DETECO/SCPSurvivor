@@ -1,0 +1,10 @@
+// Si falta un atlas obligatorio, mostrar error de arranque en vez de un mapa incompleto.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.SCP_PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'..'),origin='https://deteco.github.io/SCPSurvivor/';
+const mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.woff2':'font/woff2','.mp3':'audio/mpeg','.wav':'audio/wav'};
+(async()=>{const browser=await chromium.launch({headless:true,channel:'msedge'});try{for(const missing of ['muros-p1-fidelidad-001.png','muros-laterales-p1-fidelidad-001.png','muros-p1-fidelidad-001.json','conjuntos-m01-r2.png','conjuntos-m02-r2.png','conjuntos-m03-r2.png','conjuntos-m04-r2.png']){
+ const ctx=await browser.newContext({viewport:{width:844,height:390},serviceWorkers:'block'});let blocked=false;
+ await ctx.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!=='https://deteco.github.io'||!u.pathname.startsWith('/SCPSurvivor/'))return route.abort();if(u.pathname.endsWith('/'+missing)){blocked=true;return route.fulfill({status:404,body:'missing'});}let rel=decodeURIComponent(u.pathname.slice('/SCPSurvivor/'.length));if(!rel||rel.endsWith('/'))rel+='index.html';const f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return route.fulfill({status:404,body:'missing'});return route.fulfill({status:200,path:f,headers:{'content-type':mime[path.extname(f).toLowerCase()]||'application/octet-stream'}});});
+ const page=await ctx.newPage();await page.goto(origin,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelector('#boot')?.textContent.includes('No se pudo iniciar'),{timeout:15000});assert.equal(blocked,true);assert.equal(await page.locator('#boot').isVisible(),true);console.log('PASS error explícito sin',missing);await ctx.close();
+ }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,0 +1,25 @@
+{
+  "id": "NIV-MUROS-P1-FID-001-r1",
+  "estado": "recurso derivado para ensayo; revision visual e integracion pendientes",
+  "fecha": "2026-11-02",
+  "procedencia": "imagegen, derivado de las cuatro laminas P1 aprobadas; el recurso nuevo no se considera aprobado por extension",
+  "imagen": {
+    "archivo": "muros-p1-fidelidad-001.png",
+    "anchoPx": 1536,
+    "altoPx": 1024,
+    "sha256": "71a59bd70d03baf77233c076cad36e88a3f5e9239cfbddbe82230b03f29fd77a"
+  },
+  "imagenLateral": {
+    "archivo": "muros-laterales-p1-fidelidad-001.png",
+    "anchoPx": 1536,
+    "altoPx": 1024,
+    "sha256": "2068fd2ffea281d6fa76c7387b1775af1ab6798ec3b4a96fae3acbb75e19d8b7"
+  },
+  "extraccion": "x,y,ancho,alto; incluye 4 px de margen alrededor de alfa >= 16",
+  "piezas": [
+    {"id": "m01", "rectPx": [53, 208, 671, 237], "rectLateralPx": [300, 4, 171, 499]},
+    {"id": "m02", "rectPx": [813, 207, 673, 236], "rectLateralPx": [1068, 4, 172, 499]},
+    {"id": "m03", "rectPx": [53, 600, 671, 236], "rectLateralPx": [300, 517, 173, 498]},
+    {"id": "m04", "rectPx": [813, 601, 674, 235], "rectLateralPx": [1068, 517, 174, 499]}
+  ]
+}

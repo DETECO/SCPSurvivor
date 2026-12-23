@@ -1,0 +1,69 @@
+# SCP Survivor · Desarrollo del juego principal
+
+**22 de diciembre de 2026 · Coordinación**
+
+Usar este archivo para retomar el trabajo en cualquier área. El [historial de entregas](docs/gestion/REGISTRO_IMPLEMENTACION.md) y el [roadmap](RoadmapSCP.md) conservan las decisiones de sus fechas. Para el estado del ejecutable, verificar el código y las pruebas de este corte.
+
+## Una sola expedición
+
+En Windows, abrir [Jugar.cmd](Jugar.cmd) desde la carpeta del repositorio con Node.js instalado. El lanzador sirve el juego local en 127.0.0.1 y abre el navegador. Cerrar la consola al terminar. Para jugar, elegir soldado y arma en el menú y pulsar **Iniciar expedición**.
+
+El primer ciclo comienza en el Complejo Liminal. Después se recorren una vez la Dársena de Transferencia, el Invernadero de Contención y el Archivo de Cuarentena en orden variable. El Custodio aparece a los cuatro minutos. La puerta permite cruzar a partir de los cinco minutos, tras vencer al jefe y resolver los premios. Las grietas son encuentros dentro de la misma expedición. La guía del menú explica el recorrido sin lanzar partidas aparte.
+
+| Versión | Qué incluye | Dónde está |
+|---|---|---|
+| [6d203eb](https://github.com/DETECO/SCPSurvivor/commit/6d203eb4f111a8c5f2dc40cbbbf60f4077115306) | Base con doce armas, armería y Gacha de ensayo | Punto de partida del corte. [Entrada pública](https://deteco.github.io/SCPSurvivor/) |
+| 9f0a9a5 | Cuatro escenarios P1 revisados y agua interactiva en M02 | Integrado en la expedición |
+| a6d6dd1 | HUD con retrato, anillos, munición, recarga y poderes | Integrado en la partida |
+| 9e32dac | Lanzador, menú de expedición, guía y compatibilidad con marcadores antiguos | Entrada principal |
+| Umbral | Niebla táctica y partículas de los cuatro mapas y de las doce armas | Integrado en la partida. Ajustes de balance pendientes |
+
+## Umbral en la partida
+
+Al entrar en un banco de [niebla](js/world/scene-fog.js), el radar pasa de 900 a 300 unidades para enemigos comunes. Los perseguidores comunes que atraviesan la niebla pierden un 30 % de velocidad. Se puede rodear el banco y atraerlos hacia él sin perder alcance. El HUD marca cuándo se activa la reducción de radar. Los ataques siguen avisando y los biológicos, élites y jefes conservan su velocidad. [Captura de la Dársena](docs/gestion/evidencias/umbral/niebla-m02-390.png).
+
+Se eligió **02 Umbral**. La iluminación y las partículas actuales se dibujan en Canvas 2D. El redibujo a 48 px y los shaders siguen pendientes. [El Rezagado y El Farol Ciego](docs/areas/ENTIDADES_UMBRAL.md) son conceptos de diseño. El [análisis de la expedición](docs/areas/ESTRUCTURA_ROGUELIKE.md) describe los encuentros activos y el riesgo de repetición.
+
+## Trabajo por área
+
+| Área | Base verificable | Siguiente entrega |
+|---|---|---|
+| ESTRUCTURA | [Reglas](docs/ESTRUCTURA_REGLAS_APROBADAS.md) y [combate](js/systems/field-combat.js) | Mantener la partida infinita, dos armas simultáneas y hasta tres poderes. Conciliar las escalas de rareza de armería y Gacha antes de cruzar premios. |
+| PROGRAMACIÓN | [Entrada](js/core/expedition-entry.js), [expedición](js/systems/expedition.js) y [prueba de continuidad](tests/expedition-entry-browser.py) | Integrar cada cambio en este mismo juego. Conservar el progreso al cruzar puertas y volver de grietas. Verificar el arte en teléfono antes de cerrar fidelidad. |
+| MENÚS | [HUD](js/ui/corner-hud.js) y [armería](js/ui/armory-014.js) | Comparar con Anillos Operativos MEN-008-C. Reducir la ocupación de los avisos en horizontal pequeño y comprobar lectores de pantalla. |
+| PERSONAJES | [Montaje](js/ui/personajes-art.js) y [variantes de apoyo](js/data/companion-characters.js) | Modelar Guardia, Médico y cuatro variantes de apoyo según [Umbral](docs/areas/PERSONAJES_20261222.md). Revisar después enemigos, anomalías y jefes. |
+| NIVELES | [Escenarios](js/world/scene-p1-maps.js), [agua](js/world/scene-darsena-water.js) y [rutas](tests/mapas-p1-semillas-20261028.test.js) | Evaluar cruces con niebla y atajos en las salas existentes. Probar reflejos y vegetación móvil en M03. Comprobar línea de visión y rutas de hordas. |
+| ARMAS | [Doce perfiles y F24](js/data/playable-arsenal.js) y [efectos por arma](docs/areas/ARMAS_UMBRAL.md) | Ajustar agarre y boca de fuego del nuevo modelo en ocho direcciones. F24 sigue bloqueada por sala y pose sin verificar. |
+| GACHA | [Simulación en memoria](js/systems/gacha-trial.js) | Usar la silueta del arma en la cápsula y su resultado. Mantener premios ficticios hasta acordar las rarezas. |
+| SONIDO | [Pauta](docs/PAUTA_SONIDO.md) y [motor](js/core/audio.js) | Coordinar disparo, emisor, pulso y goteo con los efectos visuales. Revisar las tres opciones de pulsación de Gacha. |
+| ICONO APP | [Diseño 3 aprobado](docs/areas/ICONO_APP.md) y [manifiesto](manifest.webmanifest) | Mantener el icono y comprobar que el acceso instalado abre la misma expedición en móvil. |
+
+## Orden de la siguiente integración
+
+1. **Personajes y compañeros.** Comprobar la silueta del Guardia a 48 px en combate antes de dibujar el atlas completo. Conservar las colisiones y el apoyo de los pies.
+2. **Armas y entorno.** Calibrar las manos del nuevo modelo y los efectos en el corredor de M02. Evaluar el coste de perder alcance de radar frente a la ventaja de frenar la persecución.
+3. **Interfaz y recompensas.** Compartir identidad visual entre combate, HUD, armería y Gacha. Las [ultimates](docs/PRUEBA_ULTIMATES_V2.md) siguen como trabajo separado de los cinco poderes de grieta.
+4. **Verificación y entrega.** Repetir pruebas con hordas, giros y teléfono físico. Registrar por separado la publicación y la aceptación de Iván. Cuentas, guardado en servidor y pagos permanecen fuera de este corte.
+
+## Evidencia reproducible
+
+- Compilación de 139 scripts. Se ejecutaron 350 pruebas Node del juego, todas correctas. Se excluyeron las suites de cuentas P05 y del inventario histórico P06.
+- Pruebas de [niebla](tests/scene-fog.test.js) y [efectos de armas](tests/weapon-particles.test.js). En Chromium se desplazó al jugador al centro de un banco para verificar el HUD y capturar la escena.
+- [Prueba de HUD](tests/hud-008-browser.py) en Chromium con 16 y 32 px, cuatro mapas, doce armas, dos personajes, pausa, habilidad, recarga y tres poderes. Tamaños móviles de 320 × 568, 375 × 667, 390 × 844 y 430 × 932 y sus giros, más escritorio de 1280 × 720. La prueba prepara equipo y poderes para aislar el diseño.
+- Capturas de la integración del HUD en [M01](docs/gestion/evidencias/hud-008/m01-1280.png), [M02 vertical](docs/gestion/evidencias/hud-008/equipo-390.png), [M02 horizontal](docs/gestion/evidencias/hud-008/giro-932.png), [M03 horizontal pequeño](docs/gestion/evidencias/hud-008/giro-568.png) y [M04](docs/gestion/evidencias/hud-008/m04-375.png).
+- La prueba de continuidad recorrió M01 → M03 → M04 → M02 en una sola carga local. Adelantó el reloj y simuló la derrota de cada jefe. Pasó por el código real de puerta y premios, verificó la identidad del jugador y su primera arma. El marcador antiguo se comprobó contra archivos locales simulando el origen público. El balance y el rendimiento en iPhone siguen pendientes.
+- Para reproducir, ejecutar desde la raíz con las dependencias de desarrollo instaladas y Python con Playwright y Chromium.
+
+```powershell
+node tools/build.js --local --check
+$pruebas = Get-ChildItem tests -Filter '*.test.js' | Where-Object Name -NotMatch '^p0[56]-' | ForEach-Object FullName
+node --test $pruebas
+python tests/expedition-entry-browser.py
+python tests/hud-008-browser.py
+```
+
+## Carpeta de trabajo
+
+La copia de desarrollo actual está en `work/juego-principal` dentro del proyecto SCP. Editar las fuentes de `js/`, `css/`, `assets/` y `dev.html`. Regenerar `index.html` y `js/app.min.js` juntos. Registrar las pruebas en `tests/` y los acuerdos en `docs/`.
+
+La carpeta documental SCP-SURVIVOR, las copias de migración, las propuestas, los pilotos antiguos, los ZIP y las fuentes sincronizadas quedan como consulta. Los parámetros de pruebas automatizadas se reservan al entorno local. Al cerrar un cambio, actualizar aquí la entrega, la evidencia y el siguiente responsable.

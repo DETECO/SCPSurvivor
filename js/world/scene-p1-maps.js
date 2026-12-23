@@ -14,6 +14,29 @@
   m03:[[12,17,36,24],[66,10,38,26],[127,18,32,24],[177,13,39,26],[14,100,32,26],[69,108,35,22],[122,98,39,27],[182,105,32,24]],
   m04:[[12,13,34,30],[70,18,32,23],[122,12,38,28],[181,18,34,23],[12,104,34,27],[68,98,36,29],[126,107,32,22],[181,99,34,29]]
  };
+ // A district's furniture forms a recognisable place, rather than drawing the
+ // same random selection of all eight pieces in every district.
+ const districtPieces={
+  m01:[['mostrador_recepcion','sillas_par','pilar','escritorio_monitor'],['escritorio_monitor','archivadores_dobles','sillas_par','tabique_bajo_l'],['escritorio_monitor','archivadores_dobles','tabique_bajo_l'],['tabique_bajo_l','pilar','archivadores_dobles'],['consola_tecnica','pilar','tabique_bajo_l'],['banco_taller','consola_tecnica','archivadores_dobles'],['consola_tecnica','pilar','banco_taller'],['mostrador_recepcion','pilar','sillas_par','tabique_bajo_l']],
+  m02:[['consola','valla_corta','paleta_cajas','pilar'],['estanteria_carga','paleta_cajas','consola'],['contenedor','paleta_cajas','estanteria_carga'],['contenedor','valla_corta','paleta_cajas'],['tanque_tuberias','consola','pilar'],['banco_taller','tanque_tuberias','paleta_cajas'],['contenedor','estanteria_carga','paleta_cajas'],['consola','banco_taller','valla_corta','pilar']],
+  m03:[['jardinera_corta','pilar','gabinete'],['banco_laboratorio','cilindro_cultivo','gabinete'],['jardinera_larga','jardinera_corta','estante_cultivo'],['estante_cultivo','gabinete','cilindro_cultivo'],['jardinera_larga','jardinera_corta','pilar'],['maquinaria_valvula','cilindro_cultivo','gabinete'],['jardinera_larga','estante_cultivo','jardinera_corta'],['banco_laboratorio','maquinaria_valvula','gabinete']],
+  m04:[['mostrador','escritorio','pilar'],['carro_clinico','armario_clinico','tabique_esquina'],['archivadores','estanteria_archivo','escritorio'],['mostrador','archivadores','estanteria_archivo'],['escritorio','armario_clinico','tabique_esquina'],['escritorio','archivadores','mostrador'],['archivadores','estanteria_archivo','tabique_esquina'],['carro_clinico','armario_clinico','pilar']]
+ };
+ const centralPlans={
+  m01:{upper:[[-6,72,5,1],[-6,73,5,1],[-5,71,5,1]],lower:[[2,78,6,1],[3,79,5,1],[2,80,5,1]],pieces:['tabique_bajo_l','mostrador_recepcion','archivadores_dobles']},
+  m02:{upper:[[-8,71,7,1],[-7,72,6,1],[-7,73,5,1]],lower:[[3,77,1,5],[4,78,1,4],[3,79,5,1]],pieces:['contenedor','paleta_cajas','valla_corta']},
+  m03:{upper:[[-7,72,4,1],[-8,73,5,1],[-6,71,4,1]],lower:[[3,79,4,1],[2,78,5,1],[3,80,4,1]],pieces:['jardinera_larga','jardinera_corta','estante_cultivo']},
+  m04:{upper:[[3,71,5,1],[2,72,5,1],[3,73,5,1]],lower:[[-8,78,6,1],[-7,79,5,1],[-8,80,5,1]],pieces:['estanteria_archivo','archivadores','mostrador']}
+ };
+ // The bottom silhouette in each 32-pixel column was measured on the actual
+ // transparent atlas. A missing column stays open instead of becoming a wall.
+ const islandFeet={
+  m01:[[0,0,0,0,297,344,365,384,410,413,420,431,436,439,441,440,436,431,428,403,0,0,0,0],[0,0,0,350,361,377,419,428,444,444,447,293,266,279,288,306,319,327,313,0,0,0,0,0],[0,0,0,0,323,335,344,327,312,298,313,328,335,352,365,359,362,284,298,286,0,0,0,0]],
+  m02:[[0,0,0,0,403,416,404,391,411,430,442,435,417,417,429,419,407,401,393,386,0,0,0,0],[0,0,0,383,392,384,398,390,376,368,356,352,335,324,334,390,403,419,404,404,389,0,0,0],[0,0,0,0,371,380,389,367,354,334,320,333,373,364,370,384,373,384,372,0,0,0,0,0]],
+  m03:[[0,0,0,312,352,367,376,384,395,416,431,441,451,456,445,251,263,286,305,309,301,0,0,0],[0,0,0,343,357,385,419,432,437,446,446,444,448,450,455,447,417,404,391,383,337,0,0,0],[0,0,0,255,266,355,371,381,390,400,402,407,415,426,431,429,422,384,261,255,247,0,0,0]],
+  m04:[[0,0,0,0,383,393,411,423,431,433,431,412,403,263,457,444,454,447,438,425,0,0,0,0],[0,0,0,431,448,456,449,432,418,410,398,381,367,452,454,459,476,478,467,456,287,0,0,0],[0,0,0,388,413,428,441,450,453,449,437,419,182,451,458,437,454,441,432,429,276,0,0,0]]
+ };
+ function islandSpec(id,index){const scale=300/768;return {id:'conjunto-'+id+'-'+index,rectPx:[(index%2)*768,Math.floor(index/2)*512,768,512],anclajePx:[384,470],dibujoUnidades:[300,200],huellaPropuesta:{cajasXYWH:islandFeet[id][index].flatMap((y,x)=>y?[[((x*32)-384)*scale,(y-20-470)*scale,32*scale,24*scale]]:[])}};}
  function rng(seed){let n=seed>>>0;return()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);}
  function shuffled(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
  function mapFor(seed,number){const i=Math.max(1,Math.floor(number))-1,round=Math.floor(i/4),offset=i%4,r=rng((seed^Math.imul(round+1,0x9e3779b9)^0x139be31)>>>0);return round===0?['m01',...shuffled(ids.slice(1),r)][offset]:shuffled(ids,r)[offset];}
@@ -30,8 +53,24 @@
  function generate(id,seed=1,catalog){
   const cfg=configs[id];if(!cfg)throw Error('Mapa P1 desconocido');catalog=catalog||store.get(id)?.catalog;if(!catalog)throw Error('Mapa P1 sin recursos cargados');
   const random=rng((seed^((ids.indexOf(id)+1)*0x51ed270b))>>>0),f={id,props:[],boxes:[],buckets:{},blocks:[],lights:[]},rooms=[],walls=[],wallSet=new Set(),modules=[];
-  const addWall=(name,x,y,w,h)=>{if(w<=0||h<=0)return;const b={id:name,x,y,w,h,kind:'wall'};f.blocks.push(b);modules.push(b);addBox(f,{x:x*TS,y:y*TS,w:w*TS,h:h*TS});if(h===1&&w>=8)for(let dx=64;dx<w*TS-32;dx+=192)f.lights.push({x:x*TS+dx+16,y:(y+h)*TS-44});for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){const k=xx+','+yy;if(!wallSet.has(k)){wallSet.add(k);walls.push([xx,yy]);}}};
+  const addWall=(name,x,y,w,h)=>{if(w<=0||h<=0)return;const b={id:name,x,y,w,h,kind:'wall'};f.blocks.push(b);modules.push(b);addBox(f,{x:x*TS,y:y*TS,w:w*TS,h:h*TS});if(h===1&&w>=4)for(let dx=64;dx<w*TS-32;dx+=192)f.lights.push({x:x*TS+dx+16,y:(y+h)*TS+4});for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){const k=xx+','+yy;if(!wallSet.has(k)){wallSet.add(k);walls.push([xx,yy]);}}};
   const place=(piece,x,y)=>{const spec=catalog.piezas.find(p=>p.id===piece);if(!spec)throw Error('Pieza P1 ausente: '+piece);const p={type:'p1-object',piece,spec,...point(x,y),r:0,solid:false};f.props.push(p);for(const b of(spec.huellaSugerida||spec.huellaPropuesta)?.cajasXYWH||[])addBox(f,{x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3]});};
+  const overlaps=(a,b,pad=10)=>a.x<b.x+b.w+pad&&a.x+a.w+pad>b.x&&a.y<b.y+b.h+pad&&a.y+a.h+pad>b.y;
+  const artRect=p=>{const [w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,[,,sw,sh]=p.spec.rectPx;return{x:p.x-ax/sw*w,y:p.y-ay/sh*h,w,h};};
+  const placeClear=(piece,x,y)=>{const spec=catalog.piezas.find(p=>p.id===piece),p={...point(x,y),spec},foot=(spec.huellaSugerida||spec.huellaPropuesta).cajasXYWH;
+   if(foot.some(b=>f.boxes.some(a=>overlaps({x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3]},a))))return false;
+   if(f.props.some(a=>a.type==='p1-island'&&overlaps(artRect(a),artRect(p),4)))return false;
+   place(piece,x,y);return true;
+  };
+  const placeIsland=(index,x,y)=>{const spec=islandSpec(id,index),p={type:'p1-island',piece:spec.id,spec,...point(x,y),r:0,solid:false},foot=spec.huellaPropuesta.cajasXYWH;
+   const reserved=[[211,80],[231,80],[120,80],[57,72],[115,72],[171,72],[57,88],[115,88],[171,88]];if(reserved.some(([rx,ry])=>Math.hypot(x-rx,y-ry)<6))return false;
+   if(foot.some(b=>f.boxes.some(a=>overlaps({x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3]},a,18))))return false;
+   if(f.props.some(a=>overlaps(artRect(a),artRect(p),8)))return false;
+   if(f.blocks.some(b=>{const horizontal=b.w>=b.h,visual={x:b.x*TS,y:horizontal?(b.y+b.h)*TS-68:b.y*TS,w:b.w*TS,h:horizontal?68:b.h*TS};return overlaps(visual,artRect(p),4);}))return false;
+   f.props.push(p);for(const b of foot)addBox(f,{x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3],owner:p});
+   f.lights.push({x:p.x,y:p.y+22});return true;
+  };
+  const coverClear=(name,x,y,w,h)=>{const b={x:x*TS,y:y*TS,w:w*TS,h:h*TS},visual={x:b.x,y:w>=h?b.y+b.h-68:b.y,w:b.w,h:w>=h?68:b.h};if(f.boxes.some(a=>overlaps(b,a,14))||f.props.some(a=>a.type==='p1-island'&&overlaps(visual,artRect(a),4)))return false;addWall(name,x,y,w,h);return true;};
   // Visible perimeter in short chunks, aligned with the movement boundary.
   for(let x=0;x<W;x+=16){addWall(id+'-borde-n-'+x,x,0,Math.min(16,W-x),1);addWall(id+'-borde-s-'+x,x,H-1,Math.min(16,W-x),1);}
   for(let y=1;y<H-1;y+=16){addWall(id+'-borde-o-'+y,0,y,1,Math.min(16,H-1-y));addWall(id+'-borde-e-'+y,W-1,y,1,Math.min(16,H-1-y));}
@@ -49,10 +88,26 @@
     m03:[[-7,-7],[1,-7],[8,-4],[-8,1],[7,3],[-5,7],[-3,-4],[4,-3],[-4,3],[3,4]],
     m04:[[-8,-6],[5,-8],[-6,-1],[8,0],[-8,6],[6,7],[-3,-4],[4,-3],[-4,3],[3,4]]
    };
-   const locs=[[x+4,y+5],[x+w-5,y+5],[x+4,y+h-5],[x+w-5,y+h-5],...patterns[id].map(([dx,dy])=>[cx+dx,cy+dy])],rotation=Math.floor(random()*cfg.pieces.length);
-   for(let j=0;j<locs.length;j++){const offset=(n*3+j+rotation)%cfg.pieces.length,dx=Math.floor(random()*3)-1,dy=Math.floor(random()*3)-1,px=locs[j][0]+dx,py=locs[j][1]+dy;
+   const theme=districtPieces[id][n],locs=[[x+4,y+5],[x+w-5,y+5],[x+4,y+h-5],[x+w-5,y+h-5],...patterns[id].map(([dx,dy])=>[cx+dx,cy+dy])],rotation=Math.floor(random()*theme.length);
+   const islandSites=[[-8,-3],[7,4],[-8,4],[7,-3],[-10,0],[10,0]];let islands=0;
+   for(let j=0;j<islandSites.length&&islands<2;j++){const [dx,dy]=islandSites[(j+n)%islandSites.length],px=cx+dx,py=cy+dy;
+    if(n===0&&Math.hypot(px-cx,py-(cy+5))<7)continue;
+    if(placeIsland((n+j)%3,px,py))islands++;
+   }
+   // Place separated partitions first, then furniture, so neither sprite nor
+   // collider can be hidden inside a new wall. Each leaves both ends open.
+   const inside=[[-9,-5,5,1],[3,5,5,1],[-9,5,5,1],[3,-5,5,1],[-11,-2,4,1],[7,3,4,1],[-11,3,4,1],[7,-2,4,1],[-12,-8,4,1],[8,-8,4,1],[-12,8,4,1],[8,8,4,1],[-12,-2,1,4],[11,-2,1,4]];
+   let added=0;for(let j=0;j<inside.length&&added<3;j++){const [dx,dy,ww,hh]=inside[(j+n*2)%inside.length];if(coverClear(name+'-interior-'+j,cx+dx,cy+dy,ww,hh))added++;}
+   for(let j=0;j<locs.length;j++){const offset=(j+rotation)%theme.length,dx=Math.floor(random()*3)-1,dy=Math.floor(random()*3)-1,px=locs[j][0]+dx,py=locs[j][1]+dy;
     if(n===0&&Math.hypot(px-cx,py-(cy+5))<6)continue;
-    place(cfg.pieces[offset],px,py);
+    placeClear(theme[offset],px,py);
+   }
+   // Small groups beside the partitions give each district an identity while
+   // preserving generous gaps for the player and enemies to circle them.
+   const clusters=[[-6,-10],[-2,-10],[5,-10],[9,-10],[-9,9],[-5,9],[4,9],[8,9]];
+   let grouped=0;for(let j=0;j<clusters.length&&grouped<4;j++){const [dx,dy]=clusters[(j+n*2)%clusters.length],px=cx+dx,py=cy+dy;
+    if(px<=x+2||px>=x+w-2||py<=y+2||py>=y+h-2||(n===0&&Math.hypot(px-cx,py-(cy+5))<6))continue;
+    if(placeClear(theme[(j+rotation)%theme.length],px,py))grouped++;
    }
   }
   // Short, separated barriers and furniture define the middle of the level while
@@ -61,42 +116,129 @@
    const cx=[28,82,140,198][n],shift=Math.floor(random()*5)-2;
    addWall(id+'-centro-'+n+'-n',cx-9+shift,59+(n%2)*3,10+(n%3)*2,1);
    addWall(id+'-centro-'+n+'-s',cx-3-shift,91-(n%2)*3,10+(n%2)*3,1);
+   // Each central block is deliberately short and separated: visible cover
+   // with room to escape around either end during a horde.
+   const plan=centralPlans[id];
+   let centralIslands=0;for(const [dx,dy] of [[-6,75],[6,80],[-9,79],[9,74],[-10,84],[10,82]]){if(placeIsland((n+1+centralIslands)%3,cx+dx,dy))centralIslands++;if(centralIslands===2)break;}
+   for(const [label,choices] of [['n',[...plan.upper,[9,70,4,1],[-13,70,4,1]]],['s',[...plan.lower,[9,83,4,1],[-13,83,4,1]]]])for(const [dx,yy,ww,hh] of choices)if(coverClear(id+'-centro-cobertura-'+n+'-'+label,cx+dx,yy,ww,hh))break;
    const points=[[cx-10,70],[cx+8,70],[cx-7,81],[cx+9,82]],turn=Math.floor(random()*cfg.pieces.length);
-   for(let j=0;j<points.length;j++)place(cfg.pieces[(turn+j+n)%cfg.pieces.length],points[j][0],points[j][1]);
+   for(let j=0;j<points.length;j++)placeClear(cfg.pieces[(turn+j+n)%cfg.pieces.length],points[j][0],points[j][1]);
+   const places=[[-9,75],[9,75],[-8,79],[9,79],[-3,69],[5,82]];let grouped=0;
+   for(let j=0;j<places.length&&grouped<3;j++){const [dx,yy]=places[(j+n)%places.length];if(placeClear(plan.pieces[(j+n)%plan.pieces.length],cx+dx,yy))grouped++;}
   }
   const first=rooms[0],entry=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)),exit=point(231,80),bossSpawn=point(211,80),routeAnchor=point(120,80),terminalAnchor=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)+5);
   const chestCandidates=[[57,72],[115,72],[171,72],[57,88],[115,88],[171,88]].map(([x,y],i)=>({id:id+'-cofre-'+i,...point(x,y)}));
+  if (id === 'm02') {
+   const water = root.G?.SceneDarsenaWater || (typeof module === 'object' ? require('./scene-darsena-water.js') : null);
+   if (water) {
+    f.leaks = water.placeLeaks(f.blocks, [rooms[0], rooms[3], rooms[6]], TS, b => {
+     return !nearby(f, b.x + b.w / 2, b.y + b.h / 2, 96).some(p => overlaps(p, b, 6))
+       && !f.props.some(p => overlaps(artRect(p), b, 4));
+    });
+    for (const leak of f.leaks) {
+     f.lights.push({x:leak.x,y:leak.wallBase+8,rgb:'104,219,245'});
+    }
+   }
+  }
   const floorTiles=[],spawnPoints=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(!wallSet.has(x+','+y))floorTiles.push([x,y]);if(x%3===1&&y%3===1){const p=point(x,y);if(Math.hypot(p.x-entry.x,p.y-entry.y)>220&&!blocked(f,p.x,p.y,30))spawnPoints.push(p);}}
+  const fog=root.G?.SceneFog || (typeof module==='object' ? require('./scene-fog.js') : null);
+  if(fog)f.fog=fog.place(f,rooms,entry,terminalAnchor,exit,TS,rng(seed^0x435055));
   f.decor=f.blocks.map(b=>({type:'p1-wall',p1:b,x:(b.x+b.w/2)*TS,y:(b.y+b.h)*TS,r:0,solid:false}));
   const fixture={minX:0,maxX:W-1,minY:0,maxY:H-1,walls,props:[],layout:'NIV-'+id.toUpperCase()+'-P1',sceneRevision:'NIV-ESC-008-A-r1',staticNavigation:true,p1full:f};
   return{seed,layout:fixture.layout,layoutVersion:'P1-local-r1',name:cfg.name,fixture,entry,exit,bossSpawn,routeAnchor,terminalAnchor,chestCandidates,rooms,modules,floorTiles,spawnPoints};
  }
  function preload(){if(pending)return pending;pending=Promise.all(ids.map(async id=>{const cfg=configs[id],response=await fetch(cfg.file);if(!response.ok)throw Error('No se pudo cargar '+cfg.name);const c=await response.json(),meta=c.atlas||c.imagen;if(!meta||!Array.isArray(c.piezas)||c.piezas.length!==8||!cfg.pieces.every(p=>c.piezas.some(q=>q.id===p)))throw Error('Catálogo P1 inválido: '+id);
-  const url=cfg.file.slice(0,cfg.file.lastIndexOf('/')+1)+meta.archivo,im=await new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de '+id)),10000);image.onload=()=>{clearTimeout(timer);if(image.width!==meta.anchoPx||image.height!==meta.altoPx)reject(Error('Atlas incompatible '+id));else resolve(image)};image.onerror=()=>{clearTimeout(timer);reject(Error('No se pudo cargar atlas '+id))};image.src=url;});store.set(id,{catalog:c,image:im});}).concat([loadWalls()]));return pending;}
- async function loadWalls(){const base='assets/scenarios/m01-p1/',r=await fetch(base+'muros-p1-001.json');if(!r.ok)throw Error('No se pudo cargar paredes M01');const c=await r.json(),meta=c.imagen;if(!meta||!c.piezas?.some(p=>p.id==='pared_frente'))throw Error('Catálogo de paredes M01 inválido');const image=await new Promise((resolve,reject)=>{const im=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de paredes M01')),10000);im.onload=()=>{clearTimeout(timer);if(im.width!==meta.anchoPx||im.height!==meta.altoPx)reject(Error('Atlas de paredes M01 incompatible'));else resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error('No se pudo cargar atlas de paredes M01'));};im.src=base+meta.archivo;});store.set('walls',{catalog:c,image});}
+  const url=cfg.file.slice(0,cfg.file.lastIndexOf('/')+1)+meta.archivo,im=await new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de '+id)),10000);image.onload=()=>{clearTimeout(timer);if(image.width!==meta.anchoPx||image.height!==meta.altoPx)reject(Error('Atlas incompatible '+id));else resolve(image)};image.onerror=()=>{clearTimeout(timer);reject(Error('No se pudo cargar atlas '+id))};image.src=url;});store.set(id,{catalog:c,image:im});}).concat([loadFidelityWalls(),loadMaterials(),...ids.map(loadIslands)]));return pending;}
+ function loadIslands(id){return new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de conjuntos '+id)),15000);image.onload=()=>{clearTimeout(timer);if(image.width!==1536||image.height!==1024)reject(Error('Conjuntos incompatibles '+id));else{store.set('islands-'+id,{image});resolve();}};image.onerror=()=>{clearTimeout(timer);reject(Error('No se pudieron cargar conjuntos '+id));};image.src='assets/scenarios/p1-fidelidad/conjuntos-'+id+'-r2.png';});}
+ async function loadFidelityWalls(){const base='assets/scenarios/p1-fidelidad/',response=await fetch(base+'muros-p1-fidelidad-001.json');if(!response.ok)throw Error('No se pudo cargar el catálogo de muros P1');
+  const c=await response.json(),meta=c.imagen,side=c.imagenLateral,valid=(p,key,m)=>{const a=p[key];return !!m&&Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[0]>=0&&a[1]>=0&&a[2]>0&&a[3]>0&&a[0]+a[2]<=m.anchoPx&&a[1]+a[3]<=m.altoPx;};
+  if(!meta||!side||!Array.isArray(c.piezas)||!ids.every(id=>c.piezas.some(p=>p.id===id&&valid(p,'rectPx',meta)&&valid(p,'rectLateralPx',side))))throw Error('Catálogo de muros P1 inválido');
+  const load=m=>new Promise((resolve,reject)=>{const im=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de muros P1')),10000);im.onload=()=>{clearTimeout(timer);if(im.width!==m.anchoPx||im.height!==m.altoPx)reject(Error('Atlas de muros P1 incompatible'));else resolve(im);};im.onerror=()=>{clearTimeout(timer);reject(Error('No se pudo cargar atlas de muros P1'));};im.src=base+m.archivo;});
+  const [image,lateral]=await Promise.all([load(meta),load(side)]);store.set('fidelity-walls',{catalog:c,image,lateral});
+ }
+ function loadMaterials(){return new Promise(resolve=>{const image=new Image(),timer=setTimeout(resolve,6000);image.onload=()=>{clearTimeout(timer);store.set('floor-materials',{image});root.G?.World?.invalidateGround?.();resolve();};image.onerror=()=>{clearTimeout(timer);resolve();};image.src='assets/scenarios/m01-r7/materiales-r7-v1.png';});}
  function active(){
   if(root.G?.MapTrial?.enabled!==true||!root.window)return false;
   const q=new URLSearchParams(root.window.location.search);
   return q.has('escenario')?q.get('escenario')==='p1-cuatro':root.G.MapTrial.expanded===true;
  }
- // Direct map inspection is restricted to an active trial and its first sector.
- function forGame(seed,number){const wanted=active()?new URLSearchParams(root.window.location.search).get('vistamapa'):null;return number===1&&ids.includes(wanted)?wanted:mapFor(seed,number);}
+ // Only local automation may pin the first room. A normal run always uses the rotation.
+ function forGame(seed,number){
+  const local=['localhost','127.0.0.1','[::1]'].includes(root.window?.location?.hostname);
+  const q=local&&active()?new URLSearchParams(root.window.location.search):null;
+  const wanted=q?.get('prueba')==='combate-v2'?q.get('vistamapa'):null;
+  return number===1&&ids.includes(wanted)?wanted:mapFor(seed,number);
+ }
  function paintChunk(cx,cy,N,fixture,seed){const T=root.G.TrialVisuals?.mode==='16'?16:32,c=root.G.SceneR7.paintChunk(cx,cy,N,{...fixture,r7Blocks:[],sceneRevision:'NIV-ESC-008-A-r1'},seed);const x=c.getContext('2d'),id=fixture.p1full.id,cfg=configs[id];x.imageSmoothingEnabled=false;
-  if(id!=='m01'){x.save();x.globalAlpha=id==='m02'?.72:id==='m03'?.48:.38;x.fillStyle=cfg.floor;x.fillRect(0,0,c.width,c.height);x.restore();}
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const tx=cx*N+i,ty=cy*N+j,ox=i*T,oy=j*T;if(tx<=0||ty<=0||tx>=W-1||ty>=H-1)continue;const h=root.G.U.hash(tx,ty,seed);x.fillStyle=cfg.fleck;x.globalAlpha=.16;if(id!=='m01'){x.fillRect(ox,oy,T,1);x.fillRect(ox,oy,1,T);}if(h<.014)x.fillRect(ox+T*.25,oy+T*.25,T*.5,2);x.globalAlpha=1;}
+  const floors={m01:{tiles:['#9b8257','#a88d5d','#9d865f','#a99063'],joint:'#776749',mark:'#776449',tint:'#a17638',alpha:.48},m02:{tiles:['#687d7e','#708382','#6d8181','#637879'],joint:'#53696b',mark:'#aab6ac',tint:'#3e6e79',alpha:.16},m03:{tiles:['#92967a','#999c80','#8d9376','#a1a387'],joint:'#818873',mark:'#5f7556',tint:'#a9aa7e',alpha:.49},m04:{tiles:['#b2ae9d','#b9b5a4','#aba99b','#c0baaa'],joint:'#9a998f',mark:'#786b68',tint:'#90918d',alpha:.2}},material=store.get('floor-materials')?.image;
+  x.fillStyle=floors[id].joint;x.fillRect(0,0,c.width,c.height);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const tx=cx*N+i,ty=cy*N+j,ox=i*T,oy=j*T;if(tx<=0||ty<=0||tx>=W-1||ty>=H-1)continue;const h=root.G.U.hash(tx,ty,seed),unit=Math.max(1,Math.round(T/16));
+   const floor=floors[id];
+   if(material){const qx=Math.floor(material.width/2),qy=Math.floor(material.height/2),pw=Math.floor(qx/8),ph=Math.floor(qy/8),sector=zones[id].findIndex(([zx,zy,zw,zh])=>tx>=zx&&tx<zx+zw&&ty>=zy&&ty<zy+zh),technical=sector>=0&&[1,4,5,6].includes(sector),lightFloor=(id==='m01'||id==='m04')?!technical:technical;
+    for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++){const sx=(lightFloor?qx:0)+(((tx*2+xx)%8+8)%8)*pw,sy=qy+(((ty*2+yy)%8+8)%8)*ph;x.drawImage(material,sx,sy,pw,ph,ox+xx*T/2,oy+yy*T/2,T/2,T/2);}
+    x.globalAlpha=technical?Math.min(.68,floor.alpha+.14):floor.alpha;x.fillStyle=floor.tint;x.fillRect(ox,oy,T,T);x.globalAlpha=1;
+   }else{x.fillStyle=floor.tiles[Math.min(3,Math.floor(h*4))];x.fillRect(ox+1,oy+1,T-1,T-1);}
+   // Sparse wear and joints remain quieter than actors and attack telegraphs.
+   x.fillStyle=floor.mark;x.globalAlpha=.24;
+   if(id==='m02'&&(tx+ty)%4===0){x.fillRect(ox+3*unit,oy+3*unit,unit,unit);x.fillRect(ox+T-4*unit,oy+T-4*unit,unit,unit);}
+   if(id==='m03'&&h<.12){x.fillRect(ox+3*unit,oy+10*unit,4*unit,unit);x.fillRect(ox+8*unit,oy+11*unit,2*unit,unit);}
+   if(id==='m04'&&h<.08)x.fillRect(ox+4*unit,oy+9*unit,5*unit,unit);
+   x.globalAlpha=1;
+  }
+  x.fillStyle={m01:'rgba(20,13,5,.22)',m02:'rgba(5,12,15,.16)',m03:'rgba(16,19,10,.17)',m04:'rgba(15,13,10,.15)'}[id];x.fillRect(0,0,c.width,c.height);
   return c;
  }
- function visibleProps(fixture,cam){const f=fixture.p1full;return [...f.decor.filter(p=>cam.sees(p.x,p.y,Math.max(p.p1.w,p.p1.h)*TS/2+80)),...f.props.filter(p=>cam.sees(p.x,p.y,180))];}
- function drawProp(ctx,p,fixture,player){const id=fixture.p1full.id,cfg=configs[id];ctx.save();ctx.imageSmoothingEnabled=false;
-  if(p.type==='p1-object'){const [sx,sy,sw,sh]=p.spec.rectPx,[w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,im=store.get(id)?.image;if(im)ctx.drawImage(im,sx,sy,sw,sh,p.x-ax/sw*w,p.y-ay/sh*h,w,h);}
-  else{const b=p.p1,X=b.x*TS,Y=b.y*TS,W=b.w*TS,D=b.h*TS,H=52;const behind=player&&player.x>X-16&&player.x<X+W+16&&player.y>Y-H-25&&player.y<Y+D+8;if(behind)ctx.globalAlpha=.55;
-   ctx.fillStyle='#0005';ctx.fillRect(X+8,Y+D,W,18);ctx.fillStyle=cfg.trim;ctx.fillRect(X,Y+D-H,W,H);ctx.fillStyle=cfg.wall;ctx.fillRect(X+2,Y+D-H+2,Math.max(1,W-4),H-8);ctx.fillStyle=cfg.trim;ctx.fillRect(X,Y+D-10,W,10);ctx.fillStyle=cfg.wall;ctx.fillRect(X,Y-H,W,D);ctx.fillStyle='#ffffff66';ctx.fillRect(X,Y-H,W,3);
-   ctx.fillStyle=cfg.trim;ctx.globalAlpha*=.42;for(let xx=X+32;xx<X+W;xx+=32)ctx.fillRect(xx,Y+D-H+6,2,H-16);ctx.globalAlpha=behind?.55:1;
-   if(b.w>=8){ctx.fillStyle=cfg.light;for(let xx=X+64;xx<X+W-32;xx+=192){ctx.save();ctx.shadowColor=cfg.light;ctx.shadowBlur=15;ctx.fillRect(xx,Y+D-H+8,32,5);ctx.restore();}}
-   if(id==='m01'&&b.w>=3){const wall=catalogPiece('walls','pared_frente'),wallIm=store.get('walls')?.image;if(wall&&wallIm){const [sx,sy,sw,sh]=wall.rectPx;for(let xx=X;xx<X+W;xx+=100){const ww=Math.min(100,X+W-xx),hh=ww*sh/sw;ctx.drawImage(wallIm,sx,sy,sw,sh,xx,Y+D-hh,ww,hh);}}}
-   const pillar=catalogPiece(id,'pilar'),im=store.get(id)?.image;if(pillar&&im&&b.w>=8){const [sx,sy,sw,sh]=pillar.rectPx;for(let xx=X+12;xx<X+W;xx+=192){const pw=25,ph=pw*sh/sw;ctx.drawImage(im,sx,sy,sw,sh,xx-pw/2,Y+D-ph,pw,ph);}}}
-  ctx.restore();
+ function visibleProps(fixture,cam){const f=fixture.p1full;return [...f.decor.filter(p=>cam.sees(p.x,p.y,Math.max(p.p1.w,p.p1.h)*TS/2+80)),...f.props.filter(p=>cam.sees(p.x,p.y,p.type==='p1-island'?260:180))];}
+ function drawAmbientLighting(ctx,cam,fixture){const id=fixture?.p1full?.id,light=root.G?.SceneDarkness;if(!configs[id]||!cam||!light)return;
+  const colors={m01:'255,205,112',m02:'169,221,229',m03:'221,218,149',m04:'255,224,164'},radius=160;
+  for(const lamp of light.ambientLights(fixture,cam)){const edges=light.segmentsFor(fixture,lamp,radius),polygon=light.visibility(lamp,0,Math.PI,radius,edges);
+   const rgb=lamp.rgb || (id==='m02'&&Math.floor(lamp.x/192)%3!==0?'245,185,104':colors[id]);
+   ctx.save();ctx.globalCompositeOperation='screen';ctx.beginPath();ctx.moveTo(lamp.x,lamp.y);for(const p of polygon)ctx.lineTo(p.x,p.y);ctx.closePath();ctx.clip();
+   const glow=ctx.createRadialGradient(lamp.x,lamp.y,0,lamp.x,lamp.y,radius);glow.addColorStop(0,`rgba(${rgb},.50)`);glow.addColorStop(.42,`rgba(${rgb},.23)`);glow.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=glow;ctx.fillRect(lamp.x-radius,lamp.y-radius,radius*2,radius*2);ctx.restore();
+  }
  }
- function catalogPiece(id,piece){return store.get(id)?.catalog?.piezas.find(p=>p.id===piece);}
- return{ids,configs,mapFor,forGame,generate,blocked,collide,preload,active,paintChunk,visibleProps,drawProp};
+ function drawAtmosphere(ctx,cam,time,fixture){const id=fixture?.p1full?.id;if(!configs[id]||!cam)return;
+  const left=cam.left(),top=cam.top(),size=256,t=Number.isFinite(time)?time:0;
+  // Dust in dry air, cold condensation, drifting pollen and falling paper flecks.
+  const [color,drift,fall,rate]={
+   m01:['#ffe7a1',6,-3,3],m02:['#a7e4f8',4,15,3],
+   m03:['#deed86',27,-6,4],m04:['#f6e4c1',16,9,3]
+  }[id];
+  ctx.save();ctx.fillStyle=color;
+  for(let gy=Math.floor(top/size)-1;gy<=Math.floor((top+cam.h)/size)+1;gy++)for(let gx=Math.floor(left/size)-1;gx<=Math.floor((left+cam.w)/size)+1;gx++){
+   const next=rng((Math.imul(gx,73856093)^Math.imul(gy,19349663)^((ids.indexOf(id)+1)*83492791))>>>0);
+   for(let i=0;i<rate;i++){
+    const phase=next()*6.28,sway=Math.sin(t*.85+phase);
+    const x=gx*size+next()*size+drift*sway;
+    const h=((next()*size+t*fall*(.65+next()*.8))%size+size)%size,y=gy*size+h;
+    if(x<left||x>left+cam.w||y<top||y>top+cam.h)continue;
+    ctx.globalAlpha=(.39+.18*Math.sin(phase*2+t*1.7))*Math.min(1,h/18,(size-h)/18);
+    const width=id==='m04'?2+Math.round(2*Math.abs(sway)):i%2+1;
+    const height=id==='m02'?3:i%2+1;
+    ctx.fillRect(Math.round(x),Math.round(y),width,height);
+   }
+  }ctx.restore();
+ }
+ function drawProp(ctx,p,fixture,player){const id=fixture.p1full.id;ctx.save();ctx.imageSmoothingEnabled=false;
+  if(p.type==='p1-object'||p.type==='p1-island'){const [sx,sy,sw,sh]=p.spec.rectPx,[w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,im=store.get(p.type==='p1-island'?'islands-'+id:id)?.image,X=p.x-ax/sw*w,Y=p.y-ay/sh*h;
+   const behind=p.type==='p1-island'&&player&&player.y<p.y&&player.x+20>X&&player.x-20<X+w&&player.y+4>Y&&player.y-54<Y+h;
+   if(im&&behind){ctx.save();ctx.beginPath();ctx.rect(X,Y,w,h);ctx.rect(player.x-20,player.y-54,40,58);ctx.clip('evenodd');ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(player.x-20,player.y-54,40,58);ctx.clip();ctx.globalAlpha=.5;ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();}
+   else if(im)ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);}
+  else{const b=p.p1,X=b.x*TS,Y=b.y*TS,W=b.w*TS,D=b.h*TS,H=52;const behind=player&&player.x>X-16&&player.x<X+W+16&&player.y>Y-H-25&&player.y<Y+D+8;if(behind)ctx.globalAlpha=.55;
+   const horizontal=b.w>=b.h;
+   ctx.fillStyle='#0004';ctx.beginPath();if(horizontal)ctx.ellipse(X+W/2,Y+D+2,Math.max(12,W/2),4,0,0,Math.PI*2);else ctx.ellipse(X+W/2+3,Y+D/2,8,Math.max(12,D/2),0,0,Math.PI*2);ctx.fill();
+   const atlas=store.get('fidelity-walls'),art=atlas?.catalog.piezas.find(piece=>piece.id===id);
+   if(art&&atlas.image&&atlas.lateral){const [sx,sy,sw,sh]=art.rectPx;
+    if(horizontal){const count=Math.max(1,Math.ceil(W/196)),ww=W/count,hh=ww*sh/sw;for(let n=0;n<count;n++)ctx.drawImage(atlas.image,sx,sy,sw,sh,X+n*ww,Y+D-hh,ww,hh);}
+    else{const [lx,ly,lw,lh]=art.rectLateralPx,count=Math.max(1,Math.ceil(D/160)),length=D/count;for(let n=0;n<count;n++)ctx.drawImage(atlas.lateral,lx,ly,lw,lh,X,Y+n*length,W,length);}
+   }
+  }
+  ctx.restore();
+  if (p.type === 'p1-wall' && fixture.p1full.leaks) {
+   for (const leak of fixture.p1full.leaks) {
+    if (leak.wall === p.p1) root.G.SceneDarsenaWater.drawPipe(ctx, leak);
+   }
+  }
+ }
+ return{ids,configs,mapFor,forGame,generate,blocked,collide,preload,active,paintChunk,visibleProps,drawProp,drawAtmosphere,drawAmbientLighting};
 });

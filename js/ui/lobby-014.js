@@ -55,7 +55,7 @@ G.Lobby014 = (() => {
         <nav class="lobby-014-nav" aria-label="Operaciones">
           <button type="button" data-open-screen="soldiers"><span aria-hidden="true">♟</span>Soldados</button>
           <button type="button" data-open-screen="weapons"><span aria-hidden="true">▰</span>Equipo</button>
-          <button type="button" data-open-screen="practices"><span aria-hidden="true">◎</span>Prácticas</button>
+          <button type="button" data-open-screen="guide"><span aria-hidden="true">◎</span>Guía</button>
           <button type="button" data-open-screen="settings"><span aria-hidden="true">⚙</span>Ajustes</button>
         </nav>
       </section>

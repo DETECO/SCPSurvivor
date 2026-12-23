@@ -259,7 +259,8 @@ G.TechnicalUI = (() => {
       : ['combat', 'boss', 'escaping', 'preparation', 'exploration'].includes(s.phase);
     el('btn-ability').disabled = !readyToPlay() || editorOpen || !canUseAbilityInPhase || abilityState.cooldown > 0 || (soldier.ability === 'heal' && player.hp >= player.maxHp);
     const canSwitch = !G.MapTrial?.infinite && readyToPlay() && !editorOpen;
-    for (let i = 0; i < 2; i++) {
+    // ExpandedUI owns both cards in the infinite game. Keep their DOM stable during combat.
+    for (let i = 0; !G.MapTrial?.expanded && i < 2; i++) {
       const weapon = w.weapons[i], button = el(`btn-field-weapon-${i}`);
       button.innerHTML = `<strong>${i + 1}</strong><small>${weapon?.name || (G.MapTrial?.infinite?'Vacía · premio de jefe/élite':'Arma')}</small><small>${weapon ? `${Math.floor(weapon.ammo)}/${weapon.capacity}` : ''}</small>${weapon?.reload > 0 ? '<small>Recargando</small>' : ''}`;
       button.classList.toggle('active', G.MapTrial?.infinite ? !!weapon : i === w.activeIndex);

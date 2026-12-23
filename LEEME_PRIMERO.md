@@ -1,5 +1,9 @@
 # SCP Survivor — continuidad local
 
+**[Estado actual del proyecto y próximas entregas](ESTADO_SCP.md)** · [Jugar en Windows](Jugar.cmd) · [Diseños de personajes](docs/areas/PERSONAJES_20261222.md)
+
+Las entradas siguientes conservan el contexto de cada entrega anterior.
+
 **20/10/2026 · B3 / roadmap 0.26:** cofre del jefe y práctica explícita dimensional implementados; premios temporales y tickets ficticios, sin cuentas. [Prueba manual](docs/PRUEBA_PREMIOS_B3.md) · [Resultados y límites](docs/V2-B3-REPORT.md). Aceptación de Iván pendiente; B4 y P05 real continúan pendientes.
 
 

@@ -1,8 +1,8 @@
 {
   "name": "SCP Survivor",
   "short_name": "SCP",
-  "description": "Juego local SCP Survivor",
-  "start_url": "./?prueba=combate-v2",
+  "description": "SCP Survivor · Expedición",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#081311",

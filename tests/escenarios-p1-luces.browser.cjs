@@ -1,0 +1,15 @@
+// Las luces ambientales también existen antes de las 2:00 y respetan paredes.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.SCP_PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'..'),origin='http://127.0.0.1:4173/SCPSurvivor/',mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.woff2':'font/woff2','.mp3':'audio/mpeg','.wav':'audio/wav'};
+(async()=>{const browser=await chromium.launch({headless:true,channel:'msedge'});try{for(const id of ['m01','m02','m03','m04']){
+ const ctx=await browser.newContext({viewport:{width:844,height:390},serviceWorkers:'block'});await ctx.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!=='http://127.0.0.1:4173'||!u.pathname.startsWith('/SCPSurvivor/'))return route.abort();let rel=decodeURIComponent(u.pathname.slice('/SCPSurvivor/'.length));if(!rel||rel.endsWith('/'))rel+='index.html';const f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return route.fulfill({status:404,body:'missing'});return route.fulfill({status:200,path:f,headers:{'content-type':mime[path.extname(f).toLowerCase()]||'application/octet-stream'}});});
+ const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'?prueba=combate-v2&escenario=p1-cuatro&vistamapa='+id+'&graficos=32',{waitUntil:'domcontentloaded'});await page.locator('#btn-technical-start:visible').click({timeout:30000});await page.waitForFunction(()=>G.Game.state==='playing');
+ assert.equal(await page.evaluate(()=>typeof G.SceneP1Full.drawAmbientLighting),'function',`${id}: falta luz ambiental diurna`);
+ const result=await page.evaluate(async id=>{const canvas=document.createElement('canvas');canvas.width=300;canvas.height=220;const x=canvas.getContext('2d');x.fillStyle='#141414';x.fillRect(0,0,300,220);x.translate(70,110);
+  const fixture={p1full:{id,lights:[{x:0,y:0}],boxes:[{x:50,y:-15,w:16,h:30}]}},cam={w:300,h:220,left:()=>-70,top:()=>-110};G.SceneP1Full.drawAmbientLighting(x,cam,fixture);
+  const get=(px,py)=>{const d=x.getImageData(px+70,py+110,1,1).data;return d[0]+d[1]+d[2];};
+  let calls=0;const previous=G.SceneP1Full.drawAmbientLighting;G.SceneP1Full.drawAmbientLighting=(...args)=>{calls++;return previous(...args);};await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));G.SceneP1Full.drawAmbientLighting=previous;
+  return{center:get(0,0),behind:get(100,0),side:get(100,45),calls,dark:G.SceneDarkness.current()};},id);
+ assert.equal(result.dark,0);assert.ok(result.calls>0,`${id}: el juego no dibuja la luz diurna`);assert.ok(result.center>result.side,`${id}: falta halo de luz`);assert.ok(result.side>result.behind+8,`${id}: la pared no proyecta sombra: ${JSON.stringify(result)}`);assert.deepEqual(errors,[]);console.log('PASS luz diurna y sombra',id,JSON.stringify(result));await ctx.close();
+ }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

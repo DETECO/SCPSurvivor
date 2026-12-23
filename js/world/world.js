@@ -528,7 +528,7 @@ G.World = (() => {
   }
 
   function drawProp(ctx, p, t) {
-    if(p.type==='p1-object'||p.type==='p1-wall')return G.SceneP1Full.drawProp(ctx,p,fixture,G.Game?.player);
+    if(p.type==='p1-object'||p.type==='p1-wall'||p.type==='p1-island')return G.SceneP1Full.drawProp(ctx,p,fixture,G.Game?.player);
     if(p.type==='m01p1')return G.SceneM01P1.drawProp(ctx,p);
     if(p.r7)return G.SceneR7.drawProp(ctx,p,G.Game?.player);
     const P = G.Sprites.PX;

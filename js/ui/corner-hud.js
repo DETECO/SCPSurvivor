@@ -1,4 +1,4 @@
-/* MEN-005-A r1 / LOT007: presentation only; all clocks and actions remain owned by the game. */
+/* MEN-008-C. The simulation owns the clocks, loadout, ability and radar. */
 G.CornerHUD = (() => {
   const el = id => document.getElementById(id);
   let initialized = false;
@@ -15,14 +15,24 @@ G.CornerHUD = (() => {
     for (const suffix of ['track', 'ring']) {
       const circle = document.createElementNS(svg.namespaceURI, 'circle');
       circle.id = id + '-' + suffix; circle.setAttribute('cx', '22'); circle.setAttribute('cy', '22'); circle.setAttribute('r', '18');
-      circle.setAttribute('stroke-dasharray', String(2 * Math.PI * 18)); svg.append(circle);
+      circle.setAttribute('pathLength', '100');
+      circle.setAttribute('stroke-dasharray', '42 100'); svg.append(circle);
     }
     group.className = 'corner-meter'; group.append(svg, text, bar); return group;
   }
   function init() {
     if (initialized || !G.MapTrial?.enabled || !el('hud-summary')) return;
-    initialized = true; document.body.dataset.cornerHud = 'men-005-a-r1';
-    el('scene-hud').append(meter('corner-hp', 'Vida del soldado'), meter('corner-xp', 'Experiencia del nivel'));
+    initialized = true; document.body.dataset.cornerHud = 'men-008-c';
+    const hud = el('scene-hud'), vitals = node('div', 'corner-vitals');
+    const face = node('div','corner-face'), portrait = node('img','corner-portrait');
+    portrait.alt = '';
+    face.append(portrait);
+    vitals.append(face, el('scene-soldier'), meter('corner-hp', 'Vida del soldado'),
+      meter('corner-xp', 'Experiencia del nivel'), node('b', 'corner-level'));
+    const timer = node('div', 'corner-timer'), pause = el('btn-technical-pause');
+    pause.textContent = '';
+    timer.append(el('scene-time'), pause);
+    hud.replaceChildren(vitals, timer);
     const objective = node('div', 'corner-objectives'); objective.append(node('strong', 'corner-context'));
     for (const id of ['map-locator', 'rift-locator', 'map-alert', 'rift-alert', 'art-resource-status']) objective.append(el(id));
     el('hud-summary').append(objective);
@@ -41,24 +51,67 @@ G.CornerHUD = (() => {
       const circle = document.createElementNS(ring.namespaceURI, 'circle');
       circle.id = id; circle.setAttribute('cx', '50'); circle.setAttribute('cy', '50'); circle.setAttribute('r', '46'); ring.append(circle);
     }
-    ability.replaceChildren(ring, node('span', 'corner-ability-label', 'Sprint'));
+    const symbol = node('i', 'corner-ability-symbol');
+    symbol.setAttribute('aria-hidden','true');
+    ability.replaceChildren(ring, symbol, node('span', 'corner-ability-label', 'Sprint'));
     ability.setAttribute('aria-label', 'Habilidad del soldado');
     el('field-status').classList.add('corner-accessible-status');
+  }
+  function renderPowers(powerState) {
+    const bar = el('corner-powers'), list = powerState?.owned || [];
+    const signature = list.map(p=>p.id).join('|');
+    if (bar.dataset.powers !== signature) {
+      bar.dataset.powers = signature;
+      bar.replaceChildren();
+      for (const power of list) {
+        const box = node('span','corner-power-'+power.id);
+        const art = G.RiftPowerAssets?.find(a=>a.bioId===power.id && a.resolution===32);
+        if (art) {
+          const icon = node('canvas','corner-icon-'+power.id);
+          icon.width = icon.height = 32;
+          icon.setAttribute('aria-hidden','true');
+          const image = new Image();
+          image.onload = () => {
+            const frame = art.nonemptyFrames[Math.floor(art.nonemptyFrames.length / 2)];
+            icon.getContext('2d').drawImage(image, frame*art.cellWidth, 0, art.cellWidth, art.cellHeight, 0, 0, 32, 32);
+          };
+          image.src = art.path;
+          box.append(icon);
+        }
+        box.append(node('strong','corner-power-name-'+power.id,power.name),node('small','corner-power-state-'+power.id));
+        bar.append(box);
+      }
+    }
+    bar.hidden = !list.length;
+    for (const power of list) {
+      const phase = powerState.cycles.some(c=>c.id===power.id) ? 'Activo' :
+        power.remaining > 0 ? Math.ceil(power.remaining)+' s' : 'Listo';
+      const label = 'NV '+(power.rank===6?'MAX':power.rank)+' · '+phase;
+      const status = el('corner-power-state-'+power.id);
+      if (status.textContent !== label) status.textContent = label;
+    }
   }
   function tick(player, state, weapons) {
     if (!initialized) return;
     const hp = el('corner-hp'), xp = el('corner-xp');
     hp.max = Math.max(1, player.maxHp); hp.value = Math.max(0, player.hp);
-    el('corner-hp-text').textContent = `VIDA ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)}`;
+    const face = el('corner-portrait'), role = player.soldierId === 'medic' ? 'medico' : 'guardia';
+    if (face.dataset.role !== role) {
+      face.dataset.role = role;
+      face.src = 'assets/proporciones-personajes-20261025/32/'+role+'/Idle.png';
+    }
+    el('corner-hp-text').textContent = Math.ceil(hp.value)+'/'+Math.ceil(hp.max);
     xp.max = Math.max(1, player.xpNext); xp.value = Math.max(0, player.xp);
     for (const [id, progress] of [['corner-hp-ring', hp], ['corner-xp-ring', xp]]) {
       const fraction = Math.max(0, Math.min(1, progress.value / progress.max));
-      el(id).setAttribute('stroke-dashoffset', String(2 * Math.PI * 18 * (1 - fraction)));
+      el(id).setAttribute('stroke-dasharray', (42*fraction)+' 100');
     }
-    el('corner-xp-text').textContent = `NV ${player.level} · XP ${Math.floor(player.xp)}/${player.xpNext}${state.pending ? ' · +' + state.pending : ''}`;
+    el('corner-level').textContent = 'NV '+player.level;
+    el('corner-xp-text').textContent = `XP ${Math.floor(player.xp)}/${player.xpNext}${state.pending ? ' +' + state.pending : ''}`;
     const a = weapons.currentability || G.FieldAbilities.state(player);
     const name = a.kind === 'heal' ? 'Primeros auxilios' : 'Sprint';
-    el('corner-ability-label').textContent = a.cooldown > 0 ? `${name} ${Math.ceil(a.cooldown)} s` : name;
+    el('corner-ability-symbol').className = a.kind === 'heal' ? 'heal' : 'sprint';
+    el('corner-ability-label').textContent = a.cooldown > 0 ? `${name}\n${Math.ceil(a.cooldown)} s` : name;
     el('btn-ability').setAttribute('aria-label', el('corner-ability-label').textContent);
     const fraction = a.maxCooldown > 0 ? Math.max(0, Math.min(1, 1 - a.cooldown / a.maxCooldown)) : 1;
     el('corner-ability-ring').setAttribute('stroke-dasharray', String(2 * Math.PI * 46));
@@ -68,12 +121,16 @@ G.CornerHUD = (() => {
     document.body.toggleAttribute('data-corner-choice', ['levelup', 'armament', 'terminal'].includes(state.phase) || !!G.RiftExpedition?.state.reward);
     el('corner-objectives').setAttribute('aria-label', G.RiftExpedition?.state.active ? 'Recinto dimensional y avisos' : `Mapa ${state.sector} y avisos`);
     const powerState=G.RiftPowers?.state;
-    el('corner-powers').replaceChildren();
-    for(const power of powerState?.owned||[]){const box=node('span','corner-power-'+power.id),name=node('strong','corner-power-name-'+power.id,power.name),status=node('small','corner-power-state-'+power.id,`NV ${power.rank===6?'MAX':power.rank} · ${powerState.cycles.some(c=>c.id===power.id)?'ACTIVO':power.remaining>0?Math.ceil(power.remaining)+' s':'PREPARADO'}`);box.append(name,status);el('corner-powers').append(box);}
-    el('corner-powers').hidden=!powerState?.owned.length;
+    renderPowers(powerState);
     el('corner-power-notice').textContent=powerState?.notice||'';el('corner-power-notice').hidden=!powerState?.notice||!el('rift-alert').hidden||!el('map-alert').hidden;
     const room = G.RiftExpedition?.state;
-    el('corner-context').textContent = room?.active ? `${room.tier} · ${room.name}` : G.World?.fixture?.m01p1 ? 'M01 · PILOTO' : `MAPA ${state.sector}`;
+    const map = G.World?.fixture?.p1full;
+    const sector = map?.id?.toUpperCase() || `MAPA ${state.sector}`;
+    const fog = !room?.active && G.SceneFog?.contains(map,player);
+    const context = el('corner-context');
+    context.toggleAttribute('data-fog', !!fog);
+    context.textContent = room?.active ? `${room.tier} · ${room.name}` :
+      fog ? `${sector} · NIEBLA · Radar ${G.SceneFog.sensorRange} u` : sector;
   }
   function state(value) {
     if (!initialized) return;

@@ -46,6 +46,11 @@ G.ExpandedUI=(()=>{
  }
  function renderBuild(player,w){
   const host=el('expanded-build-content');host.replaceChildren();
+  if(G.SceneFog && G.World?.fixture?.p1full){
+   const rule=document.createElement('p');
+   rule.textContent=`La niebla frena un ${Math.round(100*(1-G.SceneFog.speedFactor))} % a los perseguidores que la cruzan. Dentro, tu radar detecta enemigos comunes hasta ${G.SceneFog.sensorRange} u. Conservas las señales de jefes, élites, grietas y puertas.`;
+   host.append(rule);
+  }
   for(const [i,copy]of w.weapons.entries()){
    const title=document.createElement('strong');title.textContent=`Arma ${i+1} · ${copy.name}`;
    const branches=document.createElement('p');branches.textContent=progressionLine(copy);
@@ -88,11 +93,45 @@ G.ExpandedUI=(()=>{
    }
   }else {terminalSignature='';if(el('arsenal-fusion-confirm'))el('arsenal-fusion-confirm').hidden=true;}
   for(let i=0;i<2;i++){
-   const copy=w.weapons[i],button=el(`btn-field-weapon-${i}`);button.replaceChildren();button.classList.toggle('corner-empty',!copy);
-   const labels=[copy?`${i+1} · ${copy.name}`:`${i+1} · Ranura vacía`,copy?(isMelee(copy)?'Cuerpo a cuerpo':copy.effective?.ammoFree?'Pausa '+copy.effective.interval.toFixed(2)+' s':copy.reload>0?`Recarga ${copy.reload.toFixed(1)}s`:`${Math.floor(copy.ammo)} / ${copy.capacity}`):'Premio de jefe/élite',copy?progressionLine(copy):''];
-   labels.forEach((text,index)=>{const line=document.createElement(index===0?'strong':'small');line.className=['corner-weapon-name','corner-ammo','corner-progression'][index];line.textContent=text;button.append(line);});
-   if(copy&&!isMelee(copy)&&!copy.effective?.ammoFree){const bar=document.createElement('progress');bar.className='corner-reload';bar.setAttribute('aria-label',`Recarga de arma ${i+1}`);bar.max=copy.reloadTime;bar.value=copy.reload>0?Math.max(0,copy.reloadTime-copy.reload):copy.reloadTime;button.append(bar);}
-   button.disabled=!active;button.setAttribute('aria-label',copy?`Ver mejoras de arma ${i+1}: ${copy.name}`:'Ver equipo, segunda ranura vacía');
+   const copy=w.weapons[i], button=el('btn-field-weapon-'+i);
+   const profile=copy && G.PlayableArsenal?.get(copy.model);
+   const filled=!!copy, magazine=filled && !isMelee(copy) && !copy.effective?.ammoFree;
+   const title=copy?.name || 'Ranura vacía';
+   const status=!copy?'':isMelee(copy)?'Cuerpo a cuerpo':!magazine?'Pausa '+copy.effective.interval.toFixed(2)+' s':
+     copy.reload>0?'Recarga '+copy.reload.toFixed(1)+' s':Math.floor(copy.ammo)+' / '+copy.capacity;
+   const level=copy?progressionLine(copy):'';
+   const key=[copy?.model,title,magazine].join('|');
+   if(button.dataset.weapon!==key){
+    button.dataset.weapon=key;
+    button.classList.toggle('corner-empty',!filled);
+    button.classList.toggle('active',filled);
+    button.replaceChildren();
+    const add=(tag,cls,text='')=>{
+     const item=document.createElement(tag);
+     item.className=cls;item.textContent=text;button.append(item);return item;
+    };
+    add('span','corner-slot',String(i+1));
+    if(profile && G.Armory014?.imageFor){
+     const image=add('img','corner-gun');
+     image.alt='';image.src=G.Armory014.imageFor({id:profile.artId});
+    }
+    add('strong','corner-weapon-name',title);
+    add('small','corner-ammo');
+    add('small','corner-progression');
+    if(magazine)add('progress','corner-reload');
+   }
+   const ammo=button.querySelector('.corner-ammo'), rank=button.querySelector('.corner-progression');
+   if(ammo.textContent!==status)ammo.textContent=status;
+   if(rank.textContent!==level)rank.textContent=level;
+   if(magazine){
+    const bar=button.querySelector('progress'), reloading=copy.reload>0;
+    bar.max=reloading?copy.reloadTime:copy.capacity;
+    bar.value=reloading?Math.max(0,copy.reloadTime-copy.reload):copy.ammo;
+    bar.setAttribute('aria-label',(reloading?'Recarga':'Munición')+' de arma '+(i+1));
+    bar.classList.toggle('reloading',reloading);
+   }
+   button.disabled=!active;
+   button.setAttribute('aria-label',['Ver equipo, arma '+(i+1),title,status,level].filter(Boolean).join(', '));
   }
   el('tactical-status').hidden=!active||!player.infiniteTactical;
   if(player.infiniteTactical)el('tactical-status').textContent=`Apoyo ${player.infiniteTactical.type} · ${Math.ceil(player.infiniteTactical.remaining)}s`;

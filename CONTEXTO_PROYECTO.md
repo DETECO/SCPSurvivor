@@ -1,5 +1,9 @@
 # Contexto del proyecto — SCP Survivor
 
+**[Estado actual del proyecto y próximas entregas](ESTADO_SCP.md)** · [Jugar en Windows](Jugar.cmd) · [Diseños de personajes](docs/areas/PERSONAJES_20261222.md)
+
+Las entradas siguientes conservan el contexto de cada entrega anterior.
+
 Actualización25/10/2026 — REV-EST-0008 / LOT-EST-005r2 / EST-NPC-001r1: compañero con arma balística aleatoria entre tres modelos, reserva ilimitada/cargadores y recarga reales; compañeras modularesR3 conservadas. Recuperación de atlas fallido/lento, alias de enlaces y poderesMAX propios incluidos en la verificación final. Roadmap0.37 y recibo público LOT005 identifican lo probado; no extrapolar los27casos antiguos de R3 con reserva finita.
 
 

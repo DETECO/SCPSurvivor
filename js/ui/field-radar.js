@@ -3,7 +3,10 @@ G.FieldRadar=(()=>{
  const RANGE=900,CENTER=56,RADIUS=44;
  const enabled=()=>G.MapTrial?.expanded===true;
  const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
- function markers(player,state){
+ function commonRange(player){
+  return G.SceneFog?.contains(G.World?.fixture?.p1full,player) ? G.SceneFog.sensorRange : RANGE;
+ }
+ function markers(player,state,range=commonRange(player)){
   if(!enabled()||!valid(player))return[];
   const list=[];
   const add=(type,p,priority)=>{
@@ -11,7 +14,7 @@ G.FieldRadar=(()=>{
    list.push({type,x:dx/scale,y:dy/scale,distance,edge:distance>RANGE,priority});
   };
   const enemies=(G.EnemyMgr?.all?.()||[]).filter(e=>valid(e)&&!e.dead&&e.hp>0);
-  for(const e of enemies.filter(e=>!e.boss&&!e.elite&&Math.hypot(e.x-player.x,e.y-player.y)<=RANGE)
+  for(const e of enemies.filter(e=>!e.boss&&!e.elite&&Math.hypot(e.x-player.x,e.y-player.y)<=range)
    .sort((a,b)=>Math.hypot(a.x-player.x,a.y-player.y)-Math.hypot(b.x-player.x,b.y-player.y)).slice(0,8))add('enemy',e,Math.hypot(e.x-player.x,e.y-player.y)<=100?0:5);
   const boss=enemies.find(e=>e.boss&&!e.dimensional);if(boss)add('boss',boss,2);
   const dimension=G.RiftExpedition?.state;
@@ -35,7 +38,12 @@ G.FieldRadar=(()=>{
   ctx.strokeStyle='#58414b';ctx.beginPath();ctx.moveTo(CENTER-RADIUS,CENTER);ctx.lineTo(CENTER+RADIUS,CENTER);ctx.moveTo(CENTER,CENTER-RADIUS);ctx.lineTo(CENTER,CENTER+RADIUS);ctx.stroke();
   ctx.fillStyle='#fff0f3';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText('N',CENTER,9);
   // Lower urgency first: danger is drawn last and stays visible above other marks.
-  for(const mark of markers(player,state).reverse()){
+  const range=commonRange(player);
+  if(range<RANGE){
+   ctx.beginPath();ctx.arc(CENTER,CENTER,RADIUS*range/RANGE,0,Math.PI*2);
+   ctx.fillStyle='#67cde433';ctx.fill();ctx.strokeStyle='#9be4f5';ctx.stroke();
+  }
+  for(const mark of markers(player,state,range).reverse()){
    const x=CENTER+mark.x*RADIUS,y=CENTER+mark.y*RADIUS;ctx.fillStyle=mark.type==='enemy'||mark.type==='boss'||mark.type==='elite'?'#f25564':'#fff0f3';ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=1.5;
    if(mark.type==='enemy'){ctx.beginPath();ctx.arc(x,y,mark.priority===0?3:2,0,Math.PI*2);ctx.fill();}
    else if(mark.type==='boss'||mark.type==='elite'){ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+4,y+4);ctx.lineTo(x-4,y+4);ctx.closePath();ctx.fill();}

@@ -167,13 +167,13 @@ body[data-operations-menu="true"][data-technical-state="ui"]>header{display:none
   .operations-detail-weapon strong { font-size: 12px; }
   .operations-screen[data-screen='soldiers'] .operations-footer-actions { margin-top: 4px; padding-top: 4px; }
   .operations-screen[data-screen='soldiers'] .operations-footer-actions button { min-height: 38px; padding: 5px; }
-  .operations-screen:is([data-screen='practices'], [data-screen='settings']) .operations-subhead {
+  .operations-screen:is([data-screen='guide'], [data-screen='settings']) .operations-subhead {
     margin-bottom: 4px; padding-bottom: 4px;
   }
-  .operations-screen:is([data-screen='practices'], [data-screen='settings']) .operations-footer-actions {
+  .operations-screen:is([data-screen='guide'], [data-screen='settings']) .operations-footer-actions {
     margin-top: 4px; padding-top: 4px;
   }
-  .operations-screen:is([data-screen='practices'], [data-screen='settings']) .operations-footer-actions button {
+  .operations-screen:is([data-screen='guide'], [data-screen='settings']) .operations-footer-actions button {
     min-height: 38px; padding: 5px;
   }
   .operations-practice-grid { flex: 1; min-height: 0; gap: 8px; }

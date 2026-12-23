@@ -270,5 +270,5 @@ G.Armory014 = (() => {
     };
   }
 
-  return { getCards, selectInitial, mount };
+  return { getCards, selectInitial, mount, imageFor };
 })();

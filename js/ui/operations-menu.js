@@ -79,7 +79,7 @@ G.OperationsMenu = (() => {
   function template() {
     return `<div class="operations-heading">
       <div class="operations-brand"></div>
-      <span class="operations-stamp">VERSIÓN DE PRUEBA · MAPAS Y ARTE PROVISIONALES</span>
+      <span class="operations-stamp">EXPEDICIÓN · CUATRO SECTORES</span>
     </div>
     <div class="operations-screen" data-screen="home">
       <div class="operations-home-layout">
@@ -99,7 +99,7 @@ G.OperationsMenu = (() => {
           <nav class="operations-nav" aria-label="Menú de operaciones">
             <button type="button" data-open-screen="soldiers"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 27V20a16 16 0 0 1 32 0v7h4v8h-9v-8H13v8H4v-8zM17 31h14v10H17z"/></svg></span><span>Soldados</span></button>
             <button type="button" data-open-screen="weapons"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M5 12h37v12H26l-4 17H12l4-17H5zM33 8h6v5h-6z"/></svg></span><span>Equipo</span></button>
-            <button type="button" data-open-screen="practices"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="24" cy="24" r="15"/><path d="M24 1v14M24 33v14M1 24h14M33 24h14"/></g></svg></span><span>Prácticas</span></button>
+            <button type="button" data-open-screen="guide"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="24" cy="24" r="15"/><path d="M24 1v14M24 33v14M1 24h14M33 24h14"/></g></svg></span><span>Guía</span></button>
             <button type="button" data-open-screen="settings"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="7"><circle cx="24" cy="24" r="13"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8M8 8l6 6M34 34l6 6M8 40l6-6M34 14l6-6"/></g><circle cx="24" cy="24" r="5" fill="currentColor"/></svg></span><span>Ajustes</span></button>
           </nav>
           <button class="operations-weapon-summary" type="button" data-open-screen="weapons"><span class="operations-weapon-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M5 12h37v12H26l-4 17H12l4-17H5zM33 8h6v5h-6z"/></svg></span><span>Armas aprobadas · <b class="operations-weapon-name"></b></span></button>
@@ -127,11 +127,11 @@ G.OperationsMenu = (() => {
       <div class="operations-weapon-grid"></div>
       <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button></div>
     </section>
-    <section class="operations-screen" data-screen="practices" hidden aria-labelledby="operations-practices-title">
-      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-practices-title">Prácticas</h2><p>Abre una prueba local sin cuentas ni progreso guardado.</p></div></div>
+    <section class="operations-screen" data-screen="guide" hidden aria-labelledby="operations-guide-title">
+      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-guide-title">Guía de expedición</h2><p>Un solo recorrido por cuatro sectores.</p></div></div>
       <div class="operations-practice-grid">
-        <a class="operations-practice-card" data-practice="boss"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4"><circle cx="24" cy="24" r="15"/><path d="M24 1v14M24 33v14M1 24h14M33 24h14"/></g></svg></span><strong>Jefe rápido</strong><small>Entrena el combate final del mapa.</small><span class="operations-practice-go">Iniciar práctica →</span></a>
-        <a class="operations-practice-card" data-practice="rift"><span class="operations-icon" aria-hidden="true">◇</span><strong>Grieta dimensional</strong><small>Sala biológica separada · poder y regreso. Apertura garantizada solo en esta práctica.</small><span class="operations-practice-go">Iniciar práctica →</span></a>
+        <article class="operations-practice-card"><span class="operations-icon" aria-hidden="true">01</span><strong>Complejo Liminal</strong><small>Entra con tu soldado y tu arma. Después recorrerás la Dársena, el Invernadero y el Archivo en orden variable.</small></article>
+        <article class="operations-practice-card"><span class="operations-icon" aria-hidden="true">02</span><strong>Avanza por la puerta</strong><small>Derrota al Custodio y cruza cuando se abra la puerta a los cinco minutos. Conservas tu equipo. Las grietas te devuelven a la misma zona.</small></article>
       </div>
       <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button></div>
     </section>
@@ -175,7 +175,7 @@ G.OperationsMenu = (() => {
   }
 
   function setScreen(next) {
-    if (!['home', 'soldiers', 'weapons', 'practices', 'settings'].includes(next)) return false;
+    if (!['home', 'soldiers', 'weapons', 'guide', 'settings'].includes(next)) return false;
     screen = next;
     for (const node of root.querySelectorAll('.operations-screen')) node.hidden = node.dataset.screen !== screen;
     update(); syncPreview();
@@ -262,15 +262,6 @@ G.OperationsMenu = (() => {
     syncPreview();
   }
 
-  function configurePracticeLinks() {
-    const mode = graphicsMode();
-    const boss = root.querySelector('[data-practice="boss"]');
-    const rift = root.querySelector('[data-practice="rift"]');
-    const trialGacha = G.GachaTrial?.enabled === true ? '&gacha=prueba' : '';
-    boss.href = `?prueba=combate-v2&rapida=1&graficos=${mode}${trialGacha}`;
-    rift.href = `?prueba=combate-v2&ensayo=grietas&graficos=${mode}${trialGacha}`;
-  }
-
   function init() {
     if (!isEnabled()) return false;
     if (initialized) return true;
@@ -301,7 +292,6 @@ G.OperationsMenu = (() => {
 
     const graphics = byId('character-graphics');
     if (graphics) { graphics.hidden = false; root.querySelector('.operations-settings-display').append(graphics); }
-    configurePracticeLinks();
     buildApprovedWeaponCards();
     mountArmory();
 

@@ -1,0 +1,17 @@
+// 12 modelos en el corte integrado; las poses son instrumentadas, no aceptación física.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require(process.env.SCP_PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'..'),origin='http://127.0.0.1:4173/SCPSurvivor/',mime={'.html':'text/html','.js':'application/javascript','.css':'text/css','.png':'image/png','.json':'application/json','.woff2':'font/woff2','.mp3':'audio/mpeg','.wav':'audio/wav'};
+(async()=>{const browser=await chromium.launch({headless:true,channel:'msedge'});try{for(const mode of [16,32]){
+ const ctx=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});await ctx.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!=='http://127.0.0.1:4173'||!u.pathname.startsWith('/SCPSurvivor/'))return route.abort();let rel=decodeURIComponent(u.pathname.slice('/SCPSurvivor/'.length));if(!rel||rel.endsWith('/'))rel+='index.html';const f=path.resolve(root,rel);if(!f.startsWith(root+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile())return route.fulfill({status:404,body:'missing'});return route.fulfill({status:200,path:f,headers:{'content-type':mime[path.extname(f).toLowerCase()]||'application/octet-stream'}});});
+ const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin+'?rapida=1&graficos='+mode,{waitUntil:'domcontentloaded'});await page.locator('#btn-technical-start:visible').click({timeout:30000});await page.waitForFunction(()=>G.Game.state==='playing');
+ const ready=await page.evaluate(async()=>await G.ArsenalWeaponArt.preload());assert.equal(ready,true,'deben cargar los sprites del arsenal');await page.evaluate(()=>G.Game.togglePause());
+ const samples=await page.evaluate(async mode=>{const p=G.Game.player,ids=G.PlayableArsenal.ids(),out=[];for(const id of ids)for(const dual of [false,true])for(const aim of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+  const other=id==='pistol'?'smg':'pistol',models=dual?[id,other]:[id],copies=models.map((model,i)=>G.FieldCatalog.makeWeapon(model,'qa:'+id+':'+i,[]));G.FieldCombat.reset(p,copies);p.weaponAim=p.aim=aim;p._sceneFlashlight=null;
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const m=p._sceneFlashlight,needsArt=!['pistol','smg','shotgun','baton'].includes(id),art=needsArt?G.ArsenalWeaponArt.mount(id,String(mode),aim,{x:0,y:0}):null;
+  out.push({id,dual,aim,on:G.SceneDarkness.on(),lamp:m&&{x:m.x-p.x,y:m.y-p.y,aim:m.aim},art:!needsArt||!!art});
+ }return{ids,out,loaded:G.ArsenalWeaponArt.inspect()};},mode);
+ assert.equal(samples.ids.length,12);assert.equal(samples.out.length,96);assert.equal(samples.loaded.error,null);assert.ok(samples.loaded.loaded>=144);
+ for(const s of samples.out){assert.ok(s.on&&s.lamp&&Number.isFinite(s.lamp.x)&&Number.isFinite(s.lamp.y),`${mode}/${s.id}/dual:${s.dual}: falta la linterna`);assert.ok(Math.hypot(s.lamp.x,s.lamp.y)<100,`${mode}/${s.id}: linterna fuera del personaje`);assert.ok(Math.abs(Math.atan2(Math.sin(s.lamp.aim-s.aim),Math.cos(s.lamp.aim-s.aim)))<.001,`${mode}/${s.id}: dirección errónea`);assert.ok(s.art,`${mode}/${s.id}: falta recurso visual`);}
+ assert.deepEqual(errors,[]);console.log('PASS 12 armas, solas y con segunda arma, cuatro direcciones, modo',mode);await ctx.close();
+ }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1});

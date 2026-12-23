@@ -4,6 +4,7 @@ G.MapTrial=(()=>{
  const location=window.location;
  const loopback=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
  const publicDemo=location.protocol==='https:'&&location.hostname==='deteco.github.io'&&location.pathname.startsWith('/SCPSurvivor/');
+ if(loopback&&G.ExpeditionEntry?.standard)q.set('prueba','combate-v2');
  const legacyRiftAlias=(loopback||publicDemo)&&!q.has('cuentas')&&q.get('premios')==='grieta'&&q.get('legado')!=='b3'&&(['mapa-v2','combate-v2','infinito-v2'].includes(q.get('prueba'))||(publicDemo&&!q.has('prueba')));
  if(legacyRiftAlias){q.set('prueba','combate-v2');q.set('ensayo','grietas');q.delete('premios');window.history?.replaceState(null,'',location.pathname+'?'+q.toString()+(location.hash||''));}
  const requested=['mapa-v2','infinito-v2','combate-v2'].includes(q.get('prueba'))||(publicDemo&&!q.has('prueba'));

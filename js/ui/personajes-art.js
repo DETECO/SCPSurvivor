@@ -60,12 +60,16 @@ G.PersonajesArt=(()=>{
   if((w.model==='baton'||approved&&!approved.support)&&count===1)hands[1]={x:shoulders[1].x,y:p.top+p.torso.h+n*.12};
   const paintHand=h=>source(ctx,img,a.cat.parts[53],h.x,h.y,Math.max(2,Math.round(n*.1)),Math.max(2,Math.round(n*.1)),wa);
   const limbs=count===2?[index]:[1,0];for(const i of limbs){limb(ctx,a,img,shoulders[i],hands[count===2?0:i],i?-1:1,wa);if(i===1&&count===1)paintHand(hands[1]);}
-  if(approved)art.draw(ctx,approved,w.flash);
+  const particles=G.WeaponParticles, fallbackEnd={pistol:13,smg:18,shotgun:27,baton:19}[w.model];
+  const fallbackLength=(fallbackEnd||0)*n/32*legacyScale;
+  const origin=approved?(approved.tip||approved.muzzle):Number.isFinite(fallbackEnd)?{x:pivot.x+ca*fallbackLength,y:pivot.y+sa*fallbackLength}:null;
+  if(approved)art.draw(ctx,approved,particles&&origin?0:w.flash);
   else{
    ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(wa);weapon(ctx,w.model,n*legacyScale);
-   if(w.model!=='baton'&&w.flash>0){ctx.fillStyle='#fff0b1';const muzzle=({pistol:13,smg:18,shotgun:27}[w.model])*n/32*legacyScale;ctx.fillRect(muzzle,-n*.04,n*.13,n*.08);}
+   if(!particles&&w.model!=='baton'&&w.flash>0){ctx.fillStyle='#fff0b1';ctx.fillRect(fallbackLength,-n*.04,n*.13,n*.08);}
    ctx.restore();
   }
+  if(w.flash>0)particles?.draw(ctx,w.model,origin,wa,w.flash,n);
   paintHand(hands[0]);
   if(index===0&&onLamp&&G.SceneDarkness?.enabled?.()&&G.SceneDarkness.on()){
    const target=approved?.muzzle||approved?.tip||hand(n*.3,0),k=G.SceneDarkness.progress(),lamp={x:target.x-ca*n*.3*(1-k),y:target.y-sa*n*.3*(1-k)};ctx.save();ctx.globalAlpha*=k;ctx.translate(lamp.x,lamp.y);ctx.rotate(wa);ctx.fillStyle='#263039';ctx.fillRect(-n*.13,n*.03,n*.16,n*.1);ctx.fillStyle='#fff2b6';ctx.fillRect(n*.01,n*.045,Math.max(1,n*.035),Math.max(1,n*.06));ctx.restore();onLamp(lamp,wa);
