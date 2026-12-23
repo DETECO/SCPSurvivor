@@ -5,12 +5,18 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#081311",
-  "theme_color": "#081311",
+  "background_color": "#0e1114",
+  "theme_color": "#0e1114",
   "icons": [
     {
-      "src": "assets/brand/scp-survivor.png",
-      "sizes": "1254x1254",
+      "src": "assets/brand/emblema-ambar.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/brand/apple-touch-icon-ambar.png",
+      "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     }

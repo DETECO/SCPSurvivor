@@ -83,6 +83,10 @@ G.OperationsMenu = (() => {
     </div>
     <div class="operations-screen" data-screen="home">
       <div class="operations-home-layout">
+        <div class="archivo-scene" aria-hidden="true">
+          <i class="archivo-light"></i><i class="archivo-dust"></i>
+          <i class="archivo-reflection"></i><i class="archivo-agent"></i><i class="archivo-fog"></i>
+        </div>
         <section class="operations-stage" aria-labelledby="operations-selected-title">
           <h2 id="operations-selected-title">Operador</h2>
           <div class="operations-main-actor">
@@ -95,7 +99,7 @@ G.OperationsMenu = (() => {
           </div>
         </section>
         <section class="operations-actions" aria-label="Acciones de expedición">
-          <div class="umbral-title"><p>Operación <b>UMBRAL</b></p><strong>SCP <span>SURVIVOR</span></strong></div>
+          <div class="umbral-title" role="heading" aria-level="1"><span>Archivo clasificado</span><p>Operación <b>UMBRAL</b></p><strong>SCP <span>SURVIVOR</span></strong></div>
           <div class="operations-start-slot"></div>
           <nav class="operations-nav" aria-label="Menú de operaciones">
             <button type="button" data-open-screen="soldiers"><span class="operations-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M8 27V20a16 16 0 0 1 32 0v7h4v8h-9v-8H13v8H4v-8zM17 31h14v10H17z"/></svg></span><span>Soldados</span></button>
@@ -190,6 +194,7 @@ G.OperationsMenu = (() => {
     const shortcut = byId('gacha-trial-open');
     if (shortcut && shortcut.textContent !== 'Gacha') shortcut.textContent = 'Gacha';
     const role = currentRole(), soldier = roleData(role);
+    root.dataset.operator=role;
     portrait(root.querySelector('.operations-stage .operations-main-preview'),role);
     const name = soldier.name, ability = abilityName(role);
     for (const node of root.querySelectorAll('.operations-selected-name')) node.textContent = name.toUpperCase();

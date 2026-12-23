@@ -1,0 +1,98 @@
+/* Archivo clasificado. Isolate the landing screen from the existing auxiliary views. */
+#technical-ready:has(#operations-menu [data-screen=home]:not([hidden])){
+ background:#080b0e url('../assets/archivo/metal.png');background-blend-mode:multiply;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)
+}
+#operations-menu:has([data-screen=home]:not([hidden])){background:none;--bone:#ffe7bb;--gold:#ffc359;--aqua:var(--bone)}
+#operations-menu [data-screen=home]::before{display:none}
+#operations-menu [data-screen=home]:not([hidden]){display:block;overflow:auto}
+#operations-menu .operations-home-layout{
+ container-type:inline-size;position:relative;width:min(100%,60dvh);height:100%;min-height:485px;margin:auto;isolation:isolate;
+ grid-template-columns:4% 63% 29% 4%;grid-template-rows:14.5% 37% 13.5% 6.5% 7.5% 9% 9% 3%;gap:0;
+ background:linear-gradient(#05090db5,#030609c9),url('../assets/archivo/metal.png');box-shadow:0 0 0 1px #886745,0 0 55px #000;
+}
+#operations-menu .operations-home-layout::after{content:"";grid-area:8/1/9/-1;background:url('../assets/archivo/rejilla.png') center/100% 100%;height:100%}
+#operations-menu .operations-stage,#operations-menu .operations-actions{display:contents}
+#operations-menu .umbral-title{grid-area:1/1/2/-1;height:100%;width:100%;margin:0;background:url('../assets/archivo/marca.png') center/100% 100%;z-index:2}
+#operations-menu .umbral-title>*{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.archivo-scene{grid-area:2/1/3/-1;height:100%;position:relative;overflow:hidden;background:url('../assets/archivo/puesto.png') center/100% 100%;isolation:isolate}
+.archivo-scene i{position:absolute;pointer-events:none;display:block}
+.archivo-light{inset:0;background:radial-gradient(ellipse at 52% 11%,#ffbf5852,transparent 33%),radial-gradient(circle at 73% 23%,#81dfff5c,transparent 15%),radial-gradient(circle at 83% 57%,#f4231659,transparent 10%);mix-blend-mode:screen;animation:archivo-pulse 3.9s ease-in-out infinite alternate}
+.archivo-dust{inset:-12%;background:radial-gradient(circle,#ffca6f 0 .7px,transparent 1.4px) 0 0/71px 91px,radial-gradient(circle,#fff2cc 0 .55px,transparent 1px) 30px 27px/99px 71px;opacity:.72;animation:archivo-rise 12s linear infinite alternate}
+.archivo-agent,.archivo-reflection{bottom:9%;image-rendering:pixelated;height:70%;left:50%;aspect-ratio:212/475;background:url('../assets/archivo/guardia.png') center/contain no-repeat;transform:translateX(-50%);transform-origin:50% 100%}
+.archivo-agent{filter:drop-shadow(2px 3px 3px #03081099);animation:archivo-breathe 3s ease-in-out infinite alternate}
+.archivo-reflection{transform:translateX(-50%) scaleY(-.55);opacity:.62;mask-image:linear-gradient(transparent 74%,black)}
+.archivo-fog{bottom:4%;left:-15%;width:130%;height:32%;background:url('../assets/archivo/niebla.png') center/100% 100%;mix-blend-mode:screen;opacity:.44;mask-image:radial-gradient(ellipse at 20% 48%,black,transparent 47%),radial-gradient(ellipse at 87% 60%,black,transparent 42%);animation:archivo-drift 10s ease-in-out infinite alternate}
+#operations-menu[data-operator=medic] .archivo-agent,#operations-menu[data-operator=medic] .archivo-reflection{filter:hue-rotate(152deg) brightness(1.55)}
+#operations-menu[data-operator=medic] .archivo-agent::after{content:"";position:absolute;top:26%;left:55%;width:18%;aspect-ratio:1;background:#fff;clip-path:polygon(32% 0,68% 0,68% 32%,100% 32%,100% 68%,68% 68%,68% 100%,32% 100%,32% 68%,0 68%,0 32%,32% 32%)}
+@keyframes archivo-breathe{to{transform:translateX(-50%) scaleY(1.012)}}
+@keyframes archivo-drift{from{transform:translateX(-8%)}to{transform:translateX(9%)}}
+@keyframes archivo-rise{to{transform:translate(3%,-9%)}}
+@keyframes archivo-pulse{to{opacity:.42}}
+#operations-menu .operations-main-actor{
+ grid-area:3/1/4/-1;position:relative;width:97%;justify-self:center;height:100%;display:flex;align-items:flex-start;justify-content:center;padding:0 0 0 36%;gap:2%;
+ background:linear-gradient(120deg,#0507097a,#080c10e8),url('../assets/archivo/metal.png');border:3px ridge #685b4e;clip-path:polygon(5% 0,95% 0,100% 16%,100% 94%,98% 100%,2% 100%,0 94%,0 16%);
+}
+#operations-menu .operations-main-actor::before{content:"";position:absolute;inset:9% auto 9% 4%;width:26%;background:url('../assets/archivo/retrato.png') center/100% 100%;animation:none;z-index:1}
+#operations-menu[data-operator=medic] .operations-main-actor::before{filter:hue-rotate(152deg) brightness(1.55)}
+#operations-menu .operations-main-actor::after{content:"";position:absolute;inset:18% 2% auto auto;width:25%;height:53%;background:url('../assets/archivo/sello.png') center/contain no-repeat}
+#operations-menu .operations-main-actor .operations-main-preview{inset:10% auto auto 5%;width:23%;height:77%;opacity:0}
+#operations-menu .operations-main-actor .operations-selected-name,#operations-menu .operations-main-actor .operations-selected-ability{position:static;margin:0;padding:0;text-align:left;font:400 8cqw/.98 Impact,'Arial Narrow',monospace;color:var(--bone);letter-spacing:.025em;text-shadow:1px 2px #000}
+#operations-menu .operations-main-actor .operations-selected-ability{font:700 3.25cqw/1.2 monospace;letter-spacing:.12em;text-transform:uppercase;width:93%;border-bottom:1px solid #907960;padding-bottom:3%}
+#operations-menu[data-operator=medic] .operations-main-actor .operations-selected-ability{font-size:2.7cqw;letter-spacing:.015em}
+#operations-menu .operations-stage .operations-role-cards{grid-area:4/2/5/4;display:grid;grid-template-columns:1fr 1fr;gap:2%;width:100%;height:87%;margin:0}
+#operations-menu [data-screen=home] button{min-width:0;min-height:0;width:100%;height:100%;margin:0;padding:0;display:flex;align-items:center;justify-content:center;gap:3%;font:700 4cqw/1 monospace;letter-spacing:.055em;background:#080c10aa;color:var(--bone);border:0;transition:filter .16s,transform .16s}
+#operations-menu .operations-stage button.operations-role-card{border:1px solid #9a9183;flex-direction:row;clip-path:polygon(5% 0,100% 0,100% 79%,95% 100%,0 100%,0 21%)}
+#operations-menu .operations-stage button[aria-pressed=true]{border:2px solid var(--gold);box-shadow:inset 0 -2px #ff9226,inset 0 0 18px #eb8f2070;background:linear-gradient(105deg,#492806ae,#8c511944)}
+#operations-menu .operations-stage .operations-mini-preview{height:99%;width:auto;max-width:29%;object-fit:contain}
+#operations-menu [data-screen=home] .operations-weapon-summary,#operations-menu .operations-actions #gacha-trial-open{grid-area:5/2/6/3;height:85%;background:#080c10aa;border:2px ridge #786d60;font-size:3.8cqw;letter-spacing:.02em}
+#operations-menu [data-screen=home] button.operations-weapon-summary{justify-content:flex-start;padding:0 3%;text-transform:none;font-family:Arial,sans-serif;line-height:1.08;letter-spacing:0}
+#operations-menu .operations-weapon-summary img{height:85%;width:23%;object-fit:contain;border-right:1px solid #988771;padding-right:3%}
+#operations-menu .operations-weapon-summary small{font-size:2.55cqw;margin-bottom:2%}
+#operations-menu .operations-actions #gacha-trial-open{grid-column:3/4;color:var(--gold);gap:9%;border-left:0}
+#operations-menu .operations-actions .operations-start-slot{grid-area:6/2/7/4;height:85%;filter:drop-shadow(0 0 6px #e4341377)}
+#operations-menu #btn-technical-start.operations-expedition-start{max-width:none;font:700 6.3cqw/1 Umbral,monospace;color:#fff2c7;text-shadow:0 2px #852107;letter-spacing:0;background:url('../assets/archivo/boton.png') top/100% 24% no-repeat,url('../assets/archivo/base.png') bottom/100% 24% no-repeat,url('../assets/archivo/rojo.png') center/22% auto;clip-path:polygon(3% 0,97% 0,100% 17%,100% 83%,97% 100%,3% 100%,0 83%,0 17%);box-shadow:inset 0 0 0 2px #ff833f}
+#operations-menu .operations-actions .operations-nav{grid-area:7/1/8/-1;height:100%;padding:2% 3%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:100%;gap:0;border-top:3px ridge #6a6055;background:linear-gradient(#080c10a3,#06090cd9),url('../assets/archivo/metal.png')}
+#operations-menu .operations-actions .operations-nav button{flex-direction:column;gap:7%;font-size:3.3cqw;background:none;border-right:1px solid #928679}
+#operations-menu .operations-actions .operations-nav button:last-child{border:0}
+#operations-menu .operations-icon svg{color:var(--bone);width:6.3cqw;height:6.3cqw}
+#operations-menu [data-screen=home] button:hover{filter:brightness(1.19)}
+#operations-menu [data-screen=home] button:active{transform:scale(.975)}
+@media (orientation:landscape){
+ #operations-menu .operations-home-layout{width:min(100%,175dvh);min-height:338px;grid-template-columns:52% 2% 28% 16% 2%;grid-template-rows:24% 24% 12% 12% 14% 14%;background-color:#10151b}
+ #operations-menu .operations-home-layout::after{display:none}
+ #operations-menu .archivo-scene{grid-area:1/1/7/2;background-size:cover}
+ #operations-menu .umbral-title{grid-area:1/2/2/-1}
+ #operations-menu .operations-main-actor{grid-area:2/2/3/-1}
+ #operations-menu .operations-stage .operations-role-cards{grid-area:3/3/4/5}
+ #operations-menu [data-screen=home] button.operations-weapon-summary{grid-area:4/3/5/4}
+ #operations-menu .operations-actions #gacha-trial-open{grid-area:4/4/5/5}
+ #operations-menu .operations-actions .operations-start-slot{grid-area:5/3/6/5}
+ #operations-menu .operations-actions .operations-nav{grid-area:6/2/7/-1;padding:1%}
+ #operations-menu .operations-main-actor .operations-selected-name{font-size:3.5cqw}
+ #operations-menu .operations-main-actor .operations-selected-ability,#operations-menu[data-operator=medic] .operations-main-actor .operations-selected-ability{font-size:1.4cqw}
+ #operations-menu [data-screen=home] button,#operations-menu .operations-actions #gacha-trial-open{font-size:1.9cqw}
+ #operations-menu .operations-weapon-summary small{font-size:1.1cqw}
+ #operations-menu #btn-technical-start.operations-expedition-start{font-size:3cqw}
+ #operations-menu .operations-actions .operations-nav button{font-size:1.6cqw}
+ #operations-menu .operations-icon svg{width:3cqw;height:3cqw}
+}
+@media(prefers-reduced-motion:reduce){.archivo-scene i{animation:none!important}}
+
+#operations-menu .operations-actions .operations-start-slot{grid-column:2/4}
+#operations-menu .operations-actions .operations-nav{grid-column:1/-1}
+@media(orientation:landscape){
+ #operations-menu .operations-actions .operations-start-slot{grid-column:3/5}
+ #operations-menu .operations-actions .operations-nav{grid-column:2/-1}
+ #operations-menu [data-screen=home] button.operations-weapon-summary{font-size:1.8cqw}
+}
+@media(orientation:portrait) and (max-height:780px){
+ #operations-menu .operations-home-layout{grid-template-rows:14% 1fr 13.5% 48px 50px 10% 10% 3%}
+ #operations-menu .operations-stage .operations-role-cards{height:93%}
+ #operations-menu [data-screen=home] .operations-weapon-summary,#operations-menu .operations-actions #gacha-trial-open{height:90%}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #operations-menu .operations-home-layout{width:min(100%,196dvh);grid-template-rows:22% 1fr 47px 48px 15% 14%}
+ #operations-menu .operations-stage .operations-role-cards{height:95%}
+ #operations-menu [data-screen=home] .operations-weapon-summary,#operations-menu .operations-actions #gacha-trial-open{height:93%}
+}
