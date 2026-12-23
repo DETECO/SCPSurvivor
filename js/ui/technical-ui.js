@@ -175,7 +175,7 @@ G.TechnicalUI = (() => {
   function state(value) {
     if(G.OperationsMenu?.isEnabled?.()){
       if(value==='ui')G.Audio?.music('village');
-      else if(value==='playing'&&G.Audio?.track==='village')G.Audio.music(null);
+      else if(value==='playing'&&G.Audio&&(!G.Audio.track||G.Audio.track==='village'))G.Audio.music(null);
     }
     document.body.dataset.technicalState = value;G.RiftUI?.hide();
     if(el('art-resource-status'))el('art-resource-status').hidden=true;

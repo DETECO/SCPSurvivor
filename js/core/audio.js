@@ -70,7 +70,53 @@ G.Audio = (() => {
   // sonido: sí levantar el dedo (pointerup / touchend). Se escuchan todos.
   for (const ev of ['pointerdown', 'pointerup', 'touchend', 'keydown']) addEventListener(ev, unlock, { capture: true });
 
+  let mix=[0,0],ambience,buttons,rainSource,rainGain,rainLevel=0;
+  function archiveMix(env,ui){
+    mix=[env,ui];if(!ctx)return;
+    if(!ambience){
+      ambience=ctx.createGain();buttons=ctx.createGain();
+      ambience.connect(master);buttons.connect(master);
+      ambience.gain.value=buttons.gain.value=0;
+    }
+    ambience.gain.setTargetAtTime(settings.muted?0:env,ctx.currentTime,.035);
+    buttons.gain.setTargetAtTime(settings.muted?0:ui,ctx.currentTime,.025);
+  }
+  function archiveRain(level){
+    if(!ctx||!ambience)return;
+    if(level<=0){
+      if(rainSource){rainGain.gain.setTargetAtTime(0,ctx.currentTime,.03);rainSource.stop(ctx.currentTime+.14);rainSource=null;}
+      rainLevel=0;return;
+    }
+    if(!rainSource){
+      rainGain=ctx.createGain();rainGain.gain.value=0;rainGain.connect(ambience);
+      rainSource=ctx.createBufferSource();rainSource.buffer=noiseBuf;rainSource.loop=true;
+      rainSource.connect(filt('bandpass',2300,.55,rainGain));rainSource.start();
+    }
+    if(level!==rainLevel){rainLevel=level;rainGain.gain.setTargetAtTime(level*.105,ctx.currentTime,.12);}
+  }
+  function archiveCue(id){
+    if(!ctx||!buttons||settings.muted)return;
+    const bus=['click','select'].includes(id)?buttons:ambience;
+    function burst(freq,dur,vol,delay=0,q=1){
+      const t=ctx.currentTime+delay;
+      noise(t,dur,filt('bandpass',freq,q,gainEnv(bus,t,.005,vol,dur*.37,dur*.55)));
+    }
+    const note=(f,end,dur,vol,delay=0)=>tone('sine',f,end,dur,vol,delay,bus);
+    switch(id){
+      case 'thunder':
+        for(let i=0;i<5;i++){burst(115-i*13,.92,.66/(i+1),i*.32,.7);note(74-i*6,31,.85,.13/(1+i),i*.31);}
+        break;
+      case 'radio':
+        burst(1650,.84,.14,0,3);note(940,920,.08,.048);
+        burst(1100,.19,.14,.23,6);burst(1480,.26,.12,.44,5);note(710,680,.1,.04,.86);break;
+      case 'draw':burst(850,.21,.21);burst(3700,.11,.16,.18);note(455,183,.13,.06,.19);break;
+      case 'kit':burst(2600,.35,.14);burst(1200,.15,.28,.34);note(760,880,.12,.04,.42);break;
+      case 'select':note(330,540,.13,.066);note(660,645,.12,.04,.075);burst(1800,.11,.18);break;
+      case 'click':burst(2100,.068,.18);note(300,102,.08,.055);break;
+    }
+  }
   function applyVolumes() {
+    archiveMix(...mix);
     if (!ctx) return;
     const t = ctx.currentTime;
     musicBus.gain.setTargetAtTime(settings.muted ? 0 : settings.music * 0.7, t, 0.05);
@@ -583,7 +629,7 @@ G.Audio = (() => {
   }
 
   return {
-    music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream,
+    archiveMix, archiveRain, archiveCue, music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },
