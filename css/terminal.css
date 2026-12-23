@@ -1,0 +1,51 @@
+body:has(#boot:not([hidden]))>header{display:none}
+#boot[hidden]{display:none!important}
+#boot:not([hidden]){
+ position:fixed;inset:0;z-index:5000;display:grid;place-items:center;overflow:auto;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+ color:#ead5a5;text-transform:uppercase;text-align:left;
+ background:repeating-linear-gradient(45deg,transparent 0 14px,#ffffff06 14px 15px),linear-gradient(#ffffff07 1px,transparent 1px) center/22px 22px,linear-gradient(90deg,#ffffff07 1px,transparent 1px) center/22px 22px,radial-gradient(ellipse,#152024,#080c0e 78%);font:13px monospace;
+}
+.access{width:min(87vw,41dvh);height:94%;display:grid;grid-template-rows:5.5% 25% 36% 11% 15% 7.5%;container-type:inline-size;letter-spacing:.12em}
+.access>div{font:400 3.05cqw/1.15 'Courier New',monospace;box-sizing:border-box}
+.access-top,.access-bottom,.access-rows div,.access-meter label{display:flex;align-items:center;justify-content:space-between;width:100%;color:#ecd6aa}
+.access-top{border-bottom:1px solid #9d8054;gap:2.6%;padding-bottom:2%}
+.access-top img{width:9%;border-radius:50%}
+.access-top span{margin-left:auto;color:#d8a752;letter-spacing:0}
+.access .access-title{display:flex;flex-direction:column;justify-content:center;color:#e9af55;letter-spacing:.19em;gap:3%}
+.access-title img{width:68%;max-height:61%;object-fit:contain;object-position:left}
+.access-title span,.access-rows div{color:#acae9e}
+.access-map{position:relative;overflow:hidden}
+.access-map img{width:100%;height:100%;display:block}
+.access-map:after{content:"";position:absolute;inset:5% 3% auto;height:5%;background:linear-gradient(transparent,#efba5238);border-bottom:1px solid #f2bd6388;animation:scan-sector 3s ease-in-out infinite alternate}
+@keyframes scan-sector{to{transform:translateY(1550%)}}
+.access-rows{padding-top:4%;letter-spacing:0}
+.access-rows div{height:50%;border-bottom:1px solid #726346}
+.access-rows span,.access-meter b,.access-bottom span{color:#ffc05c}
+.access-meter{display:flex;flex-direction:column;justify-content:end;padding-bottom:5%}
+.access-meter b{font:400 5.2cqw monospace}
+.access-meter progress{margin-top:3%;width:100%;appearance:none;height:3.5cqw;padding:.7cqw;background:#101518;border:1px solid #9a7441}
+.access-meter progress::-webkit-progress-bar{background:#161a1b}
+.access-meter progress::-webkit-progress-value{background:linear-gradient(90deg,#9a5624,#ffa520,#ffe599)}
+.access-meter progress::-moz-progress-bar{background:#ffb746}
+.access .access-bottom{align-self:center;border-top:1px solid #907047;padding-top:4%;color:#9e9682;font-size:2.65cqw;letter-spacing:.04em}
+@media(orientation:landscape){
+ .access{width:min(88vw,150dvh);height:87%;grid-template-columns:44% 51%;grid-template-rows:10% 39% 20% 19% 12%;column-gap:5%}
+ .access>div,.access .access-bottom{font-size:1.65cqw}
+ .access-top,.access-bottom{grid-column:1/-1;padding:0}
+ .access-top img{width:4%}
+ .access-title img{width:78%}
+ .access-map{grid-area:2/2/5/3;align-self:center;aspect-ratio:684/584;width:100%}
+ .access-meter progress{height:1.8cqw;padding:.36cqw}
+ .access-meter b{font-size:2.8cqw}
+ .access .access-bottom{padding-top:1.5%}
+}
+@media(prefers-reduced-motion:reduce){.access-map:after{animation:none}}
+#operations-menu .archivo-group{display:grid;gap:6px;margin:10px 0;min-width:0;padding:10px;border:1px solid #85633d}
+#operations-menu .archivo-group legend{font:bold 13px monospace;text-transform:uppercase;letter-spacing:.08em;color:#ffc264;padding:0 6px}
+#operations-menu .archivo-group label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;color:#ffebcb;font:600 14px system-ui;min-height:40px}
+#operations-menu .archivo-group select{width:45%;min-width:0;max-width:190px;font:14px system-ui;padding:7px;background:#191b1d;color:#fff1cd;border:1px solid #947448}
+#operations-menu .archivo-group input{width:22px;height:22px;accent-color:#ffb740}
+#operations-menu .archivo-group button{min-height:40px;font-size:13px;padding:6px}
+#operations-menu .archivo-group output{font:12px monospace;color:#f3bf6c}
+#operations-menu .operations-settings-display{touch-action:pan-y;overflow:auto}

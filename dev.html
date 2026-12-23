@@ -16,6 +16,9 @@
 <link rel="stylesheet" href="css/armory-014.css?v=inc-movil-002">
 <link rel="stylesheet" href="css/lobby-014.css?v=umbral-02">
 <link rel="stylesheet" href="css/archivo.css?v=2">
+<link rel="stylesheet" href="css/archivo-paneles.css?v=1">
+<link rel="stylesheet" href="css/medico.css?v=1">
+<link rel="stylesheet" href="css/terminal.css?v=1">
 <title>SCP Survivor · Umbral</title>
 <!-- dev.html: página fuente local de P02 -->
 </head>
@@ -24,7 +27,16 @@
 <main>
 <div id="viewport">
 <canvas id="game" aria-label="Sector de entrenamiento; usa WASD, flechas o arrastra el dedo para moverte"></canvas>
-<div id="boot" role="status" aria-live="polite">Preparando el sector…</div>
+<div id="boot" role="status" aria-live="polite">
+  <div class="access">
+    <div class="access-top"><img src="assets/brand/apple-touch-icon-ambar.png" alt=""> Archivo SCP <span>● Inicializando</span></div>
+    <div class="access-title">Operaci&#243;n Umbral / V. 0.5<img alt="SCP Survivor" src="assets/archivo/terminal-titulo.png"><span>Sistema de acceso al sector</span></div>
+    <div class="access-map"><img src="assets/archivo/terminal-mapa.png" alt="01 / Mapa de contenci&#243;n"></div>
+    <div class="access-rows"><div>Recursos gr&#225;ficos <span id="access-art">Pendiente</span></div><div>Carga del sector <span id="access-world">Pendiente</span></div></div>
+    <div class="access-meter"><label for="access-progress"><span id="access-step">Leyendo archivo...</span><b id="access-percent">0%</b></label><progress id="access-progress" max="100" value="0"></progress></div>
+    <div class="access-bottom">Alfa &#183; 0.5 <span>Confidencial ///</span></div>
+  </div>
+</div>
 <section id="technical-ready" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Menú principal">
 <div class="panel"><p class="eyebrow">OPERACIÓN · ENTRENAMIENTO</p><h1>SCP<br>SURVIVOR</h1><p class="developer-credit">Desarrollado por Ivan Vivanco</p><p id="technical-intro">Explora sectores conectados, resiste y neutraliza las amenazas. Mejora tu equipo y decide hasta dónde avanzar.</p><p id="technical-account-hint">Prueba distintos soldados y equipos en una expedición local. No se guarda progreso ni se obtienen recompensas.</p>
 <div class="loadout-editor" aria-labelledby="loadout-title">
@@ -184,6 +196,7 @@
 <script defer src="js/systems/expanded-practice.js"></script>
 <script defer src="js/ui/field-radar.js"></script>
 <script defer src="js/ui/expanded-ui.js"></script>
+<script defer src="js/ui/archivo-settings.js"></script>
 <script defer src="js/ui/archivo-live.js"></script>
 <script defer src="js/ui/operations-menu.js"></script>
 <script defer src="js/ui/armory-014.js"></script>

@@ -27,6 +27,13 @@ G.Projectiles = (() => {
       orb: false, rehit: 0.34, hitLog: null, phits: null
     }, o);
     if (p.friendly && !p.orb && !p.phits) p.phits = new Set();
+    // Only the sprite starts at the barrel. Ground collisions and targeting stay unchanged.
+    if(p.visualMuzzle){
+      const speed=Math.hypot(p.vx,p.vy);
+      p.visualDuration=Math.min(p.life,Math.max(1,p.visualRange||100)/speed);
+      p.visualDx=p.visualMuzzle.x-p.x;
+      p.visualDy=p.visualMuzzle.y-p.y+(G.LIFT||0);
+    }
     list.push(p);
     return p;
   }
@@ -127,14 +134,20 @@ G.Projectiles = (() => {
       ctx.beginPath(); ctx.ellipse(p.x, p.y, p.r * 1.5, p.r * 0.6, 0, 0, 6.2832); ctx.fill();
     }
     for (const p of list) {
-      if(G.ArsenalAttacks?.drawProjectile(ctx,p))continue;
+      let x=p.x,y=p.y-L,direction;
+      if(p.t<p.visualDuration){
+        const k=1-p.t/p.visualDuration;
+        x+=p.visualDx*k;y+=p.visualDy*k;
+        direction=Math.atan2(p.vy-p.visualDy/p.visualDuration,p.vx-p.visualDx/p.visualDuration);
+      }
+      if(G.ArsenalAttacks?.drawProjectile(ctx,p,x,y,direction))continue;
       const v = p.vis || G.VFX.forType('normal');
       const shape = v.proj;
       const a = p.orb ? 1 : Math.min(1, (p.life - p.t) * 4);
       let angle = 0;
-      if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : Math.atan2(p.vy, p.vx);
+      if (G.VFX.isDir(shape)) angle = p.orb ? p.oa + Math.PI / 2 : direction ?? Math.atan2(p.vy, p.vx);
       else if (G.VFX.spins(shape)) angle = p.t * 9;
-      G.VFX.draw(ctx, shape, v.pal, p.x, p.y - L, {
+      G.VFX.draw(ctx, shape, v.pal, x, y, {
         angle, alpha: a, scale: p.r >= 8 ? 1.5 : 1,
         frame: Math.floor(p.t * 12)
       });

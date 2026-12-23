@@ -105,11 +105,11 @@ G.FieldCombat = (() => {
   function beginReload(pl,copy,e) { if (copy.reload<=0&&copy.ammo<e.capacity) { copy.reload=e.reloadTime; copy.reloadTime=e.reloadTime; } }
   function fire(pl,copy,e,target) {
     const aim=Math.atan2(target.y-pl.y,target.x-pl.x); pl.weaponAim=aim; pl.attackFace=.25;
-    const trajectories=angles(aim,e,copy);
+    const trajectories=angles(aim,e,copy),visualMuzzle=G.PersonajesArt?.muzzle?.(pl,copy,aim);
     for (const a of trajectories) {
       let x=pl.x+Math.cos(a)*3,y=pl.y+Math.sin(a)*3;
       if (G.World?.projectileBlock?.(x,y,2)) { x=pl.x; y=pl.y; }
-      G.Projectiles.spawn({x,y,vx:Math.cos(a)*e.speed,vy:Math.sin(a)*e.speed,
+      G.Projectiles.spawn({visualMuzzle,visualRange:Math.hypot(target.x-x,target.y-y),x,y,vx:Math.cos(a)*e.speed,vy:Math.sin(a)*e.speed,
         dmg:e.damage,r:e.pellets>1?2:3,life:e.range/e.speed,pierce:e.pierce||0,hits:new Set(),friendly:true,
         mtype:null,fieldWeapon:true,color:'#e8cf9b',owner:pl});
     }
@@ -121,7 +121,7 @@ G.FieldCombat = (() => {
   function fireExtra(pl,copy,e,extra) {
     const aim=extra.aim,x=pl.x+Math.cos(aim)*3,y=pl.y+Math.sin(aim)*3;
     const sx=G.World?.projectileBlock?.(x,y,2)?pl.x:x,sy=G.World?.projectileBlock?.(x,y,2)?pl.y:y;
-    G.Projectiles.spawn({x:sx,y:sy,vx:Math.cos(aim)*e.speed,vy:Math.sin(aim)*e.speed,
+    G.Projectiles.spawn({visualMuzzle:G.PersonajesArt?.muzzle?.(pl,copy,aim),x:sx,y:sy,vx:Math.cos(aim)*e.speed,vy:Math.sin(aim)*e.speed,
       dmg:extra.damage,r:e.pellets>1?2:3,life:e.range/e.speed,pierce:e.pierce||0,hits:new Set(),friendly:true,
       mtype:null,fieldWeapon:true,color:'#e8cf9b',owner:pl});
     shots++;copy.flash=.09;

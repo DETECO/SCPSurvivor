@@ -572,6 +572,11 @@ G.Game = (() => {
     }
     ctx.restore(); G.World.drawVignette(ctx, w, h);G.RiftExpedition?.drawScreen(ctx,w,h);
     G.Touch.clearButtons(); G.Touch.draw(ctx);
+    if(G.Settings.get('fps')){
+      ctx.save();ctx.font='bold 11px monospace';ctx.textAlign='right';
+      ctx.fillStyle='#090c10cf';ctx.fillRect(w-68,h*.28-13,64,18);
+      ctx.fillStyle='#ffe7bb';ctx.fillText(fpsShown+' FPS',w-10,h*.28);ctx.restore();
+    }
   }
 
   function restoreTechnical(saved){

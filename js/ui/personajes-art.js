@@ -90,7 +90,7 @@ G.PersonajesArt=(()=>{
   return {x:grip.x+(end.x-grip.x)*t-Math.sin(angle)*offset*k*side,
    y:grip.y+(end.y-grip.y)*t+Math.cos(angle)*offset*k*side,length:len*k};
  }
- function armed(ctx,a,p,img,w,angle,index,count,onLamp){
+ function weaponGeometry(a,p,w,angle,index,count){
   const swinging=['baton','CC04','F24'].includes(w.model),n=a.n,wa=angle+(swinging&&w.flash>0?-.7+(1-Math.min(1,w.flash/.16))*1.4:0),ca=Math.cos(wa),sa=Math.sin(wa),side=count===2?(index===0?1:-1):0;
   const native=w.model!=='pistol',recoil=!swinging?n*(native?.035:.017)*Math.min(1,(w.flash||0)/.09):0,lower=native&&w.reload>0?n*.025:0;
   const pivot={x:p.origin.x+ca*(n*.18-recoil)-sa*side*n*.09,y:p.origin.y+sa*(n*.18-recoil)+ca*side*n*.09+lower};
@@ -102,14 +102,32 @@ G.PersonajesArt=(()=>{
   const art=w.model==='pistol'?G.AF01ApprovedArt:['smg','shotgun','baton'].includes(w.model)?G.ApprovedFieldWeaponArt:G.ArsenalWeaponArt;
   const approved=calibrateMount(w.model==='pistol'?art?.mount(String(n),angle,hands[0]):art?.mount(w.model,String(n),wa,hands[0]),w.model,n);
   if(approved?.support)hands[1]=approved.support;
+  const fallbackEnd={pistol:13,smg:18,shotgun:27,baton:19}[w.model];
+  const fallbackLength=(fallbackEnd||0)*n/32*scale,
+   fallbackY=n*.07*(1-ratio);
+  const origin=approved?(approved.tip||approved.muzzle):Number.isFinite(fallbackEnd)?hand(fallbackLength,fallbackY):null;
+
+  return {origin,n,wa,hands,art,approved,pivot,scale,hand,fallbackLength,fallbackY};
+ }
+ // The shot and its flash share the exact mount, including grip, recoil and dual wield offset.
+ function muzzle(pl,w,angle){
+  if(!enabled()||!pl?.anim||pl.dead||!G.SPRITE_META)return null;
+  const a=asset(G.SPRITE_META[pl.anim.dex]?.characterId);if(!a?.ready)return null;
+  const copies=(pl.fieldWeapons||[w]).slice(0,2).filter(c=>models.has(c?.model)),index=copies.indexOf(w);
+  if(index<0)return null;
+  const firing={model:w.model,flash:.16,reload:w.ammo===1?1:w.reload};
+  const {origin}=weaponGeometry(a,pose(a,pl,pl.anim),firing,angle,index,copies.length);
+  if(!origin)return null;
+  const scale=56/a.n*(pl.anim.scale??1);
+  return {x:pl.x+(origin.x-a.n/2)*scale,y:pl.y+(origin.y-(a.n-1))*scale};
+ }
+ function armed(ctx,a,p,img,w,angle,index,count,onLamp){
+  const {origin,n,wa,hands,art,approved,pivot,scale,hand,fallbackLength,fallbackY}=weaponGeometry(a,p,w,angle,index,count);
+  const particles=G.WeaponParticles;
   const nx=-Math.sin(p.aim),ny=Math.cos(p.aim),half=a.cat.rig?.shoulderHalf??.18,shoulders=[{x:n/2+nx*n*half,y:p.shoulderY+ny*n*.08},{x:n/2-nx*n*half,y:p.shoulderY-ny*n*.08}];
   if((w.model==='baton'||approved&&!approved.support)&&count===1)hands[1]={x:shoulders[1].x,y:p.top+p.torso.h+n*.12};
   const paintHand=h=>source(ctx,img,a.cat.parts[53],h.x,h.y,Math.max(2,Math.round(n*.1)),Math.max(2,Math.round(n*.1)),wa);
   const limbs=count===2?[index]:[1,0];for(const i of limbs){limb(ctx,a,img,shoulders[i],hands[count===2?0:i],i?-1:1,wa);if(i===1&&count===1)paintHand(hands[1]);}
-  const particles=G.WeaponParticles, fallbackEnd={pistol:13,smg:18,shotgun:27,baton:19}[w.model];
-  const fallbackLength=(fallbackEnd||0)*n/32*scale,
-   fallbackY=n*.07*(1-ratio);
-  const origin=approved?(approved.tip||approved.muzzle):Number.isFinite(fallbackEnd)?hand(fallbackLength,fallbackY):null;
   if(approved)art.draw(ctx,approved,particles&&origin?0:w.flash);
   else{
    ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(wa);ctx.translate(0,fallbackY);weapon(ctx,w.model,n*scale);
@@ -152,5 +170,5 @@ G.PersonajesArt=(()=>{
   if(enabled()&&player&&!asset(G.SPRITE_META[player.anim?.dex]?.characterId)?.ready)messages.push('Piezas del personaje no disponibles; dibujo de respaldo.');
   return{message:messages.join(' '),missingModels,approvedPistolReady};
  }
- return{preload,draw,drawWeapons,drawAlly,status,lens,weaponScale,calibrateMount};
+ return{preload,draw,drawWeapons,drawAlly,status,muzzle,lens,weaponScale,calibrateMount};
 })();

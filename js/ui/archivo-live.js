@@ -26,6 +26,100 @@ G.ArchivoLive=(()=>{
     const upper=layer([[0,75],[73,75],[82,101],[64,168],[62,192],[12,190]]);
     const fore=layer([[13,171],[60,171],[43,260],[7,256]]);
     const gun=layer([[14,249],[36,261],[20,315],[0,315]]);
+    // Medical rescue rig. Paint the extra parts once in a 2px grid, then pivot
+    // them with the same skeleton as the animated operator.
+    function medicalPart(draw){
+      const canvas=document.createElement('canvas');canvas.width=212;canvas.height=475;
+      const g=canvas.getContext('2d');g.scale(2,2);
+      const ink='#0b141e',slate='#253947',steel='#526c78',mid='#899fa4',
+        bone='#c3d0c8',edge='#fbebc9',teal='#137578',ice='#6efcf0';
+      function box(x,y,w,h,color){g.fillStyle=color;g.fillRect(x,y,w,h);}
+      function plate(x,y,w,h,b,color){
+        for(let i=0;i<h;i++){
+          const d=Math.max(0,b-Math.min(i,h-1-i));box(x+d,y+i,w-d*2,1,color);
+        }
+      }
+      function shell(x,y,w,h,b=3){
+        plate(x,y,w,h,b,ink);plate(x+1,y+1,w-2,h-2,b-1,steel);
+        plate(x+1,y+1,w-4,h-5,b-1,mid);plate(x+1,y+1,w-6,h-7,b-1,bone);
+        box(x+b,y+1,w-b*2-1,1,edge);box(x+1,y+b,1,h-b*2-2,edge);
+        box(x+w-4,y+b,1,h-b*2,slate);box(x+b,y+h-3,w-2*b,1,slate);
+        box(x+3,y+h-5,2,1,steel);box(x+w-6,y+3,1,1,steel);
+      }
+      function mark(x,y,s,color){
+        box(x+s,y,s,3*s,color);box(x,y+s,s*3,s,color);
+      }
+      draw({box,plate,shell,mark,ink,slate,steel,mid,bone,edge,teal,ice});return canvas;
+    }
+    const hood=medicalPart(({box,plate,shell,mark,ink,slate,steel,mid,bone,edge,teal,ice})=>{
+      // Wide sealed face shield, twin respirator cartridges and task light.
+      plate(38,4,39,32,9,ink);shell(39,0,39,31,9);
+      plate(42,5,32,20,6,'#d8dfd4');box(50,2,13,2,edge);
+      box(52,5,3,4,steel);box(61,3,3,7,teal);box(65,4,1,7,slate);
+      plate(55,6,14,6,2,slate);box(57,7,10,3,ink);box(59,8,6,1,ice);
+      plate(45,11,34,21,5,slate);plate(47,12,31,18,4,ink);
+      plate(49,14,28,13,3,'#0e555f');plate(50,15,26,9,2,'#00a5aa');
+      plate(52,16,23,5,1,'#14e2d6');box(53,16,17,1,'#e2ffff');
+      box(56,17,3,5,ice);box(59,17,2,2,'#ecffff');box(72,17,1,4,ice);
+      for(let i=0;i<4;i++)box(53+i,23-i,2,1,ice);
+      box(65,23,9,1,'#08777f');box(51,27,22,1,steel);
+      plate(54,27,21,14,4,ink);plate(56,28,17,11,3,steel);
+      plate(58,29,13,9,2,slate);
+      for(let i=0;i<3;i++)box(60,30+i*2,9,1,ink);
+      shell(36,13,12,16,3);mark(38,16,2,teal);
+      for(const x of [47,71]){
+        plate(x,27,10,11,2,ink);plate(x+1,28,8,8,2,mid);box(x+2,29,4,1,bone);
+        for(let i=0;i<3;i++)box(x+2+i*2,31,1,4,slate);
+      }
+    });
+    const pack=medicalPart(({box,plate,shell,mark,ink,slate,steel,mid,bone,edge,teal,ice})=>{
+      // Rescue pack with an insulated oxygen cylinder, valve and pressure gauge.
+      plate(9,31,37,81,6,ink);shell(11,32,30,70,4);
+      box(14,36,22,4,teal);box(17,37,8,1,ice);
+      box(14,46,6,54,slate);box(12,43,25,3,steel);
+      box(8,36,5,9,ink);box(6,37,8,2,steel);box(9,35,3,2,'#ffae48');
+      plate(3,42,14,58,4,ink);plate(4,43,12,55,3,steel);
+      plate(5,44,8,53,2,mid);box(5,47,3,47,bone);box(5,47,1,45,edge);
+      box(4,49,12,7,teal);box(5,49,3,7,ice);
+      for(const y of [61,85]){box(2,y,16,6,ink);box(3,y+1,13,2,slate);box(4,y+1,3,2,steel);}
+      plate(8,102,17,11,3,slate);box(11,104,10,2,mid);
+    });
+    const vest=medicalPart(({box,plate,shell,mark,ink,slate,steel,mid,bone,edge,teal,ice})=>{
+      shell(40,44,39,44,5);shell(79,50,14,29,4);
+      box(43,49,31,2,edge);box(46,54,27,3,steel);
+      for(const x of [44,69]){
+        box(x,45,6,44,slate);box(x,47,2,36,steel);
+        box(x-1,56,8,7,ink);box(x,57,6,4,mid);box(x+1,58,4,2,slate);
+      }
+      plate(51,59,17,17,2,teal);mark(53,61,4,'#edfff7');
+      box(52,79,14,2,steel);box(52,79,6,1,ice);
+      for(let i=0;i<3;i++){
+        const x=79+i*5;box(x,82,5,17,ink);box(x+1,84,3,12,bone);
+        box(x+1,89,3,5,i===1?'#f4a94d':'#16b0ac');box(x+1,81,3,3,steel);
+      }
+      shell(42,103,30,21);plate(46,107,20,11,1,slate);mark(51,108,3,ice);
+      shell(68,149,18,23,4);shell(27,153,21,24,5);
+      box(30,165,15,2,teal);box(70,161,13,2,teal);
+      for(const [x,y] of [[25,187],[68,182]]){
+        box(x,y,15,5,slate);box(x,y+1,13,2,bone);box(x,y+1,5,1,edge);
+      }
+    });
+    const sleeve=medicalPart(({box,shell,mark,teal,slate,ice})=>{
+      shell(21,44,17,24,4);mark(23,49,4,teal);
+      box(19,68,16,5,slate);box(20,69,12,2,ice);
+    });
+    const cuff=medicalPart(({box,shell,teal,ice})=>{
+      shell(11,97,13,20,3);box(12,105,9,5,teal);box(13,106,6,1,ice);
+    });
+    // Reuse the exact helmet and equipment in a cropped portrait.
+    const card=document.querySelector('#operations-menu .operations-main-actor');
+    if(card&&!card.querySelector('.archivo-medic-face')){
+      const face=document.createElement('canvas');face.className='archivo-medic-face';
+      face.setAttribute('aria-hidden','true');face.width=156;face.height=146;
+      const g=face.getContext('2d');g.imageSmoothingEnabled=false;
+      for(const part of [pack,torso,vest,hood,upper,sleeve])g.drawImage(part,-25,4);
+      card.append(face);
+    }
     return function render(c,role,action,t,clock){
       const medic=role==='medic',radio=action==='radio',kit=action==='kit';
       const reach=ease((t-.08)/.26)*(1-ease((t-.68)/.29));
@@ -37,22 +131,11 @@ G.ArchivoLive=(()=>{
         c.save();c.translate(x,y);c.rotate(a);c.drawImage(layer,-x,-y);c.restore();
       }
       c.clearRect(0,0,212,475);c.imageSmoothingEnabled=false;
-      if(medic){
-        rect(37,106,58,123,'#101c24');rect(40,111,48,110,'#927f60');
-        rect(40,123,19,83,'#483a2e');rect(40,143,20,7,'#e3dbc5');
-      }
+      if(medic)c.drawImage(pack,0,0);
       c.drawImage(torso,0,0);
+      if(medic)c.drawImage(vest,0,0);
       c.save();c.translate(0,breath);
-      pivot(head,116,72,turn);
-      if(medic){
-        rect(81,121,75,42,'#302821');rect(83,122,71,33,'#a49d90');
-        rect(84,123,69,6,'#ebeddc');rect(84,147,69,7,'#755e43');
-        rect(101,120,8,42,'#514631');rect(138,120,8,42,'#514631');
-        cross(113,129,'#fffbe9');
-        rect(82,199,63,45,'#302616');rect(85,201,57,37,'#846844');
-        rect(86,202,55,6,'#e4e6db');cross(101,212,'#fff');
-        rect(143,205,8,29,'#d6f6fa');rect(143,214,8,14,'#f5a431');
-      }
+      pivot(medic?hood:head,116,72,turn);
       // Belt holster and a stowed sidearm when the hand is occupied.
       rect(52,247,29,47,'#090e12');rect(54,250,23,36,'#273035');
       rect(55,254,20,6,'#4d5050');rect(65,256,4,4,'#d0ae6c');
@@ -61,12 +144,13 @@ G.ArchivoLive=(()=>{
       const shoulder=radio?-.58*reach:kit?-.35*reach:draw?-.32*reach:0;
       c.translate(63,111);c.rotate(shoulder);c.translate(-63,-111);
       c.drawImage(upper,0,0);
-      if(medic){rect(44,101,24,19,'#dddcc8');rect(52,103,7,15,'#3b6471');rect(47,107,17,6,'#3b6471');}
+      if(medic)c.drawImage(sleeve,0,0);
       c.translate(37,180);
       const grab=draw?(ease(t/.16)-ease((t-.16)/.14)+ease((t-.78)/.13)-ease((t-.91)/.09)):0;
       c.rotate(radio?-2.53*reach:kit?-1.16*reach:draw?-1.54*reach-.46*grab:0);
       c.translate(-37,-180);
       c.drawImage(fore,0,0);
+      if(medic)c.drawImage(cuff,0,0);
       rect(13,247,25,21,'#11191e');rect(14,248,20,6,'#363e40');
       if(draw&&t>=.16&&t<=.91){
         pivot(gun,24,252,-.32*reach);
@@ -77,19 +161,18 @@ G.ArchivoLive=(()=>{
         rect(27,285,4,21,'#18212c');rect(14,273,5,4,'#ffb133');
       }
       if(kit&&reach>.25){
-        rect(6,254,42,32,'#18252d');rect(9,257,36,26,'#be9a65');cross(16,259,'#fff');
+        rect(6,254,42,32,'#18252d');rect(9,257,36,26,'#17787d');cross(16,259,'#fff');
       }
       c.restore();
     };
   }
-  function init(root,ready){
+  function init(root,ready,operator){
     const scene=root.querySelector('.archivo-scene');
     const agent=scene.querySelector('.archivo-agent');
     const actor=document.createElement('canvas');actor.width=212;actor.height=475;
     const fx=document.createElement('canvas');fx.width=480;fx.height=360;fx.className='archivo-weather';
-    const img=new Image();let paint;
-    img.onload=()=>{paint=rig(img);agent.append(actor);agent.classList.add('rigged');still();};
-    img.src='assets/archivo/guardia.png';scene.append(fx);
+    let paint;
+    scene.append(fx);
     const c=fx.getContext('2d'),a=actor.getContext('2d');
     let elapsed=0,last=0,frame=0,action='',start=0,next=2.7,turn=0;
     let storm=0,until=0,change=rand(9,19),strike=Infinity,flash=-10,thunder=Infinity,phase=0;
@@ -191,6 +274,15 @@ G.ArchivoLive=(()=>{
         sync();
       };
       input.onchange=()=>sound('click');
+    }
+    function mount(img){
+      paint=rig(img);agent.append(actor);agent.classList.add('rigged');still();
+    }
+    if(operator)mount(operator);
+    else {
+      const img=new Image();
+      img.onload=()=>mount(img);
+      img.src='assets/archivo/guardia.png';
     }
     panel.append(controls);sync();
   }

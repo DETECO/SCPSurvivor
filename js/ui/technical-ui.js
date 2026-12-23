@@ -170,7 +170,7 @@ G.TechnicalUI = (() => {
       else if (key === 'e') { event.preventDefault(); switchWeapon(1); }
     });
     compactHud();G.ExpandedUI.init();G.CornerHUD?.init();
-    el('boot').hidden = true; state('ui');
+    state('ui');
   }
   function state(value) {
     if(G.OperationsMenu?.isEnabled?.()){

@@ -141,7 +141,7 @@ G.OperationsMenu = (() => {
       <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button></div>
     </section>
     <section class="operations-screen" data-screen="settings" hidden aria-labelledby="operations-settings-title">
-      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-settings-title">Ajustes</h2><p>Audio, ambiente y personajes.</p></div></div>
+      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-settings-title">Ajustes</h2><p>Audio, ambiente, rendimiento y controles.</p></div></div>
       <div class="operations-settings-display"></div>
       <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button></div>
     </section>`;
@@ -382,7 +382,7 @@ G.OperationsMenu = (() => {
     syncPreview();
   }
 
-  function init() {
+  function init(operator) {
     if (!isEnabled()) return false;
     if (initialized) return true;
     ready = byId('technical-ready');
@@ -439,7 +439,8 @@ G.OperationsMenu = (() => {
       });
       observer.observe(ready, { attributes: true, attributeFilter: ['hidden'] });
     }
-    G.ArchivoLive?.init(root,ready);
+    G.ArchivoLive?.init(root,ready,operator);
+    G.ArchivoSettings?.init(root);
     preloadPreviews().catch(() => { previewReady = false; stopPreview(); });
     return true;
   }

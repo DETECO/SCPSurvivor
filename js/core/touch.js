@@ -84,12 +84,12 @@ G.Touch = (() => {
     const dx = stick.x - stick.ox, dy = stick.y - stick.oy, d = Math.hypot(dx, dy);
     const kx = stick.ox + (d > r ? dx / d * r : dx), ky = stick.oy + (d > r ? dy / d * r : dy);
     ctx.save();
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.5 * (G.Settings.get('stickAlpha') || 1);
     ctx.fillStyle = 'rgba(10,20,48,.55)';
     ctx.beginPath(); ctx.arc(stick.ox, stick.oy, r, 0, 6.2832); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#f4f8ff';
     ctx.stroke();
-    ctx.globalAlpha = 0.85;
+    ctx.globalAlpha = 0.85 * (G.Settings.get('stickAlpha') || 1);
     ctx.fillStyle = '#ffd23f';
     ctx.beginPath(); ctx.arc(kx, ky, r * 0.42, 0, 6.2832); ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#a55f00'; ctx.stroke();

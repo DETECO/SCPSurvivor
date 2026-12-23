@@ -1,0 +1,189 @@
+/* Archivo Clasificado / Luz Ámbar. La portada y las capas del HUD conservan su composición. */
+:is(#operations-menu:has(.operations-screen:not([data-screen=home]):not([hidden])),
+    #gacha-trial-overlay,#technical-pause,#field-upgrades,#armament-choice,
+    #weapon-terminal,#field-result,#field-mod-editor) {
+  --op-ink:#ffe7bb;
+  --op-accent:#ffc359;
+  --op-muted:#c8c2b7;
+  --file-steel:linear-gradient(145deg,#21262cef,#090d12f7),url('../assets/archivo/metal.png');
+  --file-action:linear-gradient(#e53d0f33,#81180066),url('../assets/archivo/rojo.png') center/cover #a72e10;
+  --file-edge:1px solid #917854;
+  --file-rim:inset 0 1px #fff1ce24,inset 0 -3px #0006;
+  color:var(--op-ink);
+  accent-color:var(--op-accent);
+}
+
+/* Un solo desplazamiento para la ficha completa, también en horizontal. */
+#technical-ready:has(#operations-menu :is([data-screen=soldiers],[data-screen=guide],[data-screen=settings]):not([hidden])) {
+  grid-template-rows:minmax(0,1fr);
+  place-items:center;
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right))
+          max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:linear-gradient(#070a0dcc,#0b1117aa),url('../assets/archivo/puesto.png') center/cover;
+  touch-action:pan-y;
+}
+#technical-ready .operations-host:has(#operations-menu :is([data-screen=soldiers],[data-screen=guide],[data-screen=settings]):not([hidden])) {
+  display:block;
+  box-sizing:border-box;
+  width:min(100%,1000px);
+  height:auto;
+  max-height:100%;
+  overflow:auto;
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+  scrollbar-color:#b79359 #151b1e;
+  border:1px solid #94795a;
+  border-top:3px solid #cf6334;
+  padding:clamp(12px,2.5vw,26px);
+  background:linear-gradient(#070b10e0,#0c1014fa),url('../assets/archivo/metal.png');
+  box-shadow:inset 0 1px #ffc075,0 12px 42px #000a;
+}
+#operations-menu:has(:is([data-screen=soldiers],[data-screen=guide],[data-screen=settings]):not([hidden])),
+#operations-menu .operations-screen:is([data-screen=soldiers],[data-screen=guide],[data-screen=settings]):not([hidden]) {
+  display:block;
+  height:auto;
+  overflow:visible;
+  touch-action:pan-y;
+  background:none;
+}
+#operations-menu .operations-brand::before {
+  background:url('../assets/brand/apple-touch-icon-ambar.png') center/cover;
+  border-color:#c49456;
+  border-radius:14%;
+}
+#operations-menu .operations-brand h1 {
+  font:normal clamp(14px,3.8vw,34px)/1.15 Umbral,monospace;
+  color:var(--op-ink);
+  letter-spacing:0;
+}
+#operations-menu .operations-stamp {
+  color:#ff8559;
+  border-color:#ac5137;
+  text-align:center;
+  white-space:normal;
+  max-width:32%;
+}
+#operations-menu .operations-subhead,
+#operations-menu .operations-footer-actions {border-color:#79634c}
+#operations-menu .operations-subhead h2 {
+  color:var(--op-ink);
+  border-left:4px solid #e55731;
+  padding-left:.5em;
+  font:normal clamp(17px,3vw,25px)/1.25 Umbral,monospace;
+}
+#operations-menu :is(.operations-detail-card,.operations-detail-stage,.operations-practice-card,
+  .operations-approved-weapon-card,.operations-role-cards-large .operations-role-card,
+  .operations-back,.operations-footer-actions button),
+#operations-menu [data-screen=settings] button,
+#armory-014 :is(.armory014-head,.armory014-detail,.armory014-metric,.armory014-controls,
+ .armory014-back,.armory014-page,.armory014-card),
+#gacha-trial-overlay :is(.gacha-trial-wallet-card,.gacha-trial-terms,.gacha-trial-results,
+ .gacha-trial-draws button,.gacha-trial-fixtures button,#gacha-trial-close),
+:is(#technical-pause,#field-upgrades,#armament-choice,#weapon-terminal,#field-result,#field-mod-editor) .panel :is(button,select) {
+  background:var(--file-steel);
+  color:var(--op-ink);
+  border:var(--file-edge);
+  border-radius:2px;
+  box-shadow:var(--file-rim);
+}
+#operations-menu .operations-detail-stage {
+  background:radial-gradient(ellipse at 50% 0,#ffc35e50,transparent 65%),
+             linear-gradient(#111b22aa,#0a0d12ed),url('../assets/archivo/puesto.png') center/cover;
+}
+#operations-menu .operations-detail-weapon {color:var(--op-ink)}
+#operations-menu .operations-practice-card .operations-icon,
+#operations-menu .operations-detail-weapon small {color:var(--op-accent)}
+#operations-menu .operations-footer-actions button {min-height:44px;min-width:0}
+#operations-menu .operations-role-cards-large button[aria-pressed=true],
+#armory-014 .armory014-card[aria-pressed=true],
+#gacha-trial-overlay .gacha-trial-camera[aria-pressed=true] .gacha-trial-camera-label {
+  background:linear-gradient(#694022,#261a11);
+  color:#fff3d8;
+  border-color:var(--op-accent);
+  box-shadow:inset 0 0 0 2px var(--op-accent),inset 0 0 19px #ff9f2270,0 0 9px #ff983133;
+}
+#operations-menu [data-screen=settings] .operations-settings-display {
+  box-sizing:border-box;
+  width:100%;
+  max-width:none;
+  max-height:none;
+  overflow:visible;
+  background:var(--file-steel);
+  border:var(--file-edge);
+  color-scheme:dark;
+  text-align:left;
+}
+#operations-menu .operations-settings-display select {
+  color:var(--op-ink);
+  background:#0d1218;
+  border:var(--file-edge);
+  font-size:16px;
+}
+#operations-menu .operations-settings-display fieldset {min-width:0;border-color:#806546}
+#operations-menu .operations-settings-display legend {color:var(--op-accent)}
+#operations-menu .operations-settings-display input[type=range] {touch-action:pan-y}
+#armory-014 {
+  --armory-ink:var(--op-ink);
+  --armory-gold:var(--op-accent);
+  --armory-gold-hot:#ffe9b7;
+  --armory-teal:#ffba62;
+  --armory-panel:#0d1218;
+  background:linear-gradient(#091018cd,#0c1014fa),url('../assets/archivo/metal.png');
+}
+#armory-014 .armory014-logo {content:url('../assets/brand/apple-touch-icon-ambar.png')}
+#armory-014 :is(.armory014-brand-copy h2,.armory014-detail h3),
+#gacha-trial-overlay .gacha-trial-brand h2 {
+  font-family:Umbral,monospace;
+  color:var(--op-ink);
+  letter-spacing:0;
+}
+#armory-014 :is(.armory014-location,.armory014-eyebrow),
+#gacha-trial-overlay :is(.gacha-trial-brand,.gacha-trial-wallet-card) small {color:var(--op-accent)}
+#armory-014 .armory014-stage {background:radial-gradient(ellipse at 50% 0,#c0823c55,transparent 75%),#10151b}
+:is(#technical-pause,#field-upgrades,#armament-choice,#weapon-terminal,#field-result,#field-mod-editor) .panel {
+  background:var(--file-steel);
+  border:var(--file-edge);
+  border-top:3px solid #cf6334;
+  box-shadow:var(--file-rim),0 14px 48px #000b;
+  color:var(--op-ink);
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+  color-scheme:dark;
+}
+:is(#technical-pause,#field-upgrades,#armament-choice,#weapon-terminal,#field-result,#field-mod-editor) .panel h2 {
+  color:var(--op-ink);
+  font:normal clamp(17px,4vw,26px)/1.3 Umbral,monospace;
+  text-transform:uppercase;
+}
+:is(#technical-pause,#field-upgrades,#armament-choice,#weapon-terminal,#field-result,#field-mod-editor) .panel .eyebrow {
+  color:var(--op-accent);
+  letter-spacing:.12em;
+}
+#operations-menu .operations-footer-actions button.operations-confirm,
+#gacha-trial-overlay .gacha-trial-draws button:first-child,
+.panel button:is(#btn-technical-resume,#btn-result-restart,#btn-terminal-confirm,#btn-field-mod-confirm) {
+  background:var(--file-action);
+  border:1px solid #ff8f47;
+  color:#fff1d1;
+  box-shadow:inset 0 0 0 2px #ffb15c52,0 0 10px #f44e122b;
+  text-shadow:0 2px 2px #451100;
+}
+:is(#operations-menu .operations-screen:not([data-screen=home]),#technical-pause,#field-upgrades,
+ #armament-choice,#weapon-terminal,#field-result,#field-mod-editor,#gacha-trial-overlay)
+ :is(button,a,select,input):focus-visible {outline:2px solid #ffd282;outline-offset:-3px}
+@media(max-width:720px) and (orientation:portrait) {
+  #operations-menu .operations-detail-card:last-child {grid-column:1/-1}
+}
+@media(max-width:720px) {
+  #operations-menu .operations-detail-weapon strong {font-size:15px}
+  #operations-menu .operations-subhead {padding-bottom:10px;margin-bottom:12px}
+  #operations-menu .operations-practice-grid {grid-template-columns:1fr;gap:10px}
+  #operations-menu .operations-practice-card {padding:14px;gap:7px}
+}
+@media(max-width:370px) {
+  #operations-menu .operations-stamp {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #operations-menu .operations-role-cards-large button[aria-pressed=true] {animation:archivo-ficha .26s ease-out}
+  @keyframes archivo-ficha {from {filter:brightness(1.55);transform:scale(.97)}}
+}

@@ -116,8 +116,9 @@ test('la pista aprobada espera el desbloqueo del usuario y entra por el bus musi
   const mediaSource = connections.find(([from]) => from.kind === 'media-source');
   assert.ok(mediaSource, 'el WAV se conecta mediante Web Audio');
   assert.equal(mediaSource[0].audio, elements[0]);
-  assert.equal(mediaSource[1].kind, 'gain-4', 'el WAV pasa por una ganancia propia');
-  assert.ok(connections.some(([from, to]) => from === mediaSource[1] && to.kind === 'gain-1'), 'la ganancia del WAV llega al musicBus existente');
+  assert.notEqual(mediaSource[1], contexts[0].musicBus);
+  assert.match(mediaSource[1].kind, /^gain-[0-9]+$/, 'el WAV pasa por una ganancia propia');
+  assert.ok(connections.some(([from, to]) => from === mediaSource[1] && to === contexts[0].musicBus), 'la ganancia del WAV llega al musicBus existente');
   assert.equal(contexts.length, 1);
 });
 

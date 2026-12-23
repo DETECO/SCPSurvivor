@@ -40,3 +40,46 @@ test('INC-VIS-001 ordinary pistol uses the approved mount; missing art and unsup
  pl.fieldWeapons.push({model:'smg'});assert.deepEqual(Array.from(G.PersonajesArt.status().missingModels),['smg']);assert.match(G.PersonajesArt.status().message,/Subfusil/);
  pl.fieldWeapons.pop();G.AF01ApprovedArt.inspect=()=>({loaded:0});assert.match(G.PersonajesArt.status().message,/AF01/);
 });
+
+test('muzzle uses the particle mount for opposing hands and scaled walking sprites',async()=>{
+ for(const mode of ['16','32']){
+  const {G,pl,ctx}=setup(mode);await G.PersonajesArt.preload();
+  pl.anim.scale=1.2;
+  const flashes=[];
+  G.WeaponParticles={draw(ctx,model,o){flashes.push(o)}};
+  pl.fieldWeapons=['pistol','shotgun'].map((model,i)=>({model,flash:.16,_aimTarget:{x:i?200:0,y:i?20:220,hp:1}}));
+  const points=pl.fieldWeapons.map(w=>G.PersonajesArt.muzzle(pl,w,Math.atan2(w._aimTarget.y-pl.y,w._aimTarget.x-pl.x)));
+  G.PersonajesArt.drawWeapons(ctx,pl,{},pl.fieldWeapons);
+  assert.equal(flashes.length,2);
+  const scale=56/Number(mode)*pl.anim.scale;
+  points.forEach((pt,i)=>{
+   assert.equal(pt.x,pl.x+(flashes[i].x-Number(mode)/2)*scale);
+   assert.equal(pt.y,pl.y+(flashes[i].y-(Number(mode)-1))*scale);
+  });
+ }
+});
+
+test('arsenal projectile starts at the muzzle, reaches target plane, preserves physics and beam endpoint',async()=>{
+ const {G,pl,ctx}=setup();await G.PersonajesArt.preload();
+ G.LIFT=16;G.PlayableArsenal={active:()=>true,tiers:{}};
+ for(const f of ['entities/projectile','systems/arsenal-attacks'])vm.runInNewContext(fs.readFileSync(require.resolve('../js/'+f+'.js'),'utf8'),{G});
+ const copy={model:'pistol',ammo:10},target={x:200,y:120};
+ const e={attack:'bullet',speed:200,range:300,pellets:1,spread:0,damage:10,pierce:0};
+ pl.fieldWeapons=[copy];
+ const muzzle=G.PersonajesArt.muzzle(pl,copy,0);
+ G.ArsenalAttacks.fire(pl,copy,e,target);
+ const p=G.Projectiles.all()[0];
+ assert.deepEqual([p.x,p.y,p.vx,p.vy],[100,120,200,0]);
+ let pos,beam;
+ Object.assign(ctx,{beginPath(){},ellipse(){},fill(){},translate(...a){pos=a}});
+ G.Projectiles.draw(ctx);
+ assert.deepEqual(pos,[muzzle.x,muzzle.y]);
+ p.t=.5;p.x=200;
+ G.Projectiles.draw(ctx);
+ assert.deepEqual(pos,[200,104]);
+ G.FX={beam(...a){beam=a}};
+ G.ArsenalAttacks.fire(pl,copy,{...e,attack:'beam'},target);
+ const [x,y,a,l]=beam;
+ assert.deepEqual([x,y],[muzzle.x,muzzle.y]);
+ assert(Math.abs(x+l*Math.cos(a)-400)<1e-6&&Math.abs(y+l*Math.sin(a)-104)<1e-6);
+});

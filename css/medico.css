@@ -1,0 +1,27 @@
+/* La variante médica lleva su propia paleta en las piezas del personaje. */
+#operations-menu[data-operator=medic] .archivo-agent.rigged {
+  filter: drop-shadow(2px 3px 3px #03081099);
+}
+#operations-menu[data-operator=medic] .archivo-reflection {
+  filter: saturate(.4) brightness(1.1);
+}
+.archivo-medic-face { display: none }
+#operations-menu[data-operator=medic] .operations-main-actor .archivo-medic-face,
+#operations-menu[data-operator=medic] .operations-main-actor:has(.archivo-medic-face)::before {
+  clip-path: polygon(15% 0,88% 0,100% 14%,100% 85%,88% 100%,12% 100%,0 86%,0 17%);
+}
+#operations-menu[data-operator=medic] .operations-main-actor:has(.archivo-medic-face)::before {
+  background: linear-gradient(140deg,#ebfffd,#57acb9,#ffeece);
+  filter: none;
+}
+#operations-menu[data-operator=medic] .operations-main-actor .archivo-medic-face {
+  display: block;
+  position: absolute;
+  inset: calc(9% + 1px) auto auto calc(4% + 1px);
+  width: calc(26% - 2px);
+  height: calc(82% - 2px);
+  z-index: 2;
+  pointer-events: none;
+  image-rendering: pixelated;
+  background: radial-gradient(ellipse at 42% 62%,#34717c,#13232a 60%,#070e14 90%);
+}
