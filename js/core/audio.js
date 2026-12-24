@@ -16,7 +16,8 @@ G.Audio = (() => {
   let ctx = null, master, outNode, musicBus, sfxBus, reverb, wet;
   let settings = { music: 0.55, sfx: 0.7, muted: false };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* nada */ }
-  let noiseBuf = null, menuAudio = null, menuSource = null, menuGain = null, menuPlayToken = 0;
+  const MENU_OVERLAP_SECONDS = 2.5;
+  let noiseBuf = null, menuLoopPromise = null;
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* nada */ } }
 
@@ -350,23 +351,41 @@ G.Audio = (() => {
   const compiled = {};
   const fadingSongs = new Set();
 
-  function ensureMenuTrack() {
-    if (menuAudio) return true;
-    if (!window.Audio || !ctx || typeof ctx.createMediaElementSource !== 'function') return false;
-    try {
-      menuAudio = new window.Audio(MENU_TRACK_URL);
-      menuAudio.loop = true;
-      menuAudio.preload = 'auto';
-      menuAudio.volume = 1;
-      menuGain = ctx.createGain();
-      menuGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      menuSource = ctx.createMediaElementSource(menuAudio);
-      menuSource.connect(menuGain).connect(musicBus);
-      return true;
-    } catch (e) {
-      menuAudio = menuSource = menuGain = null;
-      return false;
+  // Equal-power overlap joins the end to the head of the decoded WAV.
+  // Keep the original artwork/audio file intact. The last sample of the
+  // buffer is exactly the sample immediately preceding the loop start.
+  function prepareMenuLoop(buffer) {
+    const overlap = Math.min(Math.round(buffer.sampleRate * MENU_OVERLAP_SECONDS), Math.floor(buffer.length / 3));
+    if (overlap < 2 || !buffer.numberOfChannels) throw new Error('Invalid menu audio');
+    const endOffset = buffer.length - overlap;
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+      const pcm = buffer.getChannelData(channel);
+      for (let i = 1; i < overlap - 1; i++) {
+        const theta = i / (overlap - 1) * Math.PI / 2;
+        pcm[endOffset + i] = pcm[endOffset + i] * Math.cos(theta) + pcm[i] * Math.sin(theta);
+      }
+      pcm[buffer.length - 1] = pcm[overlap - 1];
     }
+    return { buffer, loopStart: overlap / buffer.sampleRate, loopEnd: buffer.duration };
+  }
+
+  function ensureMenuLoop() {
+    // Shared in-flight promise and decoded PCM survive navigation. Retry if
+    // network/decode fails. The native WebAudio loop needs no JS timer or seek.
+    if (!menuLoopPromise) {
+      menuLoopPromise = fetch(MENU_TRACK_URL).then(response => {
+        if (!response.ok) throw new Error('Menu audio unavailable');
+        return response.arrayBuffer();
+      }).then(data => new Promise((resolve, reject) => {
+        // Support Safari implementations that use callbacks.
+        const pending = ctx.decodeAudioData(data, resolve, reject);
+        pending?.then(resolve, reject);
+      })).then(prepareMenuLoop).catch(error => {
+        menuLoopPromise = null;
+        throw error;
+      });
+    }
+    return menuLoopPromise;
   }
 
   function stopFadingSongs() {
@@ -380,50 +399,46 @@ G.Audio = (() => {
   }
 
   function stopMenuTrack() {
-    menuPlayToken++;
-    if (menuAudio) {
-      try { menuAudio.pause(); menuAudio.currentTime = 0; } catch (e) { /* recurso aún no listo */ }
+    if (!current || current.kind !== 'menu') return;
+    const stopped = current;
+    current = null;
+    // Pending download or decode: its completion sees the replaced state.
+    if (!stopped.source) return;
+    const t = ctx.currentTime, node = stopped.gain.gain;
+    node.cancelScheduledValues(t);
+    node.setValueAtTime(node.value, t);
+    node.linearRampToValueAtTime(0.0001, t + 0.12);
+    try { stopped.source.stop(t + 0.13); } catch (e) {
+      stopped.source.disconnect(); stopped.gain.disconnect();
     }
-    if (menuGain && ctx) {
-      const t = ctx.currentTime;
-      menuGain.gain.cancelScheduledValues(t);
-      menuGain.gain.setValueAtTime(0.0001, t);
-    }
-    if (current && current.kind === 'media') current = null;
   }
 
   function startMenuTrack() {
-    if (!ctx || !ensureMenuTrack()) return;
-    if (current && current.kind === 'media' && !menuAudio.paused) return;
-    if (current && current.kind !== 'media') stopCurrent(true);
-
-    const token = ++menuPlayToken;
-    current = { name: MENU_TRACK, kind: 'media' };
-    const t = ctx.currentTime;
-    menuGain.gain.cancelScheduledValues(t);
-    menuGain.gain.setValueAtTime(0.0001, t);
-    menuGain.gain.linearRampToValueAtTime(1, t + 0.8);
-
-    try {
-      const play = menuAudio.play();
-      if (play && typeof play.then === 'function') {
-        play.then(() => {
-          if (token !== menuPlayToken || wanted !== MENU_TRACK) {
-            menuAudio.pause();
-            menuAudio.currentTime = 0;
-          }
-        }).catch(() => {
-          if (token !== menuPlayToken) return;
-          if (current && current.kind === 'media') current = null;
-          const now = ctx.currentTime;
-          menuGain.gain.cancelScheduledValues(now);
-          menuGain.gain.setValueAtTime(0.0001, now);
-        });
-      }
-    } catch (e) {
-      if (token === menuPlayToken && current && current.kind === 'media') current = null;
-      menuGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    }
+    if (!ctx || current?.kind === 'menu') return;
+    if (current) stopCurrent(true);
+    const state = current = { name: MENU_TRACK, kind: 'menu', source: null };
+    ensureMenuLoop().then(loop => {
+      if (current !== state || wanted !== MENU_TRACK) return;
+      const source = state.source = ctx.createBufferSource();
+      const gain = state.gain = ctx.createGain(), t = ctx.currentTime;
+      source.buffer = loop.buffer;
+      source.loop = true;
+      source.loopStart = loop.loopStart;
+      source.loopEnd = loop.loopEnd;
+      source.onended = () => {
+        source.disconnect(); gain.disconnect();
+        if (current === state) current = null;
+      };
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.linearRampToValueAtTime(1, t + 0.8);
+      source.connect(gain).connect(musicBus);
+      source.start(t, loop.loopStart);
+    }).catch(() => {
+      // A later user gesture may retry. No state from a cancelled request
+      // is allowed to interfere with the new track.
+      if (current === state) current = null;
+      state.source?.disconnect(); state.gain?.disconnect();
+    });
   }
 
   function startSong(name) {
@@ -437,7 +452,7 @@ G.Audio = (() => {
   }
 
   function stopCurrent(immediate = false) {
-    if (!current || current.kind === 'media') return;
+    if (!current || current.kind === 'menu') return;
     const stopped = current;
     current = null;
     if (immediate) {
@@ -457,7 +472,7 @@ G.Audio = (() => {
   /** Cambia de tema (con fundido). null = silencio. */
   function music(name) {
     if (wanted === name) {
-      if (name === MENU_TRACK && ctx && (!current || current.kind !== 'media' || menuAudio?.paused)) startMenuTrack();
+      if (name === MENU_TRACK && ctx && (!current || current.kind !== 'menu')) startMenuTrack();
       return;
     }
     wanted = name;

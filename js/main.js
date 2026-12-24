@@ -22,7 +22,7 @@
       if(G.SceneP1Full.active()){maps.push(G.SceneP1Full);art.push(G.MonstruosUmbralArt);}
       art.push(G.AF01ApprovedArt);
       // Count finished startup units, including initialization and the final UI mount.
-      const images=['marca','puesto','guardia','retrato','sello','niebla','metal','rejilla','rojo','boton','base'];
+      const images=['marca','puesto-limpio','guardia','retrato','sello','niebla','metal','rejilla','rojo','boton','base'];
       const total=2+images.length+art.length+maps.length;
       let done=0;
       function advance(){
@@ -39,6 +39,7 @@
         const img=new Image();
         img.src='assets/archivo/'+name+'.png';
         await img.decode();
+        G.ArchivoAmbiente?.setAsset?.(name,img);
         if(name==='guardia') operator=img;
         advance();
       }));
