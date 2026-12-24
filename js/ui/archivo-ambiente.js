@@ -66,16 +66,43 @@ G.ArchivoAmbiente=(()=>{
       x.fillStyle=g;x.fillRect(0,0,48,48);
     }return c;
   }
+  function makeBeam(){
+    // Soft, tapered participating-media light. The reusable texture is made only once.
+    const c=document.createElement('canvas');c.width=416;c.height=276;
+    const g=c.getContext('2d'),img=g.createImageData(c.width,c.height);
+    for(let y=0;y<c.height;y++){
+      const ny=y/(c.height-1),v=(ny-.118)/.742;
+      if(v<0||v>1)continue;
+      const center=.52-.15*v,half=.027+.285*v;
+      for(let x=0;x<c.width;x++){
+        const nx=x/(c.width-1),u=(nx-center)/half,a=Math.abs(u);
+        if(a>=1)continue;
+        const edge=ease(Math.min(1,(1-a)*2.9))*Math.exp(-1.25*u*u),
+          fade=Math.pow(1-v,1.37)*(.82+.18*Math.exp(-v*8)),
+          shaft=.77+.13*Math.cos(u*19+v*3)+.06*Math.cos(u*34-1.5),
+          haze=.93+.04*Math.sin(nx*85+ny*47)+.03*Math.cos(nx*66-ny*92);
+        const i=(y*c.width+x)*4;
+        img.data[i]=255;img.data[i+1]=173+Math.round(28*(1-v));img.data[i+2]=86+Math.round(24*(1-v));
+        img.data[i+3]=Math.round(255*clamp(.82*edge*fade*shaft*haze));
+      }
+    }
+    g.putImageData(img,0,0);return c;
+  }
   function create(scene,actor) {
     const canvas=(name)=>{const el=document.createElement('canvas');el.className='archivo-layer '+name;el.setAttribute('aria-hidden','true');scene.append(el);return el;};
     const depth=canvas('archivo-depth'),front=canvas('archivo-front'),floor=canvas('archivo-floor');
     const d=depth.getContext('2d'),f=front.getContext('2d'),r=floor.getContext('2d');
-    const fog=makeTexture(),puff=sprite(),sim=director();
+    const fog=makeTexture(),puff=sprite(),beamTexture=makeBeam(),sim=director();
     scene.classList.add('ambiente-real');
     const rand=(a,b)=>a+Math.random()*(b-a);
     const dust=Array.from({length:42},()=>({x:rand(0,1),y:rand(0,1),v:rand(.013,.043),s:rand(.7,1.6),p:rand(0,6.28)}));
     const drops=Array.from({length:145},()=>({x:rand(0,1),y:rand(0,1),v:rand(.42,1.18),p:rand(0,6.28)}));
-    const wisps=Array.from({length:15},(_,i)=>({x:i/15,y:rand(-.047,.064),width:rand(.39,.73),height:rand(.17,.29),v:rand(.045,.105)*(i%3===0?-1:1),phase:rand(0,6.28)}));
+    const wisps=Array.from({length:16},(_,i)=>{
+      const layer=i<4?0:i<10?1:2;
+      return {x:i/16,y:rand(-.037,.047),width:rand([.22,.32,.39][layer],[.39,.54,.64][layer]),
+        height:rand([.065,.11,.12][layer],[.12,.18,.19][layer]),
+        v:rand([.023,.045,.065][layer],[.04,.075,.11][layer])*(i%3===0?-1:1),phase:rand(0,6.28)};
+    });
     let width=0,height=0,view,steam=[],breathCycle=-1,breathStart=0,breathType=0,lastEmission=-1;
     function resize(){
       const w=scene.clientWidth,h=scene.clientHeight;if(!w||!h)return false;
@@ -113,12 +140,13 @@ G.ArchivoAmbiente=(()=>{
       glow(c,x,y,pr,rgb,.38*k*watt);glow(c,x,y,pr*.22,rgb,.7*k*watt);
       c.fillStyle='rgba('+rgb+','+(.88*k)+')';c.fillRect(x-pr*.044,y-pr*.023,pr*.088,Math.max(1,pr*.046));
     }
-    function fogLayer(c,t,start,end,heavy){
+    function fogLayer(c,t,start,end,layer){
       c.save();c.globalCompositeOperation='source-over';
+      const base=[.695,.805,.958][layer],opacity=[.32,.43,.38][layer];
       for(let i=start;i<end;i++){
-        const p=wisps[i],w=view.ax*p.width,h=view.ay*p.height*(heavy?1.12:.92);
-        const cycle=((p.x+t*p.v)%1+1)%1,xx=X(-.32+cycle*1.67),yy=Y((heavy?.91:.78)+p.y+Math.sin(t*.63+p.phase)*.028);
-        c.globalAlpha=(heavy?.48:.51)*(.82+.18*Math.sin(t*.78+p.phase));
+        const p=wisps[i],w=view.ax*p.width,h=view.ay*p.height;
+        const cycle=((p.x+t*p.v)%1+1)%1,xx=X(-.32+cycle*1.67),yy=Y(base+p.y+Math.sin(t*.63+p.phase)*.023);
+        c.globalAlpha=opacity*(.70+.30*Math.sin(t*.78+p.phase));
         c.drawImage(fog,xx-w/2,yy-h*.55,w,h);
       }c.restore();
     }
@@ -150,15 +178,7 @@ G.ArchivoAmbiente=(()=>{
       const t=s.time,k=still?.88:intensity(t,1.5),blue=still?.85:intensity(t,4.7),red=still?.9:intensity(t,2.35,true);
       // Lighting is painted onto the environment, with an independently animated shaft.
       d.save();d.globalCompositeOperation='screen';
-      const a=X(.52),b=Y(.117),end=Y(.86);
-      if(end>b){
-        const cone=d.createLinearGradient(a,b,X(.29),end);
-        cone.addColorStop(0,'rgba(255,183,83,'+(.66*k)+')');cone.addColorStop(.38,'rgba(248,156,69,'+(.29*k)+')');cone.addColorStop(1,'rgba(206,113,48,0)');
-        d.beginPath();d.moveTo(a-view.ax*.028,b);d.lineTo(a+view.ax*.034,b);d.lineTo(X(.66),end);d.lineTo(X(.07),end);d.closePath();d.fillStyle=cone;d.fill();
-        d.globalAlpha=.46*k;
-        for(let i=0;i<5;i++){const n=i/4;d.beginPath();d.moveTo(a-view.ax*.025+n*view.ax*.047,b);d.lineTo(X(.13+n*.43),Y(.72));d.lineTo(X(.15+n*.48),Y(.82));d.lineTo(a-view.ax*.018+n*view.ax*.05,b);d.closePath();d.fillStyle=cone;d.fill();}
-        d.globalAlpha=1;
-      }
+      d.globalAlpha=k;d.drawImage(beamTexture,view.ox,view.oy,view.ax,view.ay);d.globalAlpha=1;
       lamp(d,.52,.117,.17,'255,181,72',k,1.4);
       d.fillStyle='rgba(255,221,137,'+k*.94+')';d.beginPath();d.ellipse(X(.52),Y(.124),view.ax*.047,view.ay*.009,0,0,Math.PI*2);d.fill();lamp(d,.695,.21,.11,'100,200,250',blue);
       lamp(d,.313,.49,.074,'125,218,255',blue);lamp(d,.576,.54,.075,'125,218,255',intensity(t,3.8));
@@ -179,9 +199,9 @@ G.ArchivoAmbiente=(()=>{
         d.fillRect(q-u*.28,qy-u*1.3,u*.56,u*.66);d.fillRect(q-u*.62,qy-u*.66,u*1.24,u*1.4);
         d.strokeStyle='#11191d';d.lineWidth=Math.max(1,view.ax*.006);d.beginPath();d.moveTo(X(.258),Y(0));d.quadraticCurveTo(X(.244+Math.sin(t*.8)*.012),Y(.125),X(.222+Math.sin(t*.8)*.023),Y(.19));d.stroke();d.restore();
       }
-      figure(d,s);fogLayer(d,t,0,7,false);
+      fogLayer(d,t,0,4,0);figure(d,s);fogLayer(d,t,4,10,1);
       if(!still)sparks(d,s,k);
-      fogLayer(f,t,7,15,true);
+      fogLayer(f,t,10,16,2);
       if(s.storm>.01){
         const count=Math.round(drops.length*(.4+.6*s.storm));f.save();f.lineWidth=Math.max(.75,view.ax/650);
         for(let i=0;i<count;i++){

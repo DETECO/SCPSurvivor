@@ -34,7 +34,7 @@ test('three separate breath profiles: normal, long and double short',()=>{
 test('layer renderer draws live operator reflection and fog, suspends and resizes',()=>{
   const calls=[];
   const gradient={addColorStop(){}};
-  const context=new Proxy({createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,drawImage:(...v)=>calls.push(v),getImageData:()=>({data:new Uint8ClampedArray(224*66*4)})},{get(o,k){return k in o?o[k]:()=>{};}});
+  const context=new Proxy({createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,drawImage:(...v)=>calls.push(v),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),getImageData:()=>({data:new Uint8ClampedArray(224*66*4)})},{get(o,k){return k in o?o[k]:()=>{};}});
   const scene={clientWidth:390,clientHeight:300,append(c){this.layers.push(c)},layers:[],classList:{add(){}}};
   const actor={width:212,height:475};
   const api=load({document:{createElement(){return {getContext:()=>context,setAttribute(){}}}},window:{devicePixelRatio:2,matchMedia:()=>({matches:false})}});
