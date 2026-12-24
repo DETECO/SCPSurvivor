@@ -64,7 +64,7 @@ G.Projectiles = (() => {
 
       if (p.t >= p.life) {
         // Let the swept resolver check the final segment before expiry/explosion.
-        if(p.fieldWeapon&&p.onExpire){const step=Math.max(0,dt-(p.t-p.life));p.px=p.x;p.py=p.y;p.x+=p.vx*step;p.y+=p.vy*step;p.expiring=true;continue;}
+        if(p.fieldWeapon){const step=Math.max(0,dt-(p.t-p.life));p.px=p.x;p.py=p.y;p.x+=p.vx*step;p.y+=p.vy*step;p.expiring=true;continue;}
         list.splice(i, 1); continue;
       }
 

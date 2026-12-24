@@ -353,6 +353,11 @@ G.World = (() => {
     return hit;
   }
 
+  function move(e,dx,dy) {
+    if(fixture?.p1full)return G.SceneP1Full.move(fixture.p1full,e,dx,dy);
+    e.x+=dx;e.y+=dy;return collide(e);
+  }
+
   /** ¿Choca un proyectil aquí? Devuelve 'wall', el prop sólido, o null. */
   function projectileBlock(x, y, r) {
     if(fixture?.p1full)return G.SceneP1Full.blocked(fixture.p1full,x,y,r)?'wall':null;
@@ -654,7 +659,7 @@ G.World = (() => {
       data.clear(); images.clear();
     },
     get fixture() { return fixture; },
-    kindAt, isWall, isLiquid, isFree, collide, projectileBlock, propsInCircle, nearestBreakable,
+    kindAt, isWall, isLiquid, isFree, collide, move, projectileBlock, propsInCircle, nearestBreakable,
     damageProp, breakAt, specialsNear, update,
     breakProp(p) { if (!broken.has(p.tx + ',' + p.ty)) destroyProp(p); },
     /** Arena de la grieta: { tx, ty, r } (en tiles) o null. */

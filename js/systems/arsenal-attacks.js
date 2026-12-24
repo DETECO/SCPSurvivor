@@ -51,7 +51,7 @@ G.ArsenalAttacks = (() => {
   function fire(pl,copy,e,target) {
     if(!active())return false;
     const aim=Math.atan2(target.y-pl.y,target.x-pl.x),count=(copy.attackCount||0)+1,max=e.level===6;
-    copy.attackCount=count;pl.weaponAim=aim;pl.attackFace=.25;
+    copy.attackCount=count;pl.weaponAim=aim;pl.attackFace=.25;copy._shotAim=aim;copy.flash=e.attack==='beam'?.12:.16;
     const muzzle=G.PersonajesArt?.muzzle?.(pl,copy,aim);
     const color=e.color,worldY=pl.y-(G.LIFT||0);
     if(e.attack==='melee'){
@@ -109,7 +109,11 @@ G.ArsenalAttacks = (() => {
         }
         for(const enemy of list)damage(pl,enemy,event.damage,e.color);
         visualBeam(pl,G.PersonajesArt?.muzzle?.(pl,copy,event.aim),event.aim,beamLength(pl,event.aim,event.range,list.at(-1)),3,e.color,{pal:'ice',life:.12});
-      }else G.Projectiles.spawn({visualMuzzle:G.PersonajesArt?.muzzle?.(pl,copy,event.aim),x:pl.x,y:pl.y,vx:Math.cos(event.aim)*e.speed,vy:Math.sin(event.aim)*e.speed,dmg:event.damage,r:2,life:e.range/e.speed,pierce:0,hits:new Set(),friendly:true,fieldWeapon:true,color:e.color,owner:pl,arsenalKind:'bullet',arsenalTier:e.tier,arsenalLevel:e.level});
+      }else {
+        copy._shotAim=event.aim;copy.flash=.16;pl.attackFace=.25;
+        G.Audio?.sfx?.('shot',{kind:'projectile',type:'normal'});
+        G.Projectiles.spawn({visualMuzzle:G.PersonajesArt?.muzzle?.(pl,copy,event.aim),visualRange:e.range,x:pl.x,y:pl.y,vx:Math.cos(event.aim)*e.speed,vy:Math.sin(event.aim)*e.speed,dmg:event.damage,r:2,life:e.range/e.speed,pierce:0,hits:new Set(),friendly:true,fieldWeapon:true,color:e.color,owner:pl,arsenalKind:'bullet',arsenalTier:e.tier,arsenalLevel:e.level});
+      }
     }
   }
   function drawProjectile(ctx,p,x=p.x,y=p.y-(G.LIFT||0),angle=Math.atan2(p.vy,p.vx)) {

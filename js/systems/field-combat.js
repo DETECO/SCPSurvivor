@@ -104,7 +104,7 @@ G.FieldCombat = (() => {
   }
   function beginReload(pl,copy,e) { if (copy.reload<=0&&copy.ammo<e.capacity) { copy.reload=e.reloadTime; copy.reloadTime=e.reloadTime; } }
   function fire(pl,copy,e,target) {
-    const aim=Math.atan2(target.y-pl.y,target.x-pl.x); pl.weaponAim=aim; pl.attackFace=.25;
+    const aim=Math.atan2(target.y-pl.y,target.x-pl.x); pl.weaponAim=aim; pl.attackFace=.25;copy._shotAim=aim;copy.flash=.09;
     const trajectories=angles(aim,e,copy),visualMuzzle=G.PersonajesArt?.muzzle?.(pl,copy,aim);
     for (const a of trajectories) {
       let x=pl.x+Math.cos(a)*3,y=pl.y+Math.sin(a)*3;
@@ -119,7 +119,7 @@ G.FieldCombat = (() => {
     if (copy.ammo<=0) beginReload(pl,copy,e);
   }
   function fireExtra(pl,copy,e,extra) {
-    const aim=extra.aim,x=pl.x+Math.cos(aim)*3,y=pl.y+Math.sin(aim)*3;
+    const aim=extra.aim,x=pl.x+Math.cos(aim)*3,y=pl.y+Math.sin(aim)*3;copy._shotAim=aim;copy.flash=.09;pl.attackFace=.25;
     const sx=G.World?.projectileBlock?.(x,y,2)?pl.x:x,sy=G.World?.projectileBlock?.(x,y,2)?pl.y:y;
     G.Projectiles.spawn({visualMuzzle:G.PersonajesArt?.muzzle?.(pl,copy,aim),x:sx,y:sy,vx:Math.cos(aim)*e.speed,vy:Math.sin(aim)*e.speed,
       dmg:extra.damage,r:e.pellets>1?2:3,life:e.range/e.speed,pierce:e.pierce||0,hits:new Set(),friendly:true,
@@ -133,7 +133,7 @@ G.FieldCombat = (() => {
       !['levelup','armament','terminal','paused','finished','idle'].includes(phase);
   }
   function strike(pl,copy,e,target){
-    const aim=Math.atan2(target.y-pl.y,target.x-pl.x);pl.weaponAim=aim;pl.attackFace=.25;
+    const aim=Math.atan2(target.y-pl.y,target.x-pl.x);pl.weaponAim=aim;pl.attackFace=.25;copy._shotAim=aim;
     const list=(G.EnemyMgr?.all?.()||[]).filter(enemy=>enemy&&!enemy.dead&&enemy.hp>0&&distance(pl,enemy)<=e.range&&visible(pl,enemy,true)&&
       Math.abs(Math.atan2(Math.sin(Math.atan2(enemy.y-pl.y,enemy.x-pl.x)-aim),Math.cos(Math.atan2(enemy.y-pl.y,enemy.x-pl.x)-aim)))<=e.arc/2)
       .sort((a,b)=>distance(pl,a)-distance(pl,b)).slice(0,e.maxTargets);

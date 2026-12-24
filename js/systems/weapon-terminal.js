@@ -25,10 +25,10 @@ G.WeaponTerminal=(()=>{
   const p=candidates[0]||fallback;if(p)point={x:p.x,y:p.y};
  }
  function tick(dt,p){if(p===owner)near=enabled()&&inRange();}
+ function canOpen(reachable=near){return !!(enabled()&&!opened&&reachable&&G.Game?.state==='playing'&&!G.RiftExpedition?.state?.active&&['combat','boss'].includes(G.Expedition.state.phase)&&!G.Expedition.state.pending&&!G.ArmamentRewards?.state.pending&&owner?.fieldWeapons?.length);}
+ function prompt(){return 'Terminal de armas · cambia un arma equipada.'+(owner?.fieldWeapons?.length===1?' Ranura 2: cofre de armamento.':'')+' La partida se pausa al abrir.';}
  function open(){
-  if(G.RiftExpedition?.state.active)return false;
-  if(!enabled()||opened||G.Game?.state!=='playing'||!inRange()||!['combat','boss'].includes(G.Expedition.state.phase)||
-   G.Expedition.state.pending||G.ArmamentRewards?.state.pending||!owner.fieldWeapons?.length)return false;
+  if(!canOpen(inRange()))return false;
   slots=owner.fieldWeapons.map(w=>({id:w.id,model:w.model}));
   if(G.Expedition.awaitTerminal()!==true){slots=[];return false;}
   opened=true;near=true;notice=G.PlayableArsenal?.active()?'Elige una copia y su reemplazo de nivel 1, o consulta la fusión CC04 + TE01.':G.WeaponRevisionTrial?.active()
@@ -53,5 +53,5 @@ G.WeaponTerminal=(()=>{
   ctx.fillRect(-13,-23,26,30);ctx.strokeRect(-13,-23,26,30);ctx.fillStyle='#d93c49';ctx.fillRect(-8,-18,16,10);
   ctx.fillStyle='#fff5f2';ctx.font='bold 9px monospace';ctx.textAlign='center';ctx.fillText('T',0,2);ctx.restore();
  }
- return{reset,tick,open,choose,close,draw,get state(){return{available:enabled()&&!!point,point:point?{...point}:null,near:enabled()&&near,open:opened,slots:slots.map(s=>({...s})),models:enabled()?models():[],notice};}};
+ return{reset,tick,open,choose,close,draw,get state(){return{available:enabled()&&!!point,point:point?{...point}:null,near:enabled()&&near,canOpen:canOpen(),prompt:prompt(),open:opened,slots:slots.map(s=>({...s})),models:enabled()?models():[],notice};}};
 })();

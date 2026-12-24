@@ -300,9 +300,8 @@ G.Player = class Player {
     const slide = this.inLiquid && G.World.liquidEffect(this.mon.types).slide;
     this.svx = slide ? G.U.damp(this.svx || 0, ax * s * 1.15, 1.6, dt) : ax * s;
     this.svy = slide ? G.U.damp(this.svy || 0, ay * s * 1.15, 1.6, dt) : ay * s;
-    this.x += this.svx * dt;
-    this.y += this.svy * dt;
-    G.World.collide(this);
+    if(G.World.move)G.World.move(this,this.svx*dt,this.svy*dt);
+    else {this.x += this.svx * dt;this.y += this.svy * dt;G.World.collide(this);}
     if (this.walking) this.moveAngle = Math.atan2(ay, ax);
 
     // --- terreno líquido ---

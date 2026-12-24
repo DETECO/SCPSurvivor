@@ -41,7 +41,7 @@ G.PersonajesArt=(()=>{
  function preload(){return enabled()?Promise.all(['guardia','medico','apoyo',...(G.CompanionCharacters?.ids||[])].map(id=>asset(id)?.loaded)):Promise.resolve();}
  function source(ctx,img,b,x,y,w=b.w,h=b.h,a=0){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(img,b.x,b.y,b.w,b.h,-w/2,-h/2,w,h);ctx.restore();}
  function pose(a,actor,anim){
-  const n=a.n,aim=Number.isFinite(actor.weaponAim)?actor.weaponAim:Number.isFinite(actor.aim)?actor.aim:0,dir=G.Sprites.dirFromAngle(aim),walking=actor.walking??anim.cur==='Walk',phase=(anim.frame||0)%4,move=Number.isFinite(actor.moveAngle)?G.Sprites.dirFromAngle(actor.moveAngle):anim.dir||dir;
+  const n=a.n,aim=actor.fieldWeapons?.[0]?aimFor(actor,actor.fieldWeapons[0]):Number.isFinite(actor.weaponAim)?actor.weaponAim:Number.isFinite(actor.aim)?actor.aim:0,dir=G.Sprites.dirFromAngle(aim),walking=actor.walking??anim.cur==='Walk',phase=(anim.frame||0)%4,move=Number.isFinite(actor.moveAngle)?G.Sprites.dirFromAngle(actor.moveAngle):anim.dir||dir;
   const torso=a.cat.parts[dir],leg=a.cat.parts[(walking?2+phase:1)*8+move],bob=walking&&(phase===1||phase===3)?-Math.max(1,n/32):0,top=n-1-leg.h-torso.h+1+bob;
   return{n,aim,dir,move,step:walking?phase+1:0,torso,leg,top,origin:{x:n/2,y:top+torso.h*.7},shoulderY:top+torso.h*(a.cat.rig?.shoulderRatio??.62)};
  }
@@ -76,7 +76,7 @@ G.PersonajesArt=(()=>{
   const dx=hand.x-shoulder.x,dy=hand.y-shoulder.y,d=Math.hypot(dx,dy)||1,k=Math.min(a.n*.1,d*.3),e={x:(shoulder.x+hand.x)/2-dy/d*k*side,y:(shoulder.y+hand.y)/2+dx/d*k*side};
   bone(ctx,img,a.cat.parts[48],shoulder,e,Math.max(2,Math.round(a.n*(a.cat.rig?.armWidth??.1))));bone(ctx,img,a.cat.parts[49],e,hand,Math.max(2,Math.round(a.n*(a.cat.rig?.armWidth??.08))));
  }
- function aimFor(pl,w){const t=w._aimTarget;return t&&!t.dead&&t.hp>0&&Number.isFinite(t.x)&&Number.isFinite(t.y)?Math.atan2(t.y-pl.y,t.x-pl.x):Number.isFinite(pl.weaponAim)?pl.weaponAim:Number.isFinite(pl.aim)?pl.aim:0;}
+ function aimFor(pl,w){if(w.flash>0&&Number.isFinite(w._shotAim))return w._shotAim;const t=w._aimTarget;return t&&!t.dead&&t.hp>0&&Number.isFinite(t.x)&&Number.isFinite(t.y)?Math.atan2(t.y-pl.y,t.x-pl.x):Number.isFinite(pl.weaponAim)?pl.weaponAim:Number.isFinite(pl.aim)?pl.aim:0;}
  // Position along the grip-to-tip axis, rail offset and housing length in 32px units.
  const lamps=Object.freeze({
   pistol:[.82,1.45,2.6],smg:[.77,1.7,3],shotgun:[.68,1.65,3.3],

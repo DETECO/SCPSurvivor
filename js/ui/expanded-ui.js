@@ -75,9 +75,9 @@ G.ExpandedUI=(()=>{
   const active=['combat','boss'].includes(s.phase),terminal=G.WeaponTerminal.state;
   el('radar-wrap').hidden=!active;
   if(active)G.FieldRadar.draw(el('field-radar').getContext('2d'),player,s);
-  el('btn-terminal').hidden=!active||!terminal.near;el('btn-terminal').disabled=!active||!terminal.near;
+  el('btn-terminal').hidden=!active||!terminal.near;el('btn-terminal').disabled=!terminal.canOpen;
   el('terminal-prompt').hidden=!active||!terminal.near;
-  el('terminal-prompt').textContent='Terminal de armas · abre el panel para reemplazar una copia. Elección pausada.';
+  el('terminal-prompt').textContent=terminal.prompt;
   const show=terminal.open&&s.phase==='terminal';el('weapon-terminal').hidden=!show;
   if(show){
    const sig=terminal.slots.map(w=>w.id+':'+w.model).join('|');

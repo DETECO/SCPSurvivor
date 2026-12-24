@@ -50,6 +50,24 @@
   for(const b of nearby(f,e.x,e.y,e.r)){if(!circleBox(e.x,e.y,e.r,b))continue;hit=true;const qx=Math.max(b.x,Math.min(e.x,b.x+b.w)),qy=Math.max(b.y,Math.min(e.y,b.y+b.h)),dx=e.x-qx,dy=e.y-qy,d=Math.hypot(dx,dy);
    if(d>1e-8){e.x+=dx/d*(e.r-d);e.y+=dy/d*(e.r-d);}else{const ds=[e.x-b.x,b.x+b.w-e.x,e.y-b.y,b.y+b.h-e.y],side=ds.indexOf(Math.min(...ds));if(side===0)e.x=b.x-e.r;else if(side===1)e.x=b.x+b.w+e.r;else if(side===2)e.y=b.y-e.r;else e.y=b.y+b.h+e.r;}}
  }return hit;}
+ // Sweep feet rather than the opaque tall art. Resolve contact by bisection and
+ // retain tangential movement; a single long frame cannot cross a thin island.
+ function move(f,e,dx,dy){
+  if(!Number.isFinite(dx)||!Number.isFinite(dy))return false;
+  if(blocked(f,e.x,e.y,e.r))collide(f,e);
+  const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1,Math.min(6,e.r*.5))));
+  const sx=dx/count,sy=dy/count;let hit=false;
+  function axis(x,y){
+   if(!blocked(f,e.x+x,e.y+y,e.r)){e.x+=x;e.y+=y;return;}
+   hit=true;let lo=0,hi=1;
+   for(let j=0;j<12;j++){const mid=(lo+hi)*.5;if(blocked(f,e.x+x*mid,e.y+y*mid,e.r))hi=mid;else lo=mid;}
+   e.x+=x*lo;e.y+=y*lo;
+  }
+  for(let i=0;i<count;i++){
+   if(!blocked(f,e.x+sx,e.y+sy,e.r)){e.x+=sx;e.y+=sy;}else{axis(sx,0);axis(0,sy);}
+  }
+  return hit;
+ }
  function generate(id,seed=1,catalog){
   const cfg=configs[id];if(!cfg)throw Error('Mapa P1 desconocido');catalog=catalog||store.get(id)?.catalog;if(!catalog)throw Error('Mapa P1 sin recursos cargados');
   const random=rng((seed^((ids.indexOf(id)+1)*0x51ed270b))>>>0),f={id,props:[],boxes:[],buckets:{},blocks:[],lights:[]},rooms=[],walls=[],wallSet=new Set(),modules=[];
@@ -221,14 +239,19 @@
    }
   }ctx.restore();
  }
+ function playerOcclusion(p,player){
+  if(!player||!p.spec||!['p1-island','p1-object'].includes(p.type)||player.y>=p.y)return 1;
+  const [w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,[,,sw,sh]=p.spec.rectPx,X=p.x-ax/sw*w,Y=p.y-ay/sh*h;
+  return player.x+20>X&&player.x-20<X+w&&player.y+4>Y&&player.y-54<Y+h ? .16 : 1;
+ }
  function drawProp(ctx,p,fixture,player){const id=fixture.p1full.id;ctx.save();ctx.imageSmoothingEnabled=false;
   if(p.type==='p1-object'||p.type==='p1-island'){const [sx,sy,sw,sh]=p.spec.rectPx,[w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,im=store.get(p.type==='p1-island'?'islands-'+id:id)?.image,X=p.x-ax/sw*w,Y=p.y-ay/sh*h;
-   const behind=p.type==='p1-island'&&player&&player.y<p.y&&player.x+20>X&&player.x-20<X+w&&player.y+4>Y&&player.y-54<Y+h;
-   if(im&&behind){ctx.save();ctx.beginPath();ctx.rect(X,Y,w,h);ctx.rect(player.x-20,player.y-54,40,58);ctx.clip('evenodd');ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(player.x-20,player.y-54,40,58);ctx.clip();ctx.globalAlpha=.5;ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();}
+   const opacity=playerOcclusion(p,player),behind=opacity<1;
+   if(im&&behind){ctx.save();ctx.beginPath();ctx.rect(X,Y,w,h);ctx.rect(player.x-20,player.y-54,40,58);ctx.clip('evenodd');ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(player.x-20,player.y-54,40,58);ctx.clip();ctx.globalAlpha=opacity;ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();}
    else if(im)ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);
    if(id==='m03'&&p.piece.startsWith('jardinera_'))root.G.Umbral?.leaves(ctx,X,Y,w,h);
   }
-  else{const b=p.p1,X=b.x*TS,Y=b.y*TS,W=b.w*TS,D=b.h*TS,H=52;const behind=player&&player.x>X-16&&player.x<X+W+16&&player.y>Y-H-25&&player.y<Y+D+8;if(behind)ctx.globalAlpha=.55;
+  else{const b=p.p1,X=b.x*TS,Y=b.y*TS,W=b.w*TS,D=b.h*TS,H=52;const behind=player&&player.x>X-16&&player.x<X+W+16&&player.y>Y-H-25&&player.y<Y+D+8;if(behind)ctx.globalAlpha=.22;
    const horizontal=b.w>=b.h;
    ctx.fillStyle='#0004';ctx.beginPath();if(horizontal)ctx.ellipse(X+W/2,Y+D+2,Math.max(12,W/2),4,0,0,Math.PI*2);else ctx.ellipse(X+W/2+3,Y+D/2,8,Math.max(12,D/2),0,0,Math.PI*2);ctx.fill();
    const atlas=store.get('fidelity-walls'),art=atlas?.catalog.piezas.find(piece=>piece.id===id);
@@ -244,5 +267,5 @@
    }
   }
  }
- return{ids,configs,mapFor,forGame,generate,blocked,collide,preload,active,paintChunk,visibleProps,drawProp,drawAtmosphere,drawAmbientLighting};
+ return{ids,configs,mapFor,forGame,generate,blocked,collide,move,playerOcclusion,preload,active,paintChunk,visibleProps,drawProp,drawAtmosphere,drawAmbientLighting};
 });
