@@ -121,7 +121,20 @@ G.PersonajesArt=(()=>{
   const scale=56/a.n*(pl.anim.scale??1);
   return {x:pl.x+(origin.x-a.n/2)*scale,y:pl.y+(origin.y-(a.n-1))*scale};
  }
- function armed(ctx,a,p,img,w,angle,index,count,onLamp){
+ function lampPoint(model,{n,hands,origin,hand,wa}){
+  return lens(model,n,hands[0],origin||hand(n*.25,0),wa);
+ }
+ // Resolve the same lens before the ground pass, including recoil and dual wield.
+ function flashlight(pl){
+  if(!enabled()||!pl?.anim||pl.dead||!G.SceneDarkness?.enabled?.())return null;
+  const a=asset(G.SPRITE_META[pl.anim.dex]?.characterId);if(!a?.ready)return null;
+  const copies=(pl.fieldWeapons||[]).slice(0,2).filter(w=>models.has(w?.model)),w=copies[0];
+  if(!w)return null;
+  const g=weaponGeometry(a,pose(a,pl,pl.anim),w,aimFor(pl,w),0,copies.length);
+  const lamp=lampPoint(w.model,g),s=56/a.n*(pl.anim.scale??1);
+  return {x:pl.x+(lamp.x-a.n/2)*s,y:pl.y+(lamp.y-(a.n-1))*s,aim:g.wa};
+ }
+ function armed(ctx,a,p,img,w,angle,index,count){
   const {origin,n,wa,hands,art,approved,pivot,scale,hand,fallbackLength,fallbackY}=weaponGeometry(a,p,w,angle,index,count);
   const particles=G.WeaponParticles;
   const nx=-Math.sin(p.aim),ny=Math.cos(p.aim),half=a.cat.rig?.shoulderHalf??.18,shoulders=[{x:n/2+nx*n*half,y:p.shoulderY+ny*n*.08},{x:n/2-nx*n*half,y:p.shoulderY-ny*n*.08}];
@@ -136,20 +149,20 @@ G.PersonajesArt=(()=>{
   }
   if(w.flash>0)particles?.draw(ctx,w.model,origin,wa,w.flash,n);
   paintHand(hands[0]);
-  if(index===0&&onLamp&&G.SceneDarkness?.enabled?.()){
-   const lamp=lens(w.model,n,hands[0],origin||hand(n*.25,0),wa),u=n/32;
+  if(index===0&&G.SceneDarkness?.enabled?.()){
+   const lamp=lampPoint(w.model,{n,hands,origin,hand,wa}),u=n/32;
    ctx.save();ctx.translate(lamp.x,lamp.y);ctx.rotate(wa);
    ctx.fillStyle='#101c22';ctx.fillRect(-lamp.length,-u,lamp.length,2*u);
    ctx.fillStyle='#64777a';ctx.fillRect(-lamp.length,-u,lamp.length,.55*u);
    ctx.fillStyle='#fff4bf';ctx.fillRect(-u,-.65*u,u,1.3*u);
-   ctx.restore();onLamp(lamp,wa);
+   ctx.restore();
   }
  }
  function drawWeapons(ctx,pl,options={},weapons=[]){
   if(!enabled()||!pl||pl.dead)return false;const a=asset(G.SPRITE_META[pl.anim?.dex]?.characterId);if(!a?.ready)return false;
   const copies=weapons.slice(0,2).filter(w=>models.has(w?.model)),p=pose(a,pl,pl.anim),alpha=pl.invuln>0&&Math.floor(pl.invuln*18)%2?.45:1;
   for(let i=0;i<copies.length;i++){const angle=aimFor(pl,copies[i]);if(Object.prototype.hasOwnProperty.call(options,'behind')&&(Math.sin(angle)<0)!==!!options.behind)continue;
-   at(ctx,a,pl.anim,pl.x,pl.y,{alpha,flash:pl.flash>0,softFlash:true},img=>armed(ctx,a,p,img,copies[i],angle,i,copies.length,(lamp,aim)=>{const s=56/a.n*(pl.anim.scale??1);pl._sceneFlashlight={x:pl.x+(lamp.x-a.n/2)*s,y:pl.y+(lamp.y-(a.n-1))*s,aim};}));
+   at(ctx,a,pl.anim,pl.x,pl.y,{alpha,flash:pl.flash>0,softFlash:true},img=>armed(ctx,a,p,img,copies[i],angle,i,copies.length));
   }return true;
  }
  function drawAlly(ctx,ally){
@@ -170,5 +183,5 @@ G.PersonajesArt=(()=>{
   if(enabled()&&player&&!asset(G.SPRITE_META[player.anim?.dex]?.characterId)?.ready)messages.push('Piezas del personaje no disponibles; dibujo de respaldo.');
   return{message:messages.join(' '),missingModels,approvedPistolReady};
  }
- return{preload,draw,drawWeapons,drawAlly,status,muzzle,lens,weaponScale,calibrateMount};
+ return{preload,draw,drawWeapons,drawAlly,status,muzzle,flashlight,lens,weaponScale,calibrateMount};
 })();

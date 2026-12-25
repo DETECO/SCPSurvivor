@@ -199,7 +199,20 @@ G.Umbral = (() => {
     }
     return [ox,oy];
   }
+  function projected(e,o,fade,edges){
+    if(!e.def||e.dead||e.hp<=0)return null;
+    const h=Math.min(85,e.visualBodyH||40),x=e.x-o.x,y=e.y-h*.45-o.y;
+    const d=Math.hypot(x,y),a=Math.atan2(y,x),angle=Math.abs(Math.atan2(Math.sin(a-o.aim),Math.cos(a-o.aim)));
+    const weight=(half,r)=>Math.min(1,Math.max(0,(half-angle)*10))*Math.max(0,1-d/r);
+    const power=(1-fade)*weight(.44,258)+fade*weight(.58,340);
+    if(d<5||power<=0||G.SceneDarkness.rayDistance(o,a,d,edges)<d)return null;
+    const length=Math.min(95,h*(.7+power*1.35)),foot={x:e.x,y:e.y};
+    const n=G.SceneDarkness.rayDistance(foot,a,length,edges);
+    return {a,n,power,width:Math.max(.7,Math.min(2.4,(e.r||11)/10))};
+  }
   function shadows(c,entities,props,p){
+    const o=p._sceneFlashlight,fade=o?G.SceneDarkness.progress():0;
+    const edges=o?G.SceneDarkness.segmentsFor(G.World.fixture,o,435):[];
     c.save();
     for(const e of entities){
       if(!Number.isFinite(e.x)||!Number.isFinite(e.y))continue;
@@ -217,13 +230,22 @@ G.Umbral = (() => {
         continue;
       }
       if(e!==p&&!e.anim)continue;
-      const [dx,dy]=shadowVector(e.x,e.y);
-      c.save();c.translate(e.x,e.y);c.rotate(Math.atan2(dy,dx));
-      const n=Math.max(15,Math.hypot(dx,dy));
-      c.fillStyle='rgba(0,6,11,.55)';
+      const cast=o&&projected(e,o,fade,edges);
+      const [dx,dy]=cast?[0,0]:shadowVector(e.x,e.y);
+      c.save();c.translate(e.x,e.y);c.rotate(cast?cast.a:Math.atan2(dy,dx));
+      const n=cast?cast.n:Math.max(15,Math.hypot(dx,dy));
+      if(cast){
+        c.scale(1,cast.width);
+        const shade=c.createLinearGradient(0,0,n,0);
+        shade.addColorStop(0,'rgba(0,4,9,.88)');
+        shade.addColorStop(.7,'rgba(0,4,9,.68)');
+        shade.addColorStop(1,'rgba(0,4,9,0)');
+        c.globalAlpha*=Math.min(1,cast.power*3);
+        c.fillStyle=shade;
+      }else c.fillStyle='rgba(0,6,11,.55)';
       c.beginPath();c.moveTo(0,-7);c.lineTo(n*.37,-5);c.lineTo(n*.56,-10);c.lineTo(n*.8,-9);
       c.lineTo(n*.81,-6);c.lineTo(n,-5);c.lineTo(n,5);c.lineTo(n*.8,6);c.lineTo(n*.72,9);
-      c.lineTo(n*.46,8);c.lineTo(n*.35,4);c.lineTo(0,7);c.lineTo(5,0);c.fill();
+      c.lineTo(n*.46,8);c.lineTo(n*.35,4);c.lineTo(0,7);c.lineTo(Math.min(5,n),0);c.fill();
       c.restore();
     }
     c.restore();

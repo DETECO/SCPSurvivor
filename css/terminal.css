@@ -29,7 +29,11 @@ body:has(#boot:not([hidden]))>header{display:none}
 .access-meter progress::-webkit-progress-value{background:linear-gradient(90deg,#9a5624,#ffa520,#ffe599)}
 .access-meter progress::-moz-progress-bar{background:#ffb746}
 .access .access-bottom{align-self:center;border-top:1px solid #907047;padding-top:4%;color:#9e9682;font-size:2.65cqw;letter-spacing:.04em}
+.access-bottom{flex-wrap:wrap}
+.access-bottom small{width:100%;margin-top:2%;text-align:center;color:#efc582;font:600 4.15cqw/1.3 monospace;letter-spacing:0;text-transform:none}
 @media(orientation:landscape){
+ .access-bottom small{order:0;width:auto;margin:0;font-size:2cqw}
+ .access-bottom span{order:1}
  .access{width:min(88vw,150dvh);height:87%;grid-template-columns:44% 51%;grid-template-rows:10% 39% 20% 19% 12%;column-gap:5%}
  .access>div,.access .access-bottom{font-size:1.65cqw}
  .access-top,.access-bottom{grid-column:1/-1;padding:0}

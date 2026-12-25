@@ -550,7 +550,7 @@ G.Game = (() => {
     }
     if (pl && state !== 'ui') {
       G.Pickups.draw(ctx); G.Expedition.draw(ctx, {riftLayer:'ground'});
-      pl._sceneFlashlight=null;
+      pl._sceneFlashlight=G.PersonajesArt?.flashlight?.(pl)??null;
       const props = G.World.visibleProps(G.Camera);
       const rift = G.RiftExpedition?.state.active?null:G.DimensionalRifts?.drawable?.();
       const entities = [...G.EnemyMgr.drawables(G.Camera), ...(G.RiftExpedition?.state.active?[]:(G.MapTrial?.drawables?.()||[])),...(G.RiftExpedition?.drawables()||[]), ...props, ...(rift ? [rift] : []), pl].sort((a,b) => a.y - b.y);
