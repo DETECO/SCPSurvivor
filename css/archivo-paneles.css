@@ -189,3 +189,192 @@
 }
 body #technical-pause.overlay > .panel { background:var(--file-steel); border:var(--file-edge); border-top:3px solid #cf6334; color:var(--op-ink) }
 #technical-pause #expanded-build { background:#131619; border-color:#806646; color:#efdeb9 }
+
+/* Archivo / dossiers. Keep only the central page scrollable. */
+#technical-ready .operations-host:has(#operations-menu .archivo-dock:not([hidden])) {
+  display:block;
+  height:100%;
+  min-height:0;
+  padding:0;
+  overflow:hidden;
+}
+#technical-ready #operations-menu:has(.archivo-dock:not([hidden])) {
+  display:flex;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+#operations-menu:has(.archivo-dock:not([hidden])) .operations-heading {
+  margin:0;
+  align-items:center;
+  padding:12px clamp(12px,2vw,24px);
+  border-bottom:1px solid #94724d;
+  background:linear-gradient(90deg,#0b1016ee,transparent),url('../assets/archivo/metal.png');
+}
+#operations-menu:has(.archivo-dock:not([hidden])) .operations-brand h1 {
+  font-size:clamp(13px,3.4vw,21px);
+  line-height:1.25;
+  margin:0;
+}
+#operations-menu .operations-heading .developer-credit {display:none}
+#operations-menu .operations-heading .operations-brand {padding-left:54px;min-height:40px}
+#operations-menu .operations-heading .operations-brand::before {width:40px;height:40px;top:0}
+#operations-menu .operations-heading .eyebrow {color:var(--op-accent);font:700 11px monospace;letter-spacing:.14em;margin:0 0 5px}
+#operations-menu .operations-heading .operations-stamp {font:700 10px/1.2 monospace;letter-spacing:.06em}
+#operations-menu .operations-screen:is([data-screen=soldiers],[data-screen=settings],[data-screen=guide]):not([hidden]),
+#operations-menu .operations-screen[data-screen=weapons]:not([hidden]):not(:has(#armory-014)) {
+  flex:1;
+  min-height:0;
+  padding:clamp(12px,2vw,24px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
+#operations-menu .operations-subhead h2 {font-size:clamp(16px,3.5vw,23px);text-transform:uppercase}
+#operations-menu .operations-subhead p {color:#e2d5bf;line-height:1.35}
+#operations-menu .archivo-dock:not([hidden]) {
+  position:relative;
+  inset:auto;
+  display:grid;
+  flex:none;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  border-top:1px solid #a58762;
+  background:linear-gradient(180deg,#171c21d9,#080a0ef7),url('../assets/archivo/metal.png');
+  box-shadow:0 -6px 20px #0006;
+}
+#operations-menu .archivo-dock[hidden] {display:none}
+#operations-menu .archivo-dock button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  height:auto;
+  min-width:0;
+  min-height:clamp(50px,8dvh,68px);
+  gap:5px;
+  border:0;
+  border-right:1px solid #ffffff20;
+  margin:0;
+  padding:6px 0;
+  font:700 clamp(10px,2.4vw,13px)/1 monospace;
+  color:var(--op-ink);
+  text-transform:uppercase;
+  background:none;
+}
+#operations-menu .archivo-dock button[aria-current] {
+  color:var(--op-accent);
+  background:linear-gradient(#ffb13830,transparent);
+  box-shadow:inset 0 3px #ffc05a;
+}
+#operations-menu .archivo-dock button:focus-visible {color:#fff;outline:2px solid var(--op-accent);outline-offset:-3px}
+@media (hover:hover) {#operations-menu .archivo-dock button:hover {color:#fff;background-color:#ffb13812}}
+#operations-menu .archivo-dock .operations-icon {display:contents}
+#operations-menu .archivo-dock svg {display:block;width:21px;height:21px}
+#operations-menu .operations-footer-actions button.operations-confirm {width:100%;font:700 17px monospace;text-transform:uppercase}
+#operations-menu .operations-detail-card {min-width:0;overflow-wrap:anywhere}
+#operations-menu .operations-detail-stage {display:grid;justify-items:center;align-content:center;background:radial-gradient(ellipse at 48% 20%,#fdb94545,transparent 65%),linear-gradient(#111b2255,#080d12e8),url('../assets/archivo/puesto-limpio.png') center/cover}
+#operations-menu .operations-detail-stage canvas {max-width:100%;object-fit:contain;image-rendering:pixelated}
+#operations-menu .operations-detail-stage .operations-selected-name {color:#fff2ce;font:700 clamp(17px,4vw,23px) monospace}
+#operations-menu .operations-detail-stage .operations-selected-ability {color:var(--op-accent)}
+#operations-menu .operations-role-cards-large .operations-role-card {min-height:122px;min-width:0;height:auto;justify-items:center}
+#operations-menu .operations-role-cards-large .operations-role-card small {color:var(--op-muted);white-space:normal}
+#operations-menu .operations-role-cards-large .operations-role-card[aria-pressed=true] small {color:var(--op-ink)}
+#operations-menu .operations-detail-weapon small {font-size:13px}
+#operations-menu .operations-detail-card p {line-height:1.35}
+#operations-menu .operations-soldier-layout {align-content:start}
+#operations-menu [data-screen=settings] .operations-settings-display {padding:0;border:0;background:none;box-shadow:none}
+#operations-menu [data-screen=settings] #character-graphics {padding:10px 12px;background:var(--file-steel);border:var(--file-edge)}
+#operations-menu [data-screen=settings] #character-graphics label {color:var(--op-accent);font:700 13px monospace;text-transform:uppercase;letter-spacing:.08em}
+#operations-menu [data-screen=settings] .archivo-group {background:#11171d}
+#operations-menu [data-screen=settings] .archivo-controls {margin:0}
+#operations-menu [data-screen=settings] .archivo-controls label {border-top:0;border-bottom:1px solid #ffffff14}
+#operations-menu [data-screen=settings] .archivo-group select {padding:6px;min-height:36px}
+#operations-menu .archivo-section-title {color:var(--op-accent);font:700 14px monospace;text-transform:uppercase;letter-spacing:.07em;margin:18px 0 10px}
+#operations-menu .archivo-sectors,#operations-menu .archivo-threats {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#operations-menu .archivo-sectors {grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px;gap:4px}
+#operations-menu .archivo-sectors button {margin:0;padding:4px 0;min-height:44px;min-width:0;font:700 clamp(11px,2.65vw,14px) system-ui;background:var(--file-steel);border:var(--file-edge);color:var(--op-ink)}
+#operations-menu .archivo-sectors button[aria-pressed=true] {box-shadow:inset 0 -3px #ffc359;background:#50351c;color:#ffcf78}
+#operations-menu .archivo-threat {display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;text-align:left;padding:10px;background:#11171d;border-left:2px solid #b85e33}
+#operations-menu .archivo-threat i {width:60px;height:60px;overflow:hidden;background:radial-gradient(#6a4937,transparent);border:1px solid #735939}
+#operations-menu .archivo-threat img {transform:translate(4px,1px) scale(.86);transform-origin:top left;clip-path:inset(0 80% 87.5% 0)}
+#operations-menu .archivo-threat img {display:block;width:500%;height:800%;max-width:none;max-height:none;image-rendering:pixelated}
+#operations-menu .archivo-threat h3 {margin:0 0 4px;font:700 15px/1.2 monospace;color:var(--op-ink)}
+#operations-menu .archivo-threat p,#operations-menu .operations-practice-card small {margin:0;font:13px/1.4 system-ui;color:#d5d4ce}
+#operations-menu .operations-practice-card {height:auto;min-height:0;align-content:start;gap:8px;padding:14px}
+#operations-menu .operations-practice-grid {flex:none;grid-auto-rows:auto;grid-template-rows:auto}
+@media (min-width:760px) {
+  #operations-menu [data-screen=settings] .operations-settings-display {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+  #operations-menu [data-screen=settings] .archivo-controls {grid-template-columns:1fr}
+  #operations-menu [data-screen=settings] #character-graphics {grid-column:1/-1}
+  #operations-menu [data-screen=settings] .archivo-group:first-of-type {grid-row:span 2;align-content:start}
+}
+@media (max-width:720px) {
+  #operations-menu .archivo-threats {grid-template-columns:1fr}
+  #operations-menu .operations-soldier-layout {grid-template-rows:auto auto;gap:10px}
+  #operations-menu .operations-soldier-detail {grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto}
+  #operations-menu .operations-detail-stage {grid-row:span 2}
+  #operations-menu .operations-detail-card:last-child button {display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+}
+@media (max-width:375px) {#operations-menu .archivo-sectors {grid-template-columns:1fr 1fr}}
+@media (max-height:500px) {
+  #operations-menu:has(.archivo-dock:not([hidden])) .operations-heading {display:none}
+  #operations-menu .archivo-dock button {min-height:44px;flex-direction:row;font-size:11px}
+}
+#operations-menu:has(#armory-014) .armory014-controls {
+  grid-template-areas:'prev cards next equip';
+  grid-template-columns:42px minmax(0,1fr) 42px minmax(106px,.65fr);
+}
+#operations-menu:has([data-screen=weapons]:not([hidden])) .archivo-dock {padding-bottom:env(safe-area-inset-bottom)}
+#armory-014 .armory014-controls {padding:4px}
+#armory-014 .armory014-equip:not(:disabled) {background:var(--file-action);border:1px solid #ff8347;color:#fff0cf}
+#armory-014 .armory014-stage {border:1px solid #746046}
+#armory-014 .armory014-status {line-height:1.25;color:var(--op-ink)}
+#armory-014 .armory014-detail {overflow:auto;touch-action:pan-y}
+@media(orientation:portrait) {
+  #operations-menu:has(#armory-014) .armory014-controls {
+    grid-template-columns:34px minmax(0,1fr) 34px;
+    grid-template-rows:minmax(60px,1fr) 44px;
+    grid-template-areas:'prev cards next' 'equip equip equip';
+    min-height:116px;
+  }
+  #armory-014 {padding-bottom:6px}
+}
+#gacha-trial-overlay .gacha-trial-head {background:var(--file-steel);border:var(--file-edge);border-top:3px solid #ce6037}
+#gacha-trial-overlay .gacha-trial-brand h2 {font-size:clamp(14px,3.2vw,22px)}
+#gacha-trial-overlay .gacha-trial-brand small {letter-spacing:.04em}
+#gacha-trial-overlay #gacha-trial-close span:first-child {display:none}
+#gacha-trial-overlay #gacha-trial-close .gacha-trial-back-label {display:inline;font:700 12px monospace}
+#gacha-trial-overlay .gacha-trial-wallet-card strong {color:#ffdf9e}
+#gacha-trial-overlay .gacha-trial-art {filter:saturate(.82) contrast(1.08)}
+#gacha-trial-overlay .gacha-trial-camera-label {font-family:monospace;text-transform:uppercase;letter-spacing:.04em}
+#gacha-trial-overlay .gacha-trial-draws button:disabled {opacity:.6}
+body[data-corner-hud] :is(#technical-pause,#field-upgrades,#armament-choice,#field-result).overlay {
+  background:radial-gradient(ellipse at 50% 0%,#6c442840,transparent 65%),#05090edb;
+  padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+}
+body[data-corner-hud] :is(#technical-pause,#field-upgrades,#armament-choice,#field-result).overlay > .panel {
+  background:var(--file-steel);
+  border:var(--file-edge);
+  border-top:3px solid #cf6334;
+  overflow:auto;
+  max-height:100%;
+  color:var(--op-ink);
+}
+:is(#technical-pause,#field-upgrades,#armament-choice,#field-result) .panel .eyebrow::before {content:"";display:inline-block;width:24px;height:10px;background:repeating-linear-gradient(-60deg,#f06e34 0 4px,transparent 4px 7px);margin-right:8px}
+:is(#technical-pause,#field-upgrades,#field-result) .panel h2 {border-bottom:1px solid #8d714f;padding:0 0 10px;margin-bottom:10px}
+:is(#technical-pause,#field-result) .panel :is(p,summary) {color:#ded5c5;line-height:1.4}
+:is(#technical-pause,#field-result) .panel button {min-height:44px;text-transform:uppercase;font:700 15px monospace}
+body #technical-pause #btn-technical-resume,body #field-result #btn-result-restart {background:var(--file-action);border-color:#ff9152;color:#fff3d9}
+#technical-pause #expanded-build summary {color:var(--op-accent);cursor:pointer}
+:is(#field-upgrades,#armament-choice) .panel button.upgrade-card {border-left:4px solid #ffb954;min-height:70px;text-align:left}
+#field-upgrades #upgrade-cards button strong {color:#ffcf79;font:700 16px/1.25 monospace}
+#field-upgrades #upgrade-cards button small {color:#f2e4ce;line-height:1.35}
+:is(#field-upgrades,#armament-choice) .panel button.upgrade-card:is(:hover,:focus-visible) {background:linear-gradient(120deg,#4f321b,#211711);border-color:var(--op-accent)}
+#field-result #result-info {display:grid;gap:6px;grid-template-columns:1fr 1fr}
+#field-result #result-info span {display:flex;align-items:center;justify-content:space-between;gap:4px;background:#080d12a8;padding:8px;border-left:2px solid #8d714f;font:13px system-ui}
+#field-result #result-info strong {font:bold 17px monospace;color:var(--op-accent)}
+#field-result #result-info :first-child,#field-result #result-info small {grid-column:1/-1}
+#field-result #result-info small {color:var(--op-muted);font:12px/1.35 system-ui}

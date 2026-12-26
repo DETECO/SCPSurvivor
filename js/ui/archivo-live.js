@@ -19,6 +19,7 @@ G.ArchivoLive=(()=>{
     let paint;
     const env=G.ArchivoAmbiente?.create?.(scene,actor);
     const a=actor.getContext('2d');
+    let renderMs=10,fast=false;
     let elapsed=0,last=0,frame=0,action='',start=0,next=1.9,turn=0,phase=0;
     const lengths={draw:4.2,holster:4.2,reload:3.8,radio:3.4,kit:3.8,scan:3.2,lookBack:4.15};
     const role=()=>root.dataset.operator||'guard';
@@ -30,7 +31,9 @@ G.ArchivoLive=(()=>{
     function tick(now){
       frame=0;if(!home()||reduced())return;
       frame=requestAnimationFrame(tick);
-      if(now-last<31)return;
+      // Measure real render cost, with hysteresis. Keep the 30 Hz budget on slower devices.
+      if(now-last<(fast?15:31))return;
+      const started=performance.now();
       const dt=last?Math.min(.12,(now-last)/1000):0;last=now;elapsed+=dt;
       const duration=lengths[action]||1;
       if(action&&elapsed-start>=duration){action='';next=elapsed+rand(1.5,3.2);}
@@ -50,6 +53,9 @@ G.ArchivoLive=(()=>{
       if(scene.dataset.action!==action)scene.dataset.action=action;
       const pose=paint?.(a,role(),action,t,elapsed,atmosphere);
       if(atmosphere)env.paint(atmosphere,pose,dt,action);
+      renderMs+=(performance.now()-started-renderMs)*.085;
+      if(renderMs<8.6)fast=true;
+      if(renderMs>12)fast=false;
     }
     function sync(){
       if(!visible()&&G.Audio.track==='village')G.Audio.music(null);
@@ -92,7 +98,9 @@ G.ArchivoLive=(()=>{
       input.onchange=()=>sound('click');
     }
     function mount(){
-      paint=G.ArchivoOperator.create();agent.append(actor);agent.classList.add('rigged');still();
+      if(!G.ArchivoOperator)return;
+      paint=G.ArchivoOperator.create();
+      still();agent.append(actor);agent.classList.add('rigged');
     }
     if(operator)mount();
     else {

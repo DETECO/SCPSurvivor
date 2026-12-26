@@ -158,6 +158,40 @@
       stencil(x-16,y-56);
       for(let i=0;i<2;i++)chevron(x,y+33+i*6,1);
     }
+    // Stencils follow actual traversable gaps, not the decorative furniture.
+    // Both graphics modes paint the same world-space pixels into cached chunks.
+    for (const {x:tx,y:ty} of fixture.p1full.crossings || []) {
+      const x=tx*16+8, y=ty*16+8;
+      if(!inView(x-65,y-65,130,130))continue;
+      for(const side of [-1,1]){
+        if(garden){
+          // Moss traces the two banks of the winding paths.
+          for(let j=-3;j<=3;j++){
+            const r=stream(x+j,y+side,seed);
+            sprig(x+side*47-Math.abs(j)*6,y+j*18,r);
+          }
+        }else if(dock){
+          // Yellow loading-bay stripes run parallel to the north-south opening.
+          lane(x+side*48,y-53,y+53);
+          chevron(x,y+side*20,side);
+        }else if(archive){
+          // Paired red ticks indicate a pass-through between shelving runs.
+          for(let j=-3;j<=3;j++){
+            rect(x+16*j-5,y+side*33,10,4,p.accent,.82);
+            rect(x+16*j-5,y+side*33,9,1,p.pale,.60);
+          }
+          papers(x+38*side,y-11*side,stream(tx,ty+side,seed));
+        }else{
+          // Four brackets frame a crossing without suggesting a one-way route.
+          for(const near of [-1,1]){
+            const xx=x+side*41,yy=y+near*41;
+            rect(xx-(side>0?18:0),yy,21,3,p.line,.72);
+            rect(xx,yy-(near>0?18:0),3,21,p.line,.72);
+            rect(xx-side*7,yy-near*7,3,3,p.pale,.64);
+          }
+        }
+      }
+    }
     // One seed per world cell, including the neighbouring cells whose marks
     // cross the chunk boundary. No run RNG or gameplay state is touched.
     for(let gy=Math.floor((y0-40)/64);gy<=Math.floor((y0+size+40)/64);gy++)

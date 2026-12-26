@@ -7,12 +7,74 @@
   m03:{name:'Invernadero de Contención',file:'assets/scenarios/m03-p1/atlas-p1-001.json',floor:'#9a9d77',fleck:'#737958',wall:'#a7a484',trim:'#586553',light:'#d7df91',roles:['aclimatacion','muestras','cultivo_norte','semillas','patio','fluidos','cultivo_sur','taller'],pieces:['jardinera_larga','jardinera_corta','cilindro_cultivo','banco_laboratorio','estante_cultivo','maquinaria_valvula','pilar','gabinete']},
   m04:{name:'Archivo de Cuarentena',file:'assets/scenarios/m04-p1/atlas-p1-001.json',floor:'#b3aa91',fleck:'#807b6d',wall:'#c1b8a5',trim:'#73535b',light:'#f0ca85',roles:['recepcion','triaje','archivo_norte','catalogacion','investigacion','revision','archivo_sur','servicios'],pieces:['archivadores','estanteria_archivo','mostrador','escritorio','tabique_esquina','carro_clinico','pilar','armario_clinico']}
  };
- // Each approved environment has its own arrangement of open zones.
+ // Sector plans use tiles. Room slots refer to the corresponding art vocabulary;
+ // the number of playable districts is independent of the eight furnishing sets.
  const zones={
-  m01:[[12,14,36,28],[68,14,36,28],[124,14,36,28],[180,14,36,28],[12,101,36,28],[68,101,36,28],[124,101,36,28],[180,101,36,28]],
-  m02:[[8,15,42,22],[70,12,30,34],[120,18,44,20],[184,10,32,32],[10,105,40,22],[68,96,34,32],[122,106,42,22],[184,99,32,30]],
-  m03:[[12,17,36,24],[66,10,38,26],[127,18,32,24],[177,13,39,26],[14,100,32,26],[69,108,35,22],[122,98,39,27],[182,105,32,24]],
-  m04:[[12,13,34,30],[70,18,32,23],[122,12,38,28],[181,18,34,23],[12,104,34,27],[68,98,36,29],[126,107,32,22],[181,99,34,29]]
+  m01:[[12,14,36,28],[67,9,36,32],[124,18,36,26],[180,12,36,28],[14,105,36,28],[68,116,36,28],[125,104,36,28],[180,112,36,28]],
+  m02:[[8,15,42,22],[72,9,40,28],[132,14,44,23],[184,10,32,32],[12,112,50,27],[84,108,42,34],[151,112,48,27]],
+  m03:[[12,17,36,24],[85,8,38,26],[150,20,39,24],[28,103,39,27],[110,117,40,26],[164,100,39,27]],
+  m04:[[12,13,34,30],[60,18,32,23],[107,10,36,28],[156,18,32,23],[12,104,34,27],[61,115,36,29],[113,106,34,24],[163,113,34,29],[199,10,32,28,2]]
+ };
+ const routes={
+  m01:{boss:[211,80],exit:[231,80],hub:[111,84],
+   loot:[[60,52],[107,95],[173,54],[60,100],[115,49],[173,98]],
+   stations:[[28,75],[82,75],[140,75],[198,75]],
+   // Two loops per junction. Breaks on alternate sides prevent a straight sprint.
+   build(wall,prop,pin,shift){
+    for(const [x,y] of [[56,67],[111,84],[169,68]]){
+     const j=y+shift;
+     wall(x,44,1,j-49);wall(x,j+6,1,96-j);
+     for(const sign of [-1,1]){
+      const left=x+(sign<0?-13:4);
+      wall(left,j-6,10,1);wall(left,j+6,10,1);
+      prop('pilar',x+sign*12,j);pin(x,j);
+     }
+    }
+   }},
+  m02:{boss:[213,117],exit:[230,139],hub:[115,66],
+   loot:[[53,46],[108,52],[174,51],[65,113],[137,101],[202,102]],
+   stations:[[28,67],[82,75],[140,84],[198,66]],
+   // A fast inspection lane and a sheltered freight lane, with transfer bays.
+   build(wall,prop,pin,shift){
+    for(const [a,b] of [[8,47],[59,101],[117,158],[174,216]]){
+     const y=75+shift;
+     wall(a,56,b-a,1);wall(a,95,b-a,1);
+     for(let x=a+3;x<b-1;x+=7){
+      if(x>71&&x<92)continue;
+      prop('contenedor',x,y);prop('valla_corta',x,y+5);
+     }
+     pin(b+5,56);pin(b+5,95);
+    }
+   }},
+  m03:{boss:[202,54],exit:[228,18],hub:[116,77],
+   loot:[[59,25],[137,37],[197,21],[73,112],[102,94],[156,127]],
+   stations:[[28,79],[82,75],[140,70],[198,78]],
+   // Opposing bends between the open glades. Gaps between banks are escape paths.
+   build(wall,prop,pin,shift){
+    for(const [cx,cy,sign] of [[58,72,1],[113,79,-1],[170,71,1]]){
+     for(const side of [-1,1])for(let k=-3;k<=3;k++){
+      const x=cx+sign*(5-Math.abs(k)*3)+side*9+shift,y=cy+7*k;
+      prop(k%2?'jardinera_larga':'jardinera_corta',x,y);
+      if(k%2)prop('cilindro_cultivo',x+side*2,y+3);
+      else if(k)wall(x-2,y+3,5,1);
+     }
+     pin(cx+sign*5+shift,cy);
+    }
+   }},
+  m04:{boss:[211,111],exit:[229,129],hub:[111,64],
+   loot:[[50,30],[101,47],[149,32],[53,116],[105,127],[153,111]],
+   stations:[[28,75],[82,75],[140,75],[198,75]],
+   // Stacks have short cross-aisles at staggered heights. Cutting through a
+   // pair of gates is faster than circling the long outer face of the stacks.
+   build(wall,prop,pin,shift){
+    for(const [x,y] of [[50,64],[101,87],[157,63],[219,87]]){
+     for(const side of [-1,1]){
+      const col=x+side*6,j=y+shift+side*2;
+      wall(col,49,1,j-53);wall(col,j+5,1,98-j);pin(col,j);
+      for(let row=54;row<=98;row+=6)if(Math.abs(row-j)>7)prop('estanteria_archivo',col-side*2,row);
+     }
+    }
+   }}
  };
  // A district's furniture forms a recognisable place, rather than drawing the
  // same random selection of all eight pieces in every district.
@@ -71,42 +133,46 @@
  function generate(id,seed=1,catalog){
   const cfg=configs[id];if(!cfg)throw Error('Mapa P1 desconocido');catalog=catalog||store.get(id)?.catalog;if(!catalog)throw Error('Mapa P1 sin recursos cargados');
   const random=rng((seed^((ids.indexOf(id)+1)*0x51ed270b))>>>0),f={id,props:[],boxes:[],buckets:{},blocks:[],lights:[]},rooms=[],walls=[],wallSet=new Set(),modules=[];
+  const route=routes[id],reserved=[route.boss,route.exit,route.hub,...route.loot];
+  f.crossings=[];
   const addWall=(name,x,y,w,h)=>{if(w<=0||h<=0)return;const b={id:name,x,y,w,h,kind:'wall'};f.blocks.push(b);modules.push(b);addBox(f,{x:x*TS,y:y*TS,w:w*TS,h:h*TS});if(h===1&&w>=4)for(let dx=64;dx<w*TS-32;dx+=192)f.lights.push({x:x*TS+dx+16,y:(y+h)*TS+4});for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){const k=xx+','+yy;if(!wallSet.has(k)){wallSet.add(k);walls.push([xx,yy]);}}};
   const place=(piece,x,y)=>{const spec=catalog.piezas.find(p=>p.id===piece);if(!spec)throw Error('Pieza P1 ausente: '+piece);const p={type:'p1-object',piece,spec,...point(x,y),r:0,solid:false};f.props.push(p);for(const b of(spec.huellaSugerida||spec.huellaPropuesta)?.cajasXYWH||[])addBox(f,{x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3]});};
   const overlaps=(a,b,pad=10)=>a.x<b.x+b.w+pad&&a.x+a.w+pad>b.x&&a.y<b.y+b.h+pad&&a.y+a.h+pad>b.y;
   const artRect=p=>{const [w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,[,,sw,sh]=p.spec.rectPx;return{x:p.x-ax/sw*w,y:p.y-ay/sh*h,w,h};};
   const placeClear=(piece,x,y)=>{const spec=catalog.piezas.find(p=>p.id===piece),p={...point(x,y),spec},foot=(spec.huellaSugerida||spec.huellaPropuesta).cajasXYWH;
+   if(reserved.some(([a,b])=>Math.hypot(a-x,b-y)<4))return false;
    if(foot.some(b=>f.boxes.some(a=>overlaps({x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3]},a))))return false;
    if(f.props.some(a=>a.type==='p1-island'&&overlaps(artRect(a),artRect(p),4)))return false;
    place(piece,x,y);return true;
   };
   const placeIsland=(index,x,y)=>{const spec=islandSpec(id,index),p={type:'p1-island',piece:spec.id,spec,...point(x,y),r:0,solid:false},foot=spec.huellaPropuesta.cajasXYWH;
-   const reserved=[[211,80],[231,80],[120,80],[57,72],[115,72],[171,72],[57,88],[115,88],[171,88]];if(reserved.some(([rx,ry])=>Math.hypot(x-rx,y-ry)<6))return false;
+   if(reserved.some(([rx,ry])=>Math.hypot(x-rx,y-ry)<6))return false;
    if(foot.some(b=>f.boxes.some(a=>overlaps({x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3]},a,18))))return false;
    if(f.props.some(a=>overlaps(artRect(a),artRect(p),8)))return false;
    if(f.blocks.some(b=>{const horizontal=b.w>=b.h,visual={x:b.x*TS,y:horizontal?(b.y+b.h)*TS-68:b.y*TS,w:b.w*TS,h:horizontal?68:b.h*TS};return overlaps(visual,artRect(p),4);}))return false;
    f.props.push(p);for(const b of foot)addBox(f,{x:p.x+b[0],y:p.y+b[1],w:b[2],h:b[3],owner:p});
    f.lights.push({x:p.x,y:p.y+22});return true;
   };
-  const coverClear=(name,x,y,w,h)=>{const b={x:x*TS,y:y*TS,w:w*TS,h:h*TS},visual={x:b.x,y:w>=h?b.y+b.h-68:b.y,w:b.w,h:w>=h?68:b.h};if(f.boxes.some(a=>overlaps(b,a,14))||f.props.some(a=>a.type==='p1-island'&&overlaps(visual,artRect(a),4)))return false;addWall(name,x,y,w,h);return true;};
+  const coverClear=(name,x,y,w,h)=>{const b={x:x*TS,y:y*TS,w:w*TS,h:h*TS},visual={x:b.x,y:w>=h?b.y+b.h-68:b.y,w:b.w,h:w>=h?68:b.h};if(reserved.some(([u,v])=>circleBox((u+.5)*TS,(v+.5)*TS,TS*2,b))||f.boxes.some(a=>overlaps(b,a,14))||f.props.some(a=>a.type==='p1-island'&&overlaps(visual,artRect(a),4)))return false;addWall(name,x,y,w,h);return true;};
   // Visible perimeter in short chunks, aligned with the movement boundary.
   for(let x=0;x<W;x+=16){addWall(id+'-borde-n-'+x,x,0,Math.min(16,W-x),1);addWall(id+'-borde-s-'+x,x,H-1,Math.min(16,W-x),1);}
   for(let y=1;y<H-1;y+=16){addWall(id+'-borde-o-'+y,0,y,1,Math.min(16,H-1-y));addWall(id+'-borde-e-'+y,W-1,y,1,Math.min(16,H-1-y));}
-  for(let n=0;n<8;n++){
-   const [x,y,w,h]=zones[id][n],mid=x+Math.floor(w/2)+(Math.floor(random()*3)-1)*2,gap=8;
-   const variation=Math.floor(random()*3),name=id+'-'+cfg.roles[n];
+  for(let n=0;n<zones[id].length;n++){
+   const [x,y,w,h,slot=n]=zones[id][n],mid=x+Math.floor(w/2)+(Math.floor(random()*3)-1)*2,gap=8;
+   const variation=Math.floor(random()*3),name=id+'-'+cfg.roles[slot]+'-'+n;
    // Two broad openings remain in every zone; optional short side adds variety.
    addWall(name+'-n1',x,y,mid-gap/2-x,1);addWall(name+'-n2',mid+gap/2,y,x+w-mid-gap/2,1);
    if(!(id==='m03'&&n%2===0)&&!(id==='m02'&&n%3===1)){addWall(name+'-s1',x,y+h-1,mid-gap/2-x,1);addWall(name+'-s2',mid+gap/2,y+h-1,x+w-mid-gap/2,1);}
    if(variation!==0&&!(id==='m03'&&n%2===0))addWall(name+'-side',variation===1?x:x+w-1,y+3,1,h-6);
-   const doors=[point(mid,y-1),point(mid,y+h)];rooms.push({id:name,role:cfg.roles[n],x,y,w,h,doors});
+   const doors=[point(mid,y-1),point(mid,y+h)];rooms.push({id:name,role:cfg.roles[slot],x,y,w,h,doors});
    const cx=x+Math.floor(w/2),cy=y+Math.floor(h/2),patterns={
     m01:[[-7,-7],[6,-6],[-8,-1],[7,1],[-6,6],[5,7],[-3,-5],[4,-3],[-4,3],[3,4]],
     m02:[[-8,-7],[7,-6],[-7,-1],[6,1],[-8,6],[5,6],[-3,-4],[4,-3],[-4,3],[3,4]],
     m03:[[-7,-7],[1,-7],[8,-4],[-8,1],[7,3],[-5,7],[-3,-4],[4,-3],[-4,3],[3,4]],
     m04:[[-8,-6],[5,-8],[-6,-1],[8,0],[-8,6],[6,7],[-3,-4],[4,-3],[-4,3],[3,4]]
    };
-   const theme=districtPieces[id][n],locs=[[x+4,y+5],[x+w-5,y+5],[x+4,y+h-5],[x+w-5,y+h-5],...patterns[id].map(([dx,dy])=>[cx+dx,cy+dy])],rotation=Math.floor(random()*theme.length);
+   const theme=districtPieces[id][slot],locs=[[x+4,y+5],[x+w-5,y+5],[x+4,y+h-5],[x+w-5,y+h-5],...patterns[id].map(([dx,dy])=>[cx+dx,cy+dy])],rotation=Math.floor(random()*theme.length);
+   if(id==='m03')addWall(name+'-bancal',cx-11,cy-5,5,1);
    const islandSites=[[-8,-3],[7,4],[-8,4],[7,-3],[-10,0],[10,0]];let islands=0;
    for(let j=0;j<islandSites.length&&islands<2;j++){const [dx,dy]=islandSites[(j+n)%islandSites.length],px=cx+dx,py=cy+dy;
     if(n===0&&Math.hypot(px-cx,py-(cy+5))<7)continue;
@@ -128,24 +194,32 @@
     if(placeClear(theme[(j+rotation)%theme.length],px,py))grouped++;
    }
   }
+  // Lay out the strategic barriers before secondary cover. Use the same
+  // spatial buckets as movement, pathing, light occlusion and spawn filtering.
+  const shift=Math.floor(random()*5)-2;
+  let serial=0;
+  route.build(
+   (x,y,w,h)=>addWall(id+'-ruta-'+serial++,x,y,w,h),
+   (piece,x,y)=>{if(!reserved.some(([a,b])=>Math.hypot(a-x,b-y)<4))placeClear(piece,x,y);},
+   (x,y)=>{f.crossings.push({x,y});reserved.push([x,y]);},shift);
   // Short, separated barriers and furniture define the middle of the level while
   // preserving routes around both ends for the player and pursuing enemies.
   for(let n=0;n<4;n++){
-   const cx=[28,82,140,198][n],shift=Math.floor(random()*5)-2;
-   addWall(id+'-centro-'+n+'-n',cx-9+shift,59+(n%2)*3,10+(n%3)*2,1);
-   addWall(id+'-centro-'+n+'-s',cx-3-shift,91-(n%2)*3,10+(n%2)*3,1);
+   const [cx,cy]=route.stations[n],offset=cy-75,shift=Math.floor(random()*5)-2;
+   coverClear(id+'-centro-'+n+'-n',cx-9+shift,offset+59+(n%2)*3,10+(n%3)*2,1);
+   coverClear(id+'-centro-'+n+'-s',cx-3-shift,offset+91-(n%2)*3,10+(n%2)*3,1);
    // Each central block is deliberately short and separated: visible cover
    // with room to escape around either end during a horde.
    const plan=centralPlans[id];
-   let centralIslands=0;for(const [dx,dy] of [[-6,75],[6,80],[-9,79],[9,74],[-10,84],[10,82]]){if(placeIsland((n+1+centralIslands)%3,cx+dx,dy))centralIslands++;if(centralIslands===2)break;}
-   for(const [label,choices] of [['n',[...plan.upper,[9,70,4,1],[-13,70,4,1]]],['s',[...plan.lower,[9,83,4,1],[-13,83,4,1]]]])for(const [dx,yy,ww,hh] of choices)if(coverClear(id+'-centro-cobertura-'+n+'-'+label,cx+dx,yy,ww,hh))break;
+   let centralIslands=0;for(const [dx,dy] of [[-6,75],[6,80],[-9,79],[9,74],[-10,84],[10,82]]){if(placeIsland((n+1+centralIslands)%3,cx+dx,dy+offset))centralIslands++;if(centralIslands===2)break;}
+   for(const [label,choices] of [['n',[...plan.upper,[9,70,4,1],[-13,70,4,1]]],['s',[...plan.lower,[9,83,4,1],[-13,83,4,1]]]])for(const [dx,yy,ww,hh] of choices)if(coverClear(id+'-centro-cobertura-'+n+'-'+label,cx+dx,yy+offset,ww,hh))break;
    const points=[[cx-10,70],[cx+8,70],[cx-7,81],[cx+9,82]],turn=Math.floor(random()*cfg.pieces.length);
-   for(let j=0;j<points.length;j++)placeClear(cfg.pieces[(turn+j+n)%cfg.pieces.length],points[j][0],points[j][1]);
+   for(let j=0;j<points.length;j++)placeClear(cfg.pieces[(turn+j+n)%cfg.pieces.length],points[j][0],points[j][1]+offset);
    const places=[[-9,75],[9,75],[-8,79],[9,79],[-3,69],[5,82]];let grouped=0;
-   for(let j=0;j<places.length&&grouped<3;j++){const [dx,yy]=places[(j+n)%places.length];if(placeClear(plan.pieces[(j+n)%plan.pieces.length],cx+dx,yy))grouped++;}
+   for(let j=0;j<places.length&&grouped<3;j++){const [dx,yy]=places[(j+n)%places.length];if(placeClear(plan.pieces[(j+n)%plan.pieces.length],cx+dx,yy+offset))grouped++;}
   }
-  const first=rooms[0],entry=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)),exit=point(231,80),bossSpawn=point(211,80),routeAnchor=point(120,80),terminalAnchor=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)+5);
-  const chestCandidates=[[57,72],[115,72],[171,72],[57,88],[115,88],[171,88]].map(([x,y],i)=>({id:id+'-cofre-'+i,...point(x,y)}));
+  const first=rooms[0],entry=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)),exit=point(...route.exit),bossSpawn=point(...route.boss),routeAnchor=point(...route.hub),terminalAnchor=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)+5);
+  const chestCandidates=route.loot.map(([x,y],i)=>({id:id+'-cofre-'+i,...point(x,y)}));
   if (id === 'm02') {
    const water = root.G?.SceneDarsenaWater || (typeof module === 'object' ? require('./scene-darsena-water.js') : null);
    if (water) {
@@ -164,7 +238,7 @@
   if(fog)f.fog=fog.place(f,rooms,entry,terminalAnchor,exit,TS,rng(seed^0x435055));
   f.decor=f.blocks.map(b=>({type:'p1-wall',p1:b,x:(b.x+b.w/2)*TS,y:(b.y+b.h)*TS,r:0,solid:false}));
   const fixture={minX:0,maxX:W-1,minY:0,maxY:H-1,walls,props:[],layout:'NIV-'+id.toUpperCase()+'-P1',sceneRevision:'NIV-ESC-008-A-r1',staticNavigation:true,p1full:f};
-  return{seed,layout:fixture.layout,layoutVersion:'P1-local-r1',name:cfg.name,fixture,entry,exit,bossSpawn,routeAnchor,terminalAnchor,chestCandidates,rooms,modules,floorTiles,spawnPoints};
+  return{seed,layout:fixture.layout,layoutVersion:'P1-rutas-r2',name:cfg.name,fixture,entry,exit,bossSpawn,routeAnchor,terminalAnchor,chestCandidates,rooms,modules,floorTiles,spawnPoints};
  }
  function preload(){if(pending)return pending;pending=Promise.all(ids.map(async id=>{const cfg=configs[id],response=await fetch(cfg.file);if(!response.ok)throw Error('No se pudo cargar '+cfg.name);const c=await response.json(),meta=c.atlas||c.imagen;if(!meta||!Array.isArray(c.piezas)||c.piezas.length!==8||!cfg.pieces.every(p=>c.piezas.some(q=>q.id===p)))throw Error('Catálogo P1 inválido: '+id);
   const url=cfg.file.slice(0,cfg.file.lastIndexOf('/')+1)+meta.archivo,im=await new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de '+id)),10000);image.onload=()=>{clearTimeout(timer);if(image.width!==meta.anchoPx||image.height!==meta.altoPx)reject(Error('Atlas incompatible '+id));else resolve(image)};image.onerror=()=>{clearTimeout(timer);reject(Error('No se pudo cargar atlas '+id))};image.src=url;});store.set(id,{catalog:c,image:im});}).concat([loadFidelityWalls(),loadMaterials(),...ids.map(loadIslands)]));return pending;}

@@ -16,7 +16,7 @@ G.ArchivoAmbiente=(()=>{
   }
   function director(random=Math.random) {
     const rand=(a,b)=>a+(b-a)*random();
-    let time=0,nextEntity=rand(8,11),event=-1,nextStorm=rand(18,27),stormEnd=-1,storm=0,
+    let time=0,nextEntity=rand(8,11),event=-1,nextStorm=rand(18,27),stormEnd=-1,storm=.68,
       flashAt=-100,stormStrike=Infinity,thunderAt=Infinity,alertAt=-100,lightningSeed=0,flashed=false,thunder=false;
     function advance(dt,{weather=true,idle=true}={}){
       dt=clamp(dt,0,.2);time+=dt;
@@ -29,14 +29,19 @@ G.ArchivoAmbiente=(()=>{
       }
       if(event>=0&&age>=7){event=-1;nextEntity=time+rand(33,55);}
       if(weather&&time>=nextStorm){stormEnd=time+rand(15,24);nextStorm=stormEnd+rand(34,54);stormStrike=time+rand(4,8);}
+      // Light wind-driven rain from the opening frame. Storm cells briefly
+      // reach full intensity. Do not carry delayed thunder across a mute.
       const wet=weather&&time<stormEnd;
-      storm=clamp(storm+dt*(wet?.50:-.45));
+      const wind=.49*Math.sin(time*.53)+.32*Math.cos(time*.83)+.19*Math.sin(time*1.55);
+      const target=wet?1:.66+.13*wind+.075*Math.sin(time*.24);
+      if(!weather){storm=0;thunderAt=Infinity;}
+      else storm+=clamp(target-storm,-dt*.29,dt*.5);
       if(wet&&event<0&&time>=stormStrike){flashAt=time;thunderAt=time+rand(.65,1.4);lightningSeed=random();flashed=true;stormStrike=time+rand(7,14);}
       if(time>=thunderAt){thunder=true;thunderAt=Infinity;}
       const f=time-flashAt;
       const flash=f<.42?Math.pow(1-f/.42,2)*(f<.07?1:f<.17?.28:.64):0;
       const silhouette=event>=0&&age<2.45?ease(age/.50)*(.92+.08*Math.sin(age*2.2)**2):0;
-      return {time,storm,flash,flashed,thunder,lightningSeed,silhouette,
+      return {time,storm,flash,flashed,thunder,lightningSeed,silhouette,wind,weather,
         amber:intensity(time,1.5),blue:intensity(time,4.7),red:intensity(time,2.35,true),
         alert:time-alertAt>=0&&time-alertAt<4.15,alertAge:time-alertAt,entityAge:event>=0?age:0};
     }
@@ -110,12 +115,12 @@ G.ArchivoAmbiente=(()=>{
     scene.classList.add('ambiente-real');
     const rand=(a,b)=>a+Math.random()*(b-a);
     const dust=Array.from({length:68},()=>({x:rand(0,1),y:rand(0,1),v:rand(.013,.043),s:rand(.7,1.6),p:rand(0,6.28)}));
-    const drops=Array.from({length:168},()=>({x:rand(0,1),y:rand(0,1),v:rand(.85,1.15),p:rand(0,6.28)}));
+    const drops=Array.from({length:186},()=>({x:rand(0,1),y:rand(0,1),v:rand(.85,1.15),p:rand(0,6.28)}));
     const wisps=Array.from({length:16},(_,i)=>{
       const layer=i<4?0:i<10?1:2;
       return {x:i/16,y:rand(-.037,.047),width:rand([.22,.32,.39][layer],[.39,.54,.64][layer]),
         height:rand([.065,.11,.12][layer],[.12,.18,.19][layer]),
-        v:rand([.023,.045,.065][layer],[.04,.075,.11][layer])*(i%3===0?-1:1),phase:rand(0,6.28)};
+        v:rand([.021,.039,.068][layer],[.033,.064,.10][layer])*(i%3===0?1:-1),phase:rand(0,6.28)};
     });
     let width=0,height=0,view,steam=[],breathCycle=-1,breathStart=0,breathType=0,lastEmission=-1;
     function resize(){
@@ -132,16 +137,36 @@ G.ArchivoAmbiente=(()=>{
       return true;
     }
     const X=x=>view.ox+x*view.ax,Y=y=>view.oy+y*view.ay;
+    // Reuse small light cookies. Rebuilding every halo and reflected streak
+    // each frame was particularly expensive during lightning on mobile.
+    const halos=new Map(),bands=new Map();
+    function lightTile(rgb,round){
+      const cache=round?halos:bands;
+      let tile=cache.get(rgb);
+      if(tile)return tile;
+      tile=document.createElement('canvas');tile.width=round?96:4;tile.height=96;
+      const g=tile.getContext('2d');
+      const wash=round?g.createRadialGradient(48,48,0,48,48,48):g.createLinearGradient(0,0,0,96);
+      wash.addColorStop(0,'rgba('+rgb+','+(round?1:0)+')');
+      wash.addColorStop(.26,'rgba('+rgb+','+(round?.54:1)+')');
+      wash.addColorStop(1,'rgba('+rgb+',0)');
+      g.fillStyle=wash;g.fillRect(0,0,tile.width,96);
+      cache.set(rgb,tile);
+      return tile;
+    }
     function glow(c,x,y,radius,color,alpha){
       if(alpha<=.002)return;
-      const g=c.createRadialGradient(x,y,0,x,y,Math.max(1,radius));g.addColorStop(0,'rgba('+color+','+alpha+')');
-      g.addColorStop(.26,'rgba('+color+','+alpha*.54+')');g.addColorStop(1,'rgba('+color+',0)');
-      c.fillStyle=g;c.fillRect(x-radius,y-radius,2*radius,2*radius);
+      const old=c.globalAlpha;
+      c.globalAlpha=clamp(old*alpha);
+      c.drawImage(lightTile(color,true),x-radius,y-radius,2*radius,2*radius);
+      c.globalAlpha=old;
     }
     function streak(c,x,y,w,h,rgb,a){
-      if(h<=0||w<=0)return;
-      const g=c.createLinearGradient(x,y,x,y+h);g.addColorStop(0,'rgba('+rgb+',0)');g.addColorStop(.26,'rgba('+rgb+','+a+')');g.addColorStop(1,'rgba('+rgb+',0)');
-      c.fillStyle=g;c.fillRect(x-w/2,y,w,h);
+      if(h<=0||w<=0||a<=.005)return;
+      const old=c.globalAlpha;
+      c.globalAlpha=clamp(old*a);
+      c.drawImage(lightTile(rgb,false),x-w/2,y,w,h);
+      c.globalAlpha=old;
     }
     function lamp(c,nx,ny,rad,rgb,k,watt=1){
       const x=X(nx),y=Y(ny),pr=Math.max(4,view.ax*rad);
@@ -150,13 +175,17 @@ G.ArchivoAmbiente=(()=>{
     }
     function fogLayer(c,t,start,end,layer,s){
       c.save();c.globalCompositeOperation='source-over';
-      const base=[.695,.805,.958][layer],opacity=[.32,.43,.38][layer];
+      const base=[.655,.795,.946][layer],opacity=[.27,.39,.33][layer];
+      const wind=s.wind||0;
       for(let i=start;i<end;i++){
         const p=wisps[i],w=view.ax*p.width*(1+.14*Math.sin(t*.44+p.phase)),
           h=view.ay*p.height*(1+.18*Math.cos(t*.84+p.phase)+.2*s.storm);
-        const cycle=((p.x+t*p.v)%1+1)%1,xx=X(-.32+cycle*1.67),yy=Y(base+p.y+Math.sin(t*.63+p.phase)*.023);
+        const cycle=((p.x+t*p.v)%1+1)%1,xx=X(-.32+cycle*1.67-wind*(.01+layer*.015)),
+          yy=Y(base+p.y+Math.sin(t*.63+p.phase)*.028+wind*.017);
+        if(xx+w/2<0||xx-w/2>width)continue;
         const pool=clamp(1-Math.abs(xx-X(.41))/(.39*view.ax));
-        c.globalAlpha=opacity*(.72+.28*Math.sin(t*.78+p.phase))*(.85+.42*pool*(s.amber??1)+.6*s.flash);
+        const envelope=ease(Math.min(cycle,1-cycle)*12);
+        c.globalAlpha=opacity*envelope*(.73+.27*Math.sin(t*.78+p.phase))*(.78+.51*pool*(s.amber??1)+.7*s.flash);
         c.drawImage(fog,xx-w/2,yy-h*.55,w,h);
       }c.restore();
     }
@@ -203,9 +232,13 @@ G.ArchivoAmbiente=(()=>{
       bone([-8,1,-7,-7,-3,-12,2,-12],1.6,rim);
       ink.fillStyle='#819ca0';ink.fillRect(-7,-1,2,2);ink.fillRect(-1,-2,2,2);
       ink.restore();
-      const scale=Math.min(view.ay/H,height/H*1.25),px=clamp(X(.70-.025*lean),width*.64,width*.84),py=Math.min(Y(.79),height*.83);
+      const scale=Math.min(view.ay/H,height/H*1.25),px=clamp(X(.735-.034*lean),width*.67,width*.84),py=Math.min(Y(.79),height*.83);
       c.save();c.globalAlpha=s.silhouette;
-      glow(c,px,py-117*scale,67*scale,'99,181,211',.23);
+      glow(c,px,py-117*scale,67*scale,'99,181,211',.31);
+      c.save();c.translate(px,py);c.scale(1,-.28);
+      c.globalAlpha=.24*s.silhouette;
+      c.drawImage(shade,-56*scale,-176*scale,112*scale,188*scale);
+      c.restore();
       c.imageSmoothingEnabled=false;
       // Barrier covers the feet. Mist rolls over the shins.
       c.beginPath();c.rect(0,0,width,Math.min(Y(.738),height*.795));c.clip();
@@ -227,7 +260,9 @@ G.ArchivoAmbiente=(()=>{
         const u=(t*.024+i/3)%1;
         d.drawImage(fog,X(-.15+u*1.02),Y(.18+i*.058),view.ax*.40,view.ay*.16);
       }
-      if(!k){d.restore();return;}
+      // When storms are off, the scripted encounter is a brief local
+      // power surge without weather effects or a thunder cue.
+      if(!k||s.weather===false){d.restore();return;}
       d.globalAlpha=1;
       const seed=s.lightningSeed??.5,origin=.335+seed*.26;
       let n=(seed*2147483647|0)+3;
@@ -257,30 +292,39 @@ G.ArchivoAmbiente=(()=>{
     }
     function rain(s,rig,ax,ay,aw,ah){
       if(s.storm<=.01)return;
-      const t=s.time,amt=s.storm;
-      // Three depth bands, three stroke calls. Perspective determines
-      // apparent speed, streak length, and which drops pass behind the actor.
+      const t=s.time,amt=s.storm,wind=s.wind||0;
+      // The streak and the ring share a single trajectory. Position at
+      // impact is stable until the next drop, including when the wind shifts.
+      const scaled=view.ax/W;
+      const slant=.205+.113*wind;
       for(let band=0;band<3;band++){
-        const c=band===2?f:d,span=[.017,.039,.065][band];
-        c.save();c.lineWidth=Math.max(.6,view.ax/W*(.63+.39*band));
-        c.strokeStyle='rgba(172,216,242,'+amt*(.24+.045*band+.36*s.flash)+')';
+        const c=band===2?f:d,span=[.02,.044,.067][band];
+        c.save();c.lineWidth=Math.max(.65,scaled*(.66+.38*band));
+        c.strokeStyle='rgba(172,216,242,'+amt*(.29+.044*band+.39*s.flash)+')';
         c.beginPath();
         for(let i=band;i<drops.length;i+=3){
-          const p=drops[i],y=(p.y+t*(.69+band*.53)*p.v)%1;
-          const x=(p.x-y*.144+.019*Math.cos(.92*t+p.p)+1)%1;
+          const p=drops[i],cycle=p.p+t*(.7+band*.38)*p.v;
+          const age=cycle%1,x=width*((p.x+Math.floor(cycle)*.618034)%1);
+          const ground=height*(.79+band*.064+p.y*.079);
           const l=span*height*p.v;
-          if(band===2&&Math.abs(x-.50)<.115&&y<.78)continue;
-          c.moveTo(x*width,y*height);c.lineTo(x*width-l*.23,y*height+l);
+          if(age>=.75){
+            // Batch crests into the same stroke as their depth band.
+            const u=(age-.75)*4;
+            if(i%2||u>.86)continue;
+            const radius=scaled*(1+u*(7+band*5));
+            c.moveTo(x+radius,ground);
+            c.ellipse(x,ground,radius,radius*.2,0,0,Math.PI*2*(1-u*u));
+            if(u<.27){
+              c.moveTo(x-2,ground);c.lineTo(x-5*scaled,ground-u*22*scaled);
+              c.moveTo(x+2,ground);c.lineTo(x+4*scaled,ground-u*16*scaled);
+            }
+            continue;
+          }
+          const y=ground*age/.75,xx=x+(ground-y)*slant;
+          if(band===2&&Math.abs(xx-width*.50)<aw*.36&&y>ay&&y<ay+ah*.38)continue;
+          c.moveTo(xx+l*slant,y-l);c.lineTo(xx,y);
         }
         c.stroke();c.restore();
-      }
-      // Expanding ellipses on the tarmac, bright crests close to the lamps.
-      for(let i=0;i<35;i++){
-        const p=drops[i],age=(p.p+t*1.7*p.v)%1,x=X(p.x),y=Y(.83+.17*p.y);
-        const radius=(2+age*13)*view.ax/W,shade=age<.25?'220,242,255':'161,212,241';
-        f.strokeStyle='rgba('+shade+','+amt*(1-age)*.61+')';
-        f.lineWidth=Math.max(.75,view.ax/W);
-        f.beginPath();f.ellipse(x,y,radius,radius*.19,0,0,Math.PI*2);f.stroke();
       }
       const hits=rig?.rainHits;
       if(!hits?.length)return;
@@ -291,7 +335,7 @@ G.ArchivoAmbiente=(()=>{
         f.globalAlpha=amt*.82*(1-age/.55);
         for(let k=-1;k<=1;k+=2){
           const size=Math.max(1,2*ah/475);
-          f.fillRect(ax+aw*x/212+k*age*aw*.17,ay+ah*y/475-ah*.04*Math.sin(Math.PI*age/.55)*p.v,size,size);
+          f.fillRect(ax+aw*x/212+(k*.17-slant*.32)*age*aw,ay+ah*y/475-ah*.04*Math.sin(Math.PI*age/.55)*p.v,size,size);
         }
       }
       f.restore();
@@ -345,7 +389,7 @@ G.ArchivoAmbiente=(()=>{
       const t=s.time;
       for(const p of dust){
         const z=(p.s-.7)/.9,u=(p.y+t*p.v*(.6+z))%1;
-        const nx=.10+p.x*.8+.038*Math.sin(p.p+t*(.6+z))+.018*Math.cos(t*1.8+p.p);
+        const nx=.10+p.x*.8+.038*Math.sin(p.p+t*(.6+z))+.018*Math.cos(t*1.8+p.p)-.047*z*(s.wind||0);
         const ny=.1+u*.82+Math.sin(p.p+t*.74)*.016;
         const dist=Math.abs(nx-(.52-(ny-.1)*.28));
         const beam=clamp(1-dist/(.1+ny*.25))*k;
@@ -373,7 +417,7 @@ G.ArchivoAmbiente=(()=>{
       glow(d,X(.695),Y(.21),view.ax*.135,'6,18,28',.66*(1-blue));
       // Lighting is painted onto the environment, with an independently animated shaft.
       d.save();d.globalCompositeOperation='screen';
-      d.globalAlpha=k;d.drawImage(beamTexture,view.ox,view.oy,view.ax,view.ay);d.globalAlpha=1;
+      d.globalAlpha=k*(.82+.06*s.storm);d.drawImage(beamTexture,view.ox,view.oy,view.ax,view.ay);d.globalAlpha=1;
       sweep(t,blue,still);
       lamp(d,.52,.117,.17,'255,181,72',k,1.4);
       d.fillStyle='rgba(255,221,137,'+k*.94+')';d.beginPath();d.ellipse(X(.52),Y(.124),view.ax*.047,view.ay*.009,0,0,Math.PI*2);d.fill();lamp(d,.695,.21,.11,'100,200,250',blue);
@@ -382,9 +426,12 @@ G.ArchivoAmbiente=(()=>{
       lamp(d,.77,.411,.062,'255,38,18',red);lamp(d,.831,.568,.103,'255,49,22',intensity(t,.8,true),1.15);
       for(const nx of [.278,.378,.643,.724])lamp(d,nx,.727,.041,'255,181,81',k,.88);
       for(const [nx,col,v] of [[.45,'255,174,75',k],[.61,'107,194,250',blue],[.79,'255,45,24',red]]){
-        for(let i=0;i<14;i++){
-          const y=.815+i*.012+(still?0:Math.sin(t*2.7+i*.72)*.0036),w=view.ax*(.025+.004*i)*(1+.26*Math.sin(i*4.1+t*1.8));
-          streak(d,X(nx+Math.sin(i*1.9+t*.42)*.014),Y(y),w,Math.max(2,view.ay*(.035+s.storm*.016)),col,v*(.19+.22*Math.sin(i*2.1+t*2.2)**2));
+        for(let i=0;i<16;i++){
+          const y=.813+i*.012+(still?0:Math.sin(t*2.7+i*.72)*.0036),w=view.ax*(.020+.003*i)*(1+.44*Math.sin(i*4.1+t*1.8));
+          const x=X(nx+Math.sin(i*1.9+t*.42)*.011+Math.sin(t*3+i*.7)*.008*s.storm);
+          const shimmer=v*(.12+.29*Math.sin(i*2.1+t*2.2)**2);
+          streak(d,x,Y(y),w,Math.max(2,view.ay*(.03+s.storm*.012)),col,shimmer);
+          if(i%2)streak(d,x,Y(y),w*1.65,view.ay*.007,col,shimmer*.88);
         }
       }
       d.restore();
@@ -410,10 +457,10 @@ G.ArchivoAmbiente=(()=>{
       r.save();r.translate((width-reflectedWidth)*.5,feet+ah*.32);r.scale(1,-.32);r.globalAlpha=.48;
       // Only the bottom portion falls inside the visible strip of water.
       // Disturb the reflected light, never the operator sprite itself.
-      const step=12;
-      for(let bottom=actor.height;bottom>actor.height*.55;bottom-=step){
+      const step=9,visibleBottom=actor.height*(1-(height-feet)/(.32*ah));
+      for(let bottom=actor.height;bottom>visibleBottom;bottom-=step){
         const i=(actor.height-bottom)/step;
-        const shift=ripple*aw*(Math.sin(i*2.7+s.time*4)+.6*Math.sin(i*.8-s.time*6));
+        const shift=ripple*aw*(Math.sin(i*2.7+s.time*4)+.6*Math.sin(i*.8-s.time*6))*(.29+Math.min(.71,i*.11));
         r.drawImage(actor,0,bottom-step,actor.width,step,shift,(bottom-step)*ah/actor.height,reflectedWidth,step*ah/actor.height+.45);
       }
       r.restore();
@@ -424,8 +471,15 @@ G.ArchivoAmbiente=(()=>{
       glow(r,0,0,aw*.62,'1,8,14',.76);
       r.restore();
       for(const [x,y] of rig?.feet||[]){
-        r.save();r.translate(ax+aw*x/212,ay+ah*y/475-1);r.scale(1,.24);
-        glow(r,0,0,aw*.23,'0,4,11',.94);
+        const planted=ease((y-446)/19);
+        r.save();r.translate(ax+aw*x/212,ay+ah*Math.max(461,y)/475-1);
+        // A roof lamp and the tower's sweeping light cast shadows away
+        // from their respective sources. Lifted boots lose contact.
+        const sweep=still?0:Math.sin(.47*s.time),key=s.amber??.88;
+        r.save();r.rotate((x-106)*.002-.05*sweep);r.scale(1,.25);
+        glow(r,aw*(-.18+.08*sweep),aw*.07,aw*.43,'0,4,11',(.25+.2*(s.blue??.85)+.41*s.flash)*(.6+.4*planted));
+        r.restore();r.scale(1,.21);
+        glow(r,0,0,aw*.27,'0,4,11',.45+.55*planted*key);
         r.restore();
       }
       // Move cold vapor from the animated respirator. Each sequence has a different rhythm.
@@ -452,7 +506,7 @@ G.ArchivoAmbiente=(()=>{
       for(const p of steam){
         p.life+=dt;
         const v=clamp(p.life/p.max),sz=p.size*(.28+v*1.97);
-        p.x+=(p.vx+v*aw*(.11*Math.sin(s.time*2)-s.storm*.28))*dt;
+        p.x+=(p.vx+v*aw*(.11*Math.sin(s.time*2)-s.storm*(.23+.21*(s.wind||0))))*dt;
         p.y+=(p.vy+ah*(Math.sin(9*p.life+p.phase)*.034-v*.053))*dt;
         p.vx*=Math.exp(-dt*1.6);
         f.save();f.translate(p.x,p.y);f.rotate(p.spin*p.life);

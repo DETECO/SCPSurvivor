@@ -31,6 +31,49 @@ test('three separate breath profiles: normal, long and double short',()=>{
   assert.ok(p[1].puffs[0].count>p[0].puffs[0].count);
   assert.equal(p[2].puffs.length,2);assert.ok(p[2].puffs[1].delay>p[2].puffs[0].duration);
 });
+test('opening rain, variable wind and immediate weather opt-out even after a flash',()=>{
+  const director=load().director;
+  const wet=director(()=>.5),dry=director(()=>.5);
+  assert.ok(wet.advance(0).storm>.5);
+  assert.equal(dry.advance(0,{weather:false}).storm,0);
+  const wind=[];
+  for(let i=0;i<500;i++){
+    const f=wet.advance(1/30);
+    wind.push(f.wind);
+    assert.ok(f.storm>0);
+    if(f.flashed)break;
+  }
+  assert.ok(wind.length<500&&Math.min(...wind)<0&&Math.max(...wind)>0);
+  assert.ok(wind.every(w=>Math.abs(w)<=1));
+  for(let i=0;i<100;i++){
+    const muted=wet.advance(.05,{weather:false});
+    assert.equal(muted.storm,0);
+    assert.equal(muted.thunder,false);
+    assert.equal(muted.weather,false);
+  }
+  assert.ok(wet.advance(.05,{weather:true}).storm>0);
+});
+test('light textures are reused across frames after the initial render',()=>{
+  let allocated=0;
+  const gradient={addColorStop(){}};
+  function canvas(){
+    const ctx=new Proxy({
+      globalAlpha:1,createRadialGradient(){allocated++;return gradient},
+      createLinearGradient(){return gradient},
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})
+    },{get(o,k){return k in o?o[k]:()=>{};}});
+    return {setAttribute(){},getContext:()=>ctx};
+  }
+  const api=load({document:{createElement:canvas},window:{devicePixelRatio:1,matchMedia:()=>({matches:false})}});
+  const env=api.create({clientWidth:390,clientHeight:300,append(){},classList:{add(){}}},{width:216,height:285});
+  const body={lit:true,breathVisible:false,feet:[[55,465],[146,465]]};
+  const f=env.advance(.05);
+  env.paint(f,body,.05,'');
+  const initial=allocated;
+  for(let i=0;i<8;i++)env.paint(f,body,.05,'');
+  assert.ok(initial>0);
+  assert.equal(allocated,initial);
+});
 test('layer renderer draws live operator reflection and fog, suspends and resizes',()=>{
   const calls=[];
   const gradient={addColorStop(){}};

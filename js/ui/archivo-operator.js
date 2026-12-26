@@ -33,48 +33,55 @@ G.ArchivoOperator=(()=>{
     const medic=role==='medic',react=action==='lookBack',radio=action==='radio',kit=action==='kit',
       reload=action==='reload',scan=action==='scan',armed=react||reload||action==='draw'||action==='holster';
     const rise=(a,b)=>step((t-a)/(b-a)),pulse=(a,b,c,d)=>rise(a,b)-rise(c,d);
-    const phase=time*1.82,breath=sin(phase-.46)+.14*sin(phase*2);
+    // Vary breath depth and stagger hips, shoulders, hands and gear.
+    const phase=time*1.72+.24*sin(time*.88);
+    const breath=sin(phase-.46)+.15*sin(phase*2),wind=light.wind||0;
+    const weight=sin(.77*time+.35)+.24*sin(1.65*time);
+    const settle=react?sin((t-.41)*PI*7)*pulse(.32,.45,.47,.66):0;
+    const tension=react?pulse(.04,.21,.72,.97):0;
     const head=react?pulse(.015,.34,.69,.95):0,chest=react?pulse(.075,.414,.625,.93):0;
     const hips=react?pulse(.12,.44,.59,.896):0;
     const brace=react?pulse(.01,.155,.78,.99):0,check=scan?sin(t*PI*2)*sin(PI*t):0;
     const handle=armed||radio||kit?pulse(.02,.29,.7,.99):0;
     const notice=step(((light.entityAge||0)-1.22)/1.23)*(react?1-rise(0,.25):light.silhouette||0);
-    const yaw=.47+chest*1.87+check*.18-handle*.085+.024*sin(time*1.1)+.075*notice;
-    const pelvis=.35+hips*1.77,look=.62+head*1.88+check*.76+.21*notice+.055*sin(time*.81)
+    const sway=sin(time*.77-.34)*(1-brace);
+    const yaw=.50+chest*1.84+.042*sway+.042*settle+check*.18-handle*.085+.024*sin(time*1.1)+.075*notice;
+    const pelvis=.35+hips*1.77-.037*sway,look=.62+head*1.88+.075*settle+check*.76+.21*notice+.055*sin(time*.81)
       +(react?.18*sin(t*PI*6)*pulse(.36,.47,.6,.75):0);
     const stride=react?pulse(.12,.275,.74,.89):0,trail=react?pulse(.26,.43,.602,.744):0;
-    const lean=-6*(stride-trail)+2.1*sin(time*.93)+3*(1-hips);
-    const root=[lean,211+brace*8+handle*2+abs(lean)*.29,0],belt=frame(root,pelvis);
-    const shoulder=[lean+2+chest*5,root[1]-103-breath*2.65-notice*2,3+brace*2];
-    const torso=frame(shoulder,yaw,-.03-brace*.09,.018*sin(time*.92)-handle*.026+.033*(1-chest));
+    const lean=-10*(stride-trail)+4.1*weight*(1-brace)+3*(1-hips)+2*settle;
+    const root=[lean,211+brace*9+handle*2+lean*lean*.018,1+brace*3],belt=frame(root,pelvis,0,.025*sway);
+    const shoulder=[lean+3+chest*6-1.4*sway,root[1]-103-breath*2.65-notice*2,3+brace*2];
+    const torso=frame(shoulder,yaw,-.045-brace*.095+.014*breath,.026*sin(time*.92)-handle*.042+.045*(1-chest)+.03*settle);
     const neck=point(torso,0,-58,3);
     const skull=frame(neck,look,-.024+breath*.021-((reload||kit) ? .25*handle : brace*.075)+check*.055,.025*check);
     const legs=[-1,1].map(side=>{
       const f=side===1?stride:trail,angle=.39+side*.33+(1.83-side*.21)*f;
-      const lift=13*sin(f*PI);
-      const ankle=[side*(48-f*81),435-lift,side*(-19-f*31)];
+      const lift=(side>0?11:8)*sin(f*PI);
+      const arc=sin(f*PI);
+      const ankle=[side*(48-f*81)+arc*8,435-lift,side*(-19-f*31-arc*22)];
       const boot=frame(ankle,angle,lift*.009);
       const hip=point(belt,side*30,14,0),knee=bend(hip,ankle,forward(angle),112,108);
       return {side,ankle,boot,hip,knee,angle};
     });
-    const right=point(torso,-64,4,1),left=point(torso,64,4,1);
-    const rest=point(torso,-81,151,18+4*sin(time*1.1)),restL=point(torso,81,148,31+3*sin(time*.87));
+    const right=point(torso,-62,6-6*handle,2+7*tension),left=point(torso,62,6-3*tension,1+7*tension);
+    const rest=point(torso,-78+2*sway,154+breath,18+6*sin(time*1.1)),restL=point(torso,78,146-1.2*breath,33+5*sin(time*.87));
     const sheath=point(belt,-65,-1,19);
-    const high=react?pulse(.29,.45,.64,.8):0;
+    const high=react?pulse(.26,.46,.63,.81):0;
     const handUp=armed?pulse(.18,.37,.69,.86):0;
     const inHand=armed&&t>=.18&&t<.86;
     // At each transfer the trigger hand and weapon share the holster anchor.
     let hand=rest,support=restL,gunYaw=yaw,gunPitch=0,mag=0;
     if(armed){
       const reach=pulse(0,.18,.86,1),clear=pulse(.18,.29,.77,.86);
-      const pointAim=point(torso,reload?-9:-24,react?45-54*high:reload?47:66,react?108+23*high:reload?91:94);
-      hand=mix(mix(rest,sheath,reach),add(sheath,[0,-46,1]),clear);
+      const pointAim=point(torso,reload?-9:-24,react?45-54*high+3*settle:reload?43:63+2*breath,react?106+22*high:reload?93:102);
+      hand=mix(mix(rest,sheath,reach),point(belt,-73,-52,23),clear);
       hand=mix(hand,pointAim,pulse(.255,.42,.635,.806));
-      gunYaw=pelvis+(yaw-pelvis)*handUp+(react?-.085:.42)*handUp;
-      gunPitch=handUp*(react?1.02+.54*high:reload?1.39:.99);
+      gunYaw=pelvis+(yaw-pelvis)*handUp+(react?-.085+.05*settle:reload?.52:.67)*handUp;
+      gunPitch=handUp*(react?1.02+.54*high-.04*settle:reload?1.39:1.03+.044*breath);
       mag=reload?pulse(.46,.54,.565,.635):0;
-      const meet=reload?pulse(.29,.45,.65,.79):react?pulse(.235,.421,.65,.766):0;
-      support=mix(restL,point(frame(hand,gunYaw),13,reload?18+mag*26:6,reload?-5:4),meet);
+      const meet=reload?pulse(.26,.45,.65,.79):react?pulse(.235,.421,.65,.766):pulse(.31,.495,.635,.77);
+      support=mix(restL,point(frame(hand,gunYaw,gunPitch),14,9,reload?-23-mag*26:-7),meet);
     }else if(radio||kit){
       hand=mix(rest,point(torso,-54,81,40),pulse(0,.2,.82,1));
       hand=mix(hand,radio?point(skull,-34,27,43):point(torso,-13,60,81),pulse(.17,.365,.645,.86));
@@ -82,11 +89,13 @@ G.ArchivoOperator=(()=>{
     }
     const arms=[-1,1].map(side=>{
       const a=side<0?right:left,b=side<0?hand:support;
-      const pole=point(frame([0,0,0],yaw),side*(.62+.38*handle),.9,-.65);
+      const pole=point(frame([0,0,0],yaw),side*(.42+.38*handle),.75+.2*handUp,-.74+.38*handUp);
       const elbow=bend(a,b,pole,82,78);
-      return {a,b,side,elbow};
+      const close=side<0?(armed?pulse(.10,.185,.855,.94):handle):kit||armed?pulse(.32,.46,.64,.79):0;
+      return {a,b,side,elbow,close};
     });
-    return {medic,belt,torso,skull,legs,arms,yaw,look,pelvis,radio,kit,handle,mag,handUp,
+    const swing=.07*sin(phase-.8)+wind*.13+.24*(stride-trail)-.09*settle;
+    return {medic,belt,torso,skull,legs,arms,yaw,look,pelvis,radio,kit,handle,mag,handUp,swing,
       gun:frame(inHand?hand:sheath,gunYaw,gunPitch),weaponInHand:inHand,
       back:cos(look)<0,lit:true,breathVisible:cos(look)>.04,
       feet:legs.map(l=>screen(point(l.boot,0,30,5))),
@@ -116,7 +125,7 @@ G.ArchivoOperator=(()=>{
       const lit=max(0,-nx*.52-ny*.82+nz*.22)*amber;
       const rim=max(0,nx*.88-ny*.42-nz*.09)*(blue*.88+flash*1.8);
       const spec=max(0,-.41*nx-.59*ny+.696*nz)**14*(metal+wet*.32)*amber;
-      const fill=.29+.39*nz+.17*flash+.12*blue+lit*.73+rim*.36;
+      const fill=.30+.35*nz+.17*flash+.12*blue+lit*.73+rim*.36;
       const emit=metal<0;
       const R=emit?(base>>16):(base>>16)*fill+lit*32+rim*5+red*max(nx,0)*12+spec*131;
       const G=emit?((base>>8)&255):((base>>8)&255)*fill+lit*15+rim*28+spec*100;
@@ -134,6 +143,7 @@ G.ArchivoOperator=(()=>{
         let h=Math.imul(ix+seed*197,374761393)^Math.imul(iy,668265263);
         h=Math.imul(h^(h>>>13),1274126177)>>>0;
         let grain=emit?((h&7)-3):((h&15)-7)+(h%47===1?metal*26:0);
+        if(!emit&&metal<.24)grain+=((ix+iy)&1)?3:-3;
         if(!emit&&metal>.45&&wet>.18&&(h&127)<3)grain+=wet*(24+19*sin(clock*4+ix));
         color[i]=0xff000000|(min(255,max(0,B+grain))<<16)|(min(255,max(0,G+grain))<<8)|min(255,max(0,R+grain));
       }
@@ -262,8 +272,15 @@ G.ArchivoOperator=(()=>{
         for(let j=-1;j<=1;j++)box(T,j*7,17,-83,4,5,2,accent,0,-1);
       }
       box(T,48,1,-40,20,45,20,ink,3);
-      box(T,48,-49,-40,4,64,4,band);
-      box(T,48,-79,-40,5,6,5,steel);
+      const aerial=frame(point(T,48,-17,-40),yaw,.08,p.swing*.55);
+      box(aerial,0,-32,0,4,64,4,band);
+      box(aerial,0,-62,0,5,6,5,steel);
+      for(const side of [-1,1]){
+        const web=frame(point(T,side*47,84,59),yaw,.08,side*.075+p.swing);
+        box(web,0,16,1,9,33,4,cloth,1,.08);
+        box(web,0,28,1,11,7,6,trim,1,.6);
+        box(web,0,31,4,6,2,2,rubber);
+      }
       // Helmet crown, acoustic cups, face seal and luminous curved visor.
       box(T,0,-21,0,66,43,65,rubber,18);
       box(F,0,5,0,66,56,68,ink,17);
@@ -316,9 +333,9 @@ G.ArchivoOperator=(()=>{
       box(U,0,0,-5,14,19,36,rubber,3);
       box(U,0,0,-16-26*p.mag,11,14,24,slate,2);
       box(U,0,0,-28-26*p.mag,14,18,5,ink);
-      for(const {side:s,a,b,elbow:e} of p.arms){
+      for(const {side:s,a,b,elbow:e,close} of p.arms){
         const A=limb(a,e,forward(yaw)),B=limb(e,b,forward(yaw));
-        box(A,0,1,0,39,83,43,cloth,12,.1,.81);
+        box(A,0,1,0,38,84,41,cloth,12,.1,.79);
         box(A,0,-25,0,45,48,54,rubber,13);
         box(A,s*4,-27,1,44,40,54,armor,12,.64);
         box(A,s*5,-46,0,36,6,44,trim,8);
@@ -330,14 +347,24 @@ G.ArchivoOperator=(()=>{
         }
         for(const y of [3,17])box(A,0,y,0,39,7,43,band,8);
         box(A,0,36,0,37,28,42,ink,10);
-        box(B,0,-5,0,36,69,41,band,9,.15,.76);
+        box(B,0,-5,0,34,70,39,cloth,9,.15,.71);
         box(B,s*10,-9,4,19,44,35,armor,6,.56,.84);
         for(const y of [-23,13,23])box(B,0,y,0,34,7,38,rubber,7);
-        const H=frame(b,yaw+(s<0?.21:-.21),s<0?p.handUp*1.24:0);
-        box(H,0,0,0,24,29,30,ink,7);
-        box(H,s*10,0,1,10,22,25,band,4);
-        for(let j=0;j<4;j++)box(H,-s*4,9,10-j*6,19,12,5,cloth,2);
-        box(H,-s*10,-3,10,12,17,11,slate,4);
+        // Knuckles roll with the wrist. Fingers curl around the grip before it moves.
+        const H=s<0&&p.weaponInHand?p.gun:
+          frame(b,yaw+s*(-.21+.1*close),s<0?p.handUp*1.24:.48*close,-s*.12);
+        if(s<0&&!p.weaponInHand&&!p.kit&&!p.radio){
+          for(let j=1;j<4;j++)H[j]=unit(mix(H[j],p.gun[j],close));
+        }
+        box(H,0,-3,0,21,24,26,ink,6);
+        box(H,s*9,-3,0,8,19,24,band,3);
+        for(let j=0;j<4;j++){
+          const z=9-j*6,tip=10+sin(j*1.15)*3-5*close;
+          box(H,s*4,6,z,13,12,5,rubber,1);
+          box(H,s*10,4,z,5,7,5,trim,1,.28);
+          box(H,-s*(2+close*3),tip,z,10+close*5,10,5,cloth,2);
+        }
+        box(H,-s*9,-5,10,11,16,10,slate,3);
         if(s<0&&p.handle>.32){
           if(p.radio){
             box(H,0,-12,7,20,42,22,ink,4);

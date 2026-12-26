@@ -317,7 +317,23 @@ G.TechnicalUI = (() => {
     if (s.phase === 'finished') {
       const r = s.result;
       el('result-title').textContent = r.reason === 'extracted' ? 'Extracción completada' : 'Has caído';
-      el('result-info').textContent = `Sector ${r.sector} · ${r.kills} bajas · Nivel ${r.level} · ${r.wavesCompleted} oleadas · Jefes: ${r.bossesDefeated} vencidos / ${r.bossesEvaded} evadidos · ${G.U.mmss(r.elapsed)}. Esta prueba no concede recompensas persistentes.`;
+      const info = el('result-info');
+      const rows = [['Sector',r.sector],['Tiempo',G.U.mmss(r.elapsed)],['Bajas',r.kills],
+        ['Nivel',r.level],['Oleadas',r.wavesCompleted],['Jefes vencidos',r.bossesDefeated],['Jefes evadidos',r.bossesEvaded]];
+      const signature = JSON.stringify(rows);
+      if (info.dataset.signature !== signature) {
+        info.dataset.signature = signature;
+        info.replaceChildren();
+        for (const [title,value] of rows) {
+          const row = document.createElement('span'), count = document.createElement('strong');
+          count.textContent = value;
+          row.append(title+' ',count);
+          info.append(row);
+        }
+        const note = document.createElement('small');
+        note.textContent = 'Esta prueba no concede recompensas persistentes.';
+        info.append(note);
+      }
       for (const id of ['field-controls', 'field-status', 'scene-hud']) el(id).hidden = true;
     }
   }

@@ -112,7 +112,7 @@ G.OperationsMenu = (() => {
       </div>
     </div>
     <section class="operations-screen" data-screen="soldiers" hidden aria-labelledby="operations-soldiers-title">
-      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-soldiers-title">Soldados</h2><p>Elige a quién llevarás a la expedición.</p></div></div>
+      <div class="operations-subhead"><div><h2 id="operations-soldiers-title">Soldados</h2><p>Elige a quién llevarás a la expedición.</p></div></div>
       <div class="operations-soldier-layout">
         <div class="operations-role-cards operations-role-cards-large" aria-label="Elegir soldado">
           <button class="operations-role-card" type="button" data-role="guard" aria-pressed="false"><canvas class="operations-preview-canvas operations-mini-preview" data-role="guard" width="112" height="104" aria-hidden="true"></canvas><span>Guardia</span><small>Sprint</small></button>
@@ -122,28 +122,33 @@ G.OperationsMenu = (() => {
           <div class="operations-detail-stage"><canvas class="operations-preview-canvas operations-soldier-preview" data-role="selected" width="180" height="190" aria-label="Vista del soldado elegido"></canvas><p class="operations-selected-name"></p><p class="operations-selected-ability"></p></div>
           <div class="operations-detail-card"><h3>Habilidad</h3><p class="operations-detail-ability"></p></div>
           <div class="operations-detail-card"><span>Vida base</span><strong class="operations-health"></strong></div>
-          <div class="operations-detail-card"><button class="operations-detail-weapon" type="button" data-open-screen="weapons"><span>Arsenal visual aprobado</span><strong class="operations-weapon-name"></strong><small>Ver catálogo de armas</small></button></div>
+          <div class="operations-detail-card"><button class="operations-detail-weapon" type="button" data-open-screen="weapons"><span>Arma inicial</span><strong class="operations-weapon-name"></strong><small>Ver catálogo de armas</small></button></div>
         </div>
       </div>
-      <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button><button type="button" class="operations-confirm" data-confirm-soldier>Confirmar Guardia</button></div>
+      <div class="operations-footer-actions"><button type="button" class="operations-confirm" data-confirm-soldier>Confirmar Guardia</button></div>
     </section>
     <section class="operations-screen" data-screen="weapons" hidden aria-labelledby="operations-weapons-title">
-      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-weapons-title">Armas aprobadas</h2><p>Vista previa de diseños y de la fusión F24.</p></div></div>
+      <div class="operations-subhead"><div><h2 id="operations-weapons-title">Armas aprobadas</h2><p>Vista previa de diseños y de la fusión F24.</p></div></div>
       <div class="operations-weapon-grid"></div>
-      <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button></div>
     </section>
     <section class="operations-screen" data-screen="guide" hidden aria-labelledby="operations-guide-title">
-      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-guide-title">Guía de expedición</h2><p>Un solo recorrido por cuatro sectores.</p></div></div>
+      <div class="operations-subhead"><div><h2 id="operations-guide-title">Guía de expedición</h2><p>Un solo recorrido por cuatro sectores.</p></div></div>
       <div class="operations-practice-grid">
         <article class="operations-practice-card"><span class="operations-icon" aria-hidden="true">01</span><strong>Complejo Liminal</strong><small>Entra con tu soldado y tu arma. Después recorrerás la Dársena, el Invernadero y el Archivo en orden variable.</small></article>
         <article class="operations-practice-card"><span class="operations-icon" aria-hidden="true">02</span><strong>Avanza por la puerta</strong><small>Derrota al Custodio y cruza cuando se abra la puerta a los cinco minutos. Conservas tu equipo. Las grietas te devuelven a la misma zona.</small></article>
       </div>
-      <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button></div>
+      <h3 class="archivo-section-title">Expedientes de entidades</h3>
+      <div class="archivo-sectors" role="group" aria-label="Expedientes por sector">
+        <button type="button" data-dossier="m01">Liminal</button>
+        <button type="button" data-dossier="m02">Dársena</button>
+        <button type="button" data-dossier="m03">Invernadero</button>
+        <button type="button" data-dossier="m04">Archivo</button>
+      </div>
+      <div class="archivo-threats" aria-live="polite"></div>
     </section>
     <section class="operations-screen" data-screen="settings" hidden aria-labelledby="operations-settings-title">
-      <div class="operations-subhead"><button type="button" class="operations-back" data-open-screen="home" aria-label="Volver al menú">‹</button><div><h2 id="operations-settings-title">Ajustes</h2><p>Audio, ambiente, rendimiento y controles.</p></div></div>
+      <div class="operations-subhead"><div><h2 id="operations-settings-title">Ajustes</h2><p>Audio, ambiente, rendimiento y controles.</p></div></div>
       <div class="operations-settings-display"></div>
-      <div class="operations-footer-actions"><button type="button" data-open-screen="home">Volver</button></div>
     </section>`;
   }
 
@@ -179,13 +184,67 @@ G.OperationsMenu = (() => {
     }
   }
 
+  // The briefing screens share one dock. The home controls stay in place.
+  function mountDock() {
+    const dock = document.createElement('nav');
+    dock.className = 'archivo-dock';
+    dock.setAttribute('aria-label','Navegación de archivo');
+    const home = root.querySelector('[data-armory-back]') || document.createElement('button');
+    home.type = 'button';
+    home.className = 'operations-back';
+    home.setAttribute('aria-label','Inicio');
+    if (!home.hasAttribute('data-armory-back')) home.dataset.openScreen = 'home';
+    home.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M3 21 24 4l21 17-5 6-3-3v19H27V30h-6v13H11V24l-3 3Z"/></svg><span>Inicio</span>';
+    dock.append(home);
+    for (const entry of root.querySelectorAll('.operations-nav button')) dock.append(entry.cloneNode(true));
+    root.append(dock);
+    return dock;
+  }
+
+  function dossiers(key) {
+    const data = G.MonstruosUmbral;
+    const tips = {
+      dash:'Carga en línea recta. Sal de la franja antes del impacto.',
+      sector:'Ataque en abanico. Rodea el costado o retrocede.',
+      projectile:'Lanza un proyectil. Cambia de dirección al ver el aviso.',
+      pulse:'Pulso de proximidad. Sal del círculo de peligro.',
+      double:'Dos golpes. Espera el segundo antes de acercarte.',
+      lane:'Golpe frontal. Esquiva hacia un costado.',
+      arc:'Barrido en arco. Mantén la distancia durante el ataque.'
+    };
+    return (data?.pools[key] || []).map(id => {
+      const enemy = data.defs[id], kind = G.MonstruosUmbralAI?.profiles[id]?.kind;
+      return `<article class="archivo-threat"><i aria-hidden="true"><img alt="" src="assets/monstruos-umbral/32/${id}/Attack.png"></i><div><h3>${escapeHtml(enemy.name)}</h3><p>${tips[kind] || 'Observa el aviso de ataque.'}</p></div></article>`;
+    }).join('');
+  }
+  function showDossier(key) {
+    const list = root.querySelector('.archivo-threats');
+    if (list.dataset.map === key) return;
+    list.dataset.map = key;
+    list.innerHTML = dossiers(key);
+    for (const button of root.querySelectorAll('[data-dossier]'))
+      button.setAttribute('aria-pressed',String(button.dataset.dossier === key));
+  }
+
   function setScreen(next) {
     if (!['home', 'soldiers', 'weapons', 'guide', 'settings'].includes(next)) return false;
     screen = next;
     for (const node of root.querySelectorAll('.operations-screen')) node.hidden = node.dataset.screen !== screen;
     update(); syncPreview();
-    const heading = root.querySelector(`[data-screen="${screen}"] h2`);
-    heading?.focus?.({ preventScroll: true });
+    const dock = root.querySelector('.archivo-dock');
+    dock.hidden = screen === 'home';
+    for (const button of dock.querySelectorAll('[data-open-screen]')) {
+      if (button.dataset.openScreen === screen) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    }
+    if (screen === 'guide') showDossier(root.querySelector('.archivo-threats').dataset.map || 'm01');
+    const visible = root.querySelector(`[data-screen="${screen}"]`);
+    visible.scrollTop = 0;
+    const heading = visible.querySelector('#armory-014 h2') || visible.querySelector('h2');
+    if (heading && screen !== 'home') {
+      heading.tabIndex = -1;
+      heading.focus({preventScroll:true});
+    } else if (dock.contains(document.activeElement)) byId('btn-technical-start')?.focus({preventScroll:true});
     return true;
   }
 
@@ -211,7 +270,7 @@ G.OperationsMenu = (() => {
     image.hidden = !equipped;
     if (equipped) image.src = G.Armory014.imageFor(equipped);
     const summary = catalog.length ? `${catalog.length} diseños · ${catalog.filter(card => card.selectable).length} equipables` : 'Ver catálogo';
-    for (const node of root.querySelectorAll('.operations-weapon-name')) node.textContent = summary;
+    for (const node of root.querySelectorAll('.operations-weapon-name')) node.textContent = equipped?.name || summary;
     for (const button of root.querySelectorAll('.operations-role-card')) button.setAttribute('aria-pressed', String(button.dataset.role === role));
   }
 
@@ -416,8 +475,17 @@ G.OperationsMenu = (() => {
     if (graphics) { graphics.hidden = false; root.querySelector('.operations-settings-display').append(graphics); }
     buildApprovedWeaponCards();
     mountArmory();
+    mountDock();
+    root.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && screen !== 'home' && !event.defaultPrevented && event.target.tagName !== 'SELECT') {
+        event.preventDefault();
+        setScreen('home');
+      }
+    });
 
     root.addEventListener('click', event => {
+      const dossier = event.target.closest('[data-dossier]');
+      if (dossier) { showDossier(dossier.dataset.dossier); return; }
       const role = event.target.closest('[data-role]');
       if (role && root.contains(role)) { selectSoldier(role.dataset.role); return; }
       const confirm = event.target.closest('[data-confirm-soldier]');
@@ -441,6 +509,14 @@ G.OperationsMenu = (() => {
     }
     G.ArchivoLive?.init(root,ready,operator);
     G.ArchivoSettings?.init(root);
+    const controls = root.querySelector('.archivo-controls');
+    if (controls) {
+      const sound = document.createElement('fieldset');
+      sound.className = 'archivo-group';
+      sound.innerHTML = '<legend>Audio y ambiente</legend>';
+      controls.before(sound);
+      sound.append(controls);
+    }
     preloadPreviews().catch(() => { previewReady = false; stopPreview(); });
     return true;
   }

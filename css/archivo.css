@@ -119,6 +119,13 @@
 #operations-menu[data-operator=medic] .archivo-agent.rigged{filter:hue-rotate(152deg) brightness(1.28)}
 #operations-menu [data-screen=settings] .operations-settings-display{touch-action:pan-y;overscroll-behavior:contain;scrollbar-color:#b79359 #151b1e}
 /* Separate live scene layers, with real animated operator reflection. */
+/* The checkpoint is unlit outside the light cones. Grade the painted set
+   underneath the moving lights, leaving both the visor and UI untouched. */
+#operations-menu .archivo-scene.ambiente-real::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 58% 69% at 51% 54%,#03132236 10%,#030c19a1 81%,#01050bc4),
+    linear-gradient(172deg,#0208164d 0%,transparent 51%,#0309143d 100%);
+}
 #operations-menu .archivo-scene.ambiente-real :is(.archivo-light,.archivo-dust,.archivo-fog,.archivo-reflection,.archivo-weather){display:none}
 #operations-menu .archivo-scene.ambiente-real .archivo-layer{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 #operations-menu .archivo-scene.ambiente-real .archivo-depth{z-index:1}
