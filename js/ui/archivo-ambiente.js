@@ -163,22 +163,83 @@ G.ArchivoAmbiente=(()=>{
       c.fillStyle='#a7c0c3';c.globalAlpha=s.silhouette*.54;c.fillRect(-5,-136,3,2);c.fillRect(1,-136,2,2);
       c.restore();
     }
+    // Reuse a silhouette mask at native sprite resolution. The same lit pose
+    // is reflected on the floor, including the equipment in the moving hand.
+    const edge=document.createElement('canvas');
+    edge.width=actor.width;edge.height=actor.height;
+    const mask=edge.getContext('2d'),body=actor.getContext?.('2d');
+    function lightOperator(k,blue,red,flash){
+      if(!body)return;
+      const w=edge.width,h=edge.height;
+      body.save();
+      body.globalCompositeOperation='source-atop';
+      const wash=body.createLinearGradient(0,0,0,h);
+      wash.addColorStop(0,'rgba(255,186,93,'+(.135*k)+')');
+      wash.addColorStop(.48,'rgba(14,24,42,'+(.20*(1-k))+')');
+      wash.addColorStop(1,'rgba(3,14,25,.14)');
+      body.fillStyle=wash;body.fillRect(0,0,w,h);
+      function rim(dx,dy,col,alpha){
+        mask.clearRect(0,0,w,h);
+        mask.globalCompositeOperation='source-over';
+        mask.drawImage(actor,0,0);
+        mask.globalCompositeOperation='destination-out';
+        mask.drawImage(actor,dx,dy);
+        mask.globalCompositeOperation='source-in';
+        mask.fillStyle=col;mask.fillRect(0,0,w,h);
+        body.globalAlpha=clamp(alpha);
+        body.drawImage(edge,0,0);
+      }
+      rim(3,4,'#ffca79',.64*k);
+      rim(-3,1,'#95eaff',.47*blue+.55*flash);
+      rim(-2,-1,'#ff613c',.24*red);
+      body.restore();
+    }
+    // The distant searchlight fans across mist behind the operator.
+    function sweep(t,blue,still){
+      const x=X(.695),y=Y(.21),phase=still?0:Math.sin(.47*t);
+      d.save();d.translate(x,y);d.scale(view.ax,view.ay);d.rotate(.72+phase*.84);
+      const haze=d.createLinearGradient(0,0,0,.58);
+      haze.addColorStop(0,'rgba(141,224,255,.32)');
+      haze.addColorStop(.38,'rgba(103,193,255,.105)');
+      haze.addColorStop(1,'rgba(82,165,210,0)');
+      d.globalAlpha=blue;d.fillStyle=haze;
+      d.beginPath();d.moveTo(-.005,0);d.lineTo(-.083,.58);d.lineTo(.083,.58);d.lineTo(.005,0);d.closePath();d.fill();
+      d.restore();
+    }
+    // Near motes move faster than distant ones. Fade at both ends of the
+    // path so there is no visible wrap or bright particle over the face.
     function sparks(c,s,k){
-      // Dust crosses the cone; cold air pushes small motes left and right.
+      const t=s.time;
       for(const p of dust){
-        const u=(p.x+s.time*p.v*.21)%1,yy=(p.y+s.time*p.v)%1;
-        const nx=.16+u*.72,ny=.07+yy*.8;
-        const beam=Math.abs(nx-(.52-(ny-.1)*.28))<.07+ny*.21;
-        c.fillStyle=beam?'rgba(255,215,158,'+(.18+.55*k*(.5+.5*Math.sin(p.p+s.time*1.7)))+')':'rgba(163,208,234,.27)';
-        c.fillRect(X(nx),Y(ny),Math.max(1,p.s*width/480),Math.max(1,p.s*height/350));
+        const z=(p.s-.7)/.9,u=(p.y+t*p.v*(.6+z))%1;
+        const nx=.10+p.x*.8+.038*Math.sin(p.p+t*(.6+z))+.018*Math.cos(t*1.8+p.p);
+        const ny=.1+u*.82+Math.sin(p.p+t*.74)*.016;
+        const dist=Math.abs(nx-(.52-(ny-.1)*.28));
+        const beam=clamp(1-dist/(.1+ny*.25))*k;
+        const x=Math.round(X(nx)),y=Math.round(Y(ny));
+        const size=Math.max(1,Math.round((.55+z*z*1.85)*width/570));
+        const alpha=Math.min(1,u*10,(1-u)*10)*(.38+.62*Math.sin(p.p+t*1.21)**2);
+        const layer=z>.78&&Math.abs(nx-.5)>.14?f:c;
+        if(beam>.26&&z>.5)glow(layer,x,y,size*3.2,'255,184,91',beam*alpha*.38);
+        layer.globalAlpha=alpha*(.32+beam*.65);
+        layer.fillStyle=beam>.2?'#ffdda1':'#b8edff';
+        layer.fillRect(x,y,size,size);
+        layer.globalAlpha=1;
       }
     }
     function background(s,still=false){
       d.clearRect(0,0,width,height);f.clearRect(0,0,width,height);r.clearRect(0,0,width,height);
       const t=s.time,k=still?.88:intensity(t,1.5),blue=still?.85:intensity(t,4.7),red=still?.9:intensity(t,2.35,true);
+      lightOperator(k,blue,red,s.flash);
+      // The fixture is already bright in the painted backdrop. Dim the
+      // underlying pool of light when power cuts out, not just its halo.
+      glow(d,X(.52),Y(.124),view.ax*.36,'8,15,23',.75*(1-k));
+      glow(d,X(.831),Y(.568),view.ax*.112,'11,14,22',.7*(1-red));
+      glow(d,X(.695),Y(.21),view.ax*.135,'6,18,28',.66*(1-blue));
       // Lighting is painted onto the environment, with an independently animated shaft.
       d.save();d.globalCompositeOperation='screen';
       d.globalAlpha=k;d.drawImage(beamTexture,view.ox,view.oy,view.ax,view.ay);d.globalAlpha=1;
+      sweep(t,blue,still);
       lamp(d,.52,.117,.17,'255,181,72',k,1.4);
       d.fillStyle='rgba(255,221,137,'+k*.94+')';d.beginPath();d.ellipse(X(.52),Y(.124),view.ax*.047,view.ay*.009,0,0,Math.PI*2);d.fill();lamp(d,.695,.21,.11,'100,200,250',blue);
       lamp(d,.313,.49,.074,'125,218,255',blue);lamp(d,.576,.54,.075,'125,218,255',intensity(t,3.8));
@@ -226,11 +287,23 @@ G.ArchivoAmbiente=(()=>{
       background(s,still);
       const ah=height*.70,aw=ah*212/475,ax=(width-aw)*.5,ay=height*.91-ah,feet=ay+ah;
       // Draw the actual animated operator, reversed and foreshortened onto wet ground.
-      r.save();r.translate(ax,feet+ah*.32);r.scale(1,-.32);r.globalAlpha=.37;
-      r.imageSmoothingEnabled=true;r.drawImage(actor,0,0,aw,ah);r.restore();
+      const ripple=still?0:.006+s.storm*.022;
+      r.save();r.translate(ax,feet+ah*.32);r.scale(1,-.32);r.globalAlpha=.48;
+      // Only the bottom portion falls inside the visible strip of water.
+      // Disturb the reflected light, never the operator sprite itself.
+      const step=12;
+      for(let bottom=actor.height;bottom>actor.height*.55;bottom-=step){
+        const i=(actor.height-bottom)/step;
+        const shift=ripple*aw*(Math.sin(i*2.7+s.time*4)+.6*Math.sin(i*.8-s.time*6));
+        r.drawImage(actor,0,bottom-step,actor.width,step,shift,(bottom-step)*ah/actor.height,aw,step*ah/actor.height+.45);
+      }
+      r.restore();
       r.globalCompositeOperation='destination-in';const fade=r.createLinearGradient(0,feet,0,height);
       fade.addColorStop(0,'rgba(255,255,255,.7)');fade.addColorStop(1,'rgba(255,255,255,0)');
       r.fillStyle=fade;r.fillRect(0,0,width,height);r.globalCompositeOperation='source-over';
+      r.save();r.translate(width*.5,feet-1);r.scale(1,.13);
+      glow(r,0,0,aw*.62,'1,8,14',.76);
+      r.restore();
       // Move cold vapor from the animated respirator. Each sequence has a different rhythm.
       if(still){steam=[];return;}
       if(breathCycle<0||s.time-breathStart>=patterns[breathType].period){

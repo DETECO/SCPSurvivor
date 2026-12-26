@@ -215,11 +215,14 @@ G.ArchivoLive=(()=>{
         weaponAction=['draw','holster','reload'].includes(action);
       const rotate=action==='lookBack'?ease((t-.05)/.29)*(1-ease((t-.73)/.25)):0;
       const back=rotate>.5;
-      const foreshorten=1-.72*Math.sin(Math.PI*rotate);
-      const shift=Math.round((weaponAction?2.7:action==='alert'?5:2)*reach+2*Math.sin(clock*.88));
-      const bob=Math.round(1.5*Math.sin(clock*2.3)-reach*(action==='alert'?3:1));
+      // Pivot the shoulders after the helmet. Keep the stance planted during the turn.
+      const foreshorten=1-.34*Math.sin(Math.PI*rotate);
+      const inhale=.5-.5*Math.cos(clock*1.85);
+      const listen=action==='lookBack'?Math.sin(Math.PI*rotate):0;
+      const shift=Math.round((weaponAction?2.7:action==='alert'?5:2)*reach+3*Math.sin(clock*.88)+2*listen);
+      const bob=Math.round(-3*inhale+Math.sin(clock*.74)-reach*(action==='alert'?3:1));
       const headTurn=(action==='scan'?Math.sin(t*Math.PI*2)*.13:reach*.032)-
-        (action==='alert'?.1*reach:0);
+        (action==='alert'?.1*reach:0)+.022*Math.sin(clock*1.31)-.14*listen;
       const [tx,ty,weaponAngle]=interpolate(routes[action],t),arm=solve(tx,ty);
       const weaponInHand=weaponAction&&t>=.18&&t<=.86;
       const insideSheath=weaponInHand&&Math.abs(weaponAngle)<.18&&Math.abs(arm.gx-gripHolster[0])<10&&arm.gy>185;
@@ -239,7 +242,7 @@ G.ArchivoLive=(()=>{
       }
       c.clearRect(0,0,212,475);c.imageSmoothingEnabled=false;
       c.save();
-      c.translate(106,0);c.scale(back?-foreshorten:foreshorten,1);c.translate(-106,0);
+
       // Keep the soles at the original coordinates. Only the top of each
       // leg follows the shifted hips and chest.
       c.save();
@@ -247,7 +250,7 @@ G.ArchivoLive=(()=>{
       c.drawImage(legs,0,0);
       if(medic)c.drawImage(vestLegs,0,0);
       c.restore();
-      c.translate(shift,bob);
+      c.translate(106+shift,bob);c.scale(back?-foreshorten:foreshorten,1);c.translate(-106,0);
       if(medic&&!back)c.drawImage(pack,0,0);
       c.drawImage(jacket,0,0);
       if(medic&&!back)c.drawImage(vestBody,0,0);
@@ -319,9 +322,9 @@ G.ArchivoLive=(()=>{
       c.restore();
       const muzzleX=116+29*Math.cos(headTurn)+7*Math.sin(headTurn);
       const muzzleY=72+29*Math.sin(headTurn)-7*Math.cos(headTurn);
-      return {back,breathVisible:!back&&foreshorten>.52,
-        breathX:106+(muzzleX+shift-106)*foreshorten,breathY:muzzleY+bob,
-        gripX:106+(arm.gx+shift-106)*(back?-foreshorten:foreshorten),
+      return {back,breathVisible:!back&&rotate<.25,
+        breathX:106+shift+(muzzleX-106)*foreshorten,breathY:muzzleY+bob,
+        gripX:106+shift+(arm.gx-106)*(back?-foreshorten:foreshorten),
         gripY:arm.gy+bob,weaponInHand};
     };
   }

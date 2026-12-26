@@ -44,3 +44,39 @@ test('layer renderer draws live operator reflection and fog, suspends and resize
   for(let i=0;i<480;i++){const t=env.advance(.05,{idle:true,weather:true});env.paint(t,{breathVisible:i%10!==0,breathX:145,breathY:64},.05,'');}
   env.suspend();scene.clientWidth=800;scene.clientHeight=450;env.still();assert.equal(scene.layers[0].width,900);
 });
+
+test('lighting follows the power circuit, lightning and moving reflection without an extra DOM layer',()=>{
+  const layers=[],samples=[],reflection=[];
+  const gradient={addColorStop(){}};
+  let actor;
+  function canvas(){
+    const el={setAttribute(){},width:212,height:475};
+    const ctx=new Proxy({
+      createRadialGradient:()=>gradient,createLinearGradient:()=>gradient,
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+      drawImage(source,...coords){
+        if(el===actor)samples.push(this.globalAlpha);
+        if(source===actor&&el===layers[2])reflection.push(coords[4]);
+      }
+    },{get(o,k){return k in o?o[k]:()=>{};}});
+    el.getContext=()=>ctx;
+    return el;
+  }
+  actor=canvas();
+  const api=load({document:{createElement:canvas},window:{devicePixelRatio:2,matchMedia:()=>({matches:false})}});
+  const env=api.create({clientWidth:390,clientHeight:300,append(el){layers.push(el)},classList:{add(){}}},actor);
+  const frame={time:1,storm:0,flash:0,silhouette:0};
+  env.still();
+  assert.ok(reflection.every(x=>x===0));
+  const paint=opts=>{
+    samples.length=reflection.length=0;
+    env.paint({...frame,...opts},{breathVisible:false},.033,'idle');
+    assert.equal(samples.length,3);
+    return {rim:[...samples],wave:Math.max(...reflection.map(Math.abs))};
+  };
+  const normal=paint({});
+  assert.ok(paint({time:6.41}).rim[0]<normal.rim[0]*.25);
+  assert.ok(paint({flash:1}).rim[1]>normal.rim[1]);
+  assert.ok(paint({storm:1}).wave>normal.wave*3);
+  assert.equal(layers.length,3);
+});
