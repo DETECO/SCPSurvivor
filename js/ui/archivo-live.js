@@ -7,7 +7,7 @@ G.ArchivoLive=(()=>{
     for(const k in options)if(typeof v[k]===typeof options[k])
       options[k]=typeof v[k]==='boolean'?v[k]:Math.max(0,Math.min(1,v[k]));
   }catch{}
-  const save=()=>{try{localStorage.setItem(key,JSON.stringify(options));}catch{}};
+  const save=()=>{try{localStorage.setItem(key,JSON.stringify(options));return true;}catch{return false;}};
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduced=()=>motion.matches||options.reduce;
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -90,8 +90,9 @@ G.ArchivoLive=(()=>{
       input.oninput=()=>{
         const v=input.type==='checkbox'?input.checked:input.value/100;
         if(shared){if(id==='muted'){if(v!==G.Audio.settings.muted)G.Audio.toggleMute();}else G.Audio.setVolume(id,v);}
-        else{options[id]=v;save();}
+        else{options[id]=v;const saved=save();value.title=saved?'Guardado en este dispositivo':'Solo esta sesión';}
         if(input.type==='range')value.value=input.value+'%';
+        else if(!shared)value.value=value.title==='Solo esta sesión'?'Temporal':'';
         if(id==='weather')resetWeather();
         sync();
       };

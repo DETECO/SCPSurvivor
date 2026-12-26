@@ -16,6 +16,7 @@ G.GachaTrialUI=(()=>{
  }
  function open(){
   if(!root||!root.hidden||!G.GachaTrial.enabled)return false;returnFocus=document.activeElement&&!root.contains(document.activeElement)?document.activeElement:openButton;pausedByOpen=G.Game.state==='playing';if(pausedByOpen)G.Game.togglePause();
+  if(returnFocus===document.body)returnFocus=openButton;
   root.hidden=false;openButton.hidden=true;render();byId('gacha-trial-close').focus();
  }
  function close(){if(!root||root.hidden)return;G.GachaTrial.release();root.hidden=true;openButton.hidden=false;if(pausedByOpen&&G.Game.state==='paused')G.Game.togglePause();pausedByOpen=false;const target=returnFocus?.isConnected?returnFocus:openButton;returnFocus=null;target.focus();}
@@ -27,6 +28,19 @@ G.GachaTrialUI=(()=>{
   root.querySelector('#gacha-trial-results').after(root.querySelector('#gacha-trial-release'));
   const art=document.createElement('div');art.className='gacha-trial-art';art.setAttribute('aria-hidden','true');root.prepend(art);
   host.append(root);byId('gacha-trial-close').onclick=close;
+  root.addEventListener('keydown',event=>{
+    if(root.hidden)return;
+    if(event.key==='Escape'){
+      event.preventDefault();event.stopPropagation();close();return;
+    }
+    if(event.key!=='Tab')return;
+    const list=Array.from(root.querySelectorAll('button:enabled')).filter(b=>b.getClientRects().length);
+    const edge=event.shiftKey?list[0]:list.at(-1);
+    if(edge&&document.activeElement===edge){
+      event.preventDefault();
+      (event.shiftKey?list.at(-1):list[0]).focus();
+    }
+  });
   root.querySelectorAll('[data-section]').forEach(b=>{b.type='button';b.onclick=()=>{section=b.dataset.section;render();};});
   root.querySelectorAll('[data-fixture]').forEach(b=>b.onclick=()=>{const type=b.dataset.fixture;G.GachaTrial.credit(`fixture:${++fixture}`,{gray:type==='gray'?1:0,gold:type==='gold'?1:0});render('Saldo ficticio añadido para la prueba.');});
   root.querySelectorAll('[data-payment]').forEach(b=>b.onclick=()=>{const r=G.GachaTrial.pull(section,b.dataset.payment);render(r.ok?'Resultado ficticio: no añade objetos al juego.':'No se pudo realizar la tirada de prueba.');});

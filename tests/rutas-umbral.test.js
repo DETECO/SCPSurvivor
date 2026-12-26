@@ -56,6 +56,12 @@ for(const [index,id] of scene.ids.entries()){
       assert.equal(new Set(m.chestCandidates.map(at)).size,6);
       assert.ok(f.crossings.length>=3);
       assert.ok(walk(m.entry,m.terminalAnchor)<3);
+      // Test usable routes to the rewards, not just the empty anchor tile.
+      for (const chest of m.chestCandidates) {
+        walk(m.entry,chest);
+        walk(chest,m.exit);
+      }
+      walk(m.terminalAnchor,m.routeAnchor);
       approach=Math.max(approach,walk(m.entry,m.bossSpawn));
       retreat=Math.max(retreat,walk(m.bossSpawn,m.exit));
       for(const p of f.crossings){

@@ -378,3 +378,32 @@ body #technical-pause #btn-technical-resume,body #field-result #btn-result-resta
 #field-result #result-info strong {font:bold 17px monospace;color:var(--op-accent)}
 #field-result #result-info :first-child,#field-result #result-info small {grid-column:1/-1}
 #field-result #result-info small {color:var(--op-muted);font:12px/1.35 system-ui}
+
+/* The chamber artwork already contains metal frames and old labels.
+   Keep one interactive row above the results, even on short phones. */
+#gacha-trial-overlay {
+  --bay-end:min(60%,calc(100% - max(10px,env(safe-area-inset-bottom)) - 104px - clamp(44px,13vh,78px)));
+  background:#080d12;
+}
+#gacha-trial-overlay .gacha-trial-art {
+  background-size:100% 100%,100% 100%;
+  -webkit-mask-image:linear-gradient(#000 calc(var(--bay-end) - 12%),transparent calc(var(--bay-end) - 3%));
+  mask-image:linear-gradient(#000 calc(var(--bay-end) - 12%),transparent calc(var(--bay-end) - 3%));
+}
+#gacha-trial-overlay .gacha-trial-cameras {bottom:calc(100% - var(--bay-end));gap:1%}
+#gacha-trial-overlay .gacha-trial-camera {height:100%;transform:none}
+#gacha-trial-overlay :is(.gacha-trial-camera-base,.gacha-trial-camera-glass,.gacha-trial-camera-cap) {display:none}
+#gacha-trial-overlay .gacha-trial-camera-label {
+  left:0;right:0;min-height:clamp(36px,6vh,54px);font-size:clamp(11px,1.4vw,18px);
+  background:var(--file-steel);border:var(--file-edge);
+}
+#gacha-trial-overlay .gacha-trial-camera[aria-pressed=true] .gacha-trial-camera-label {
+  color:#ffebbd;background:linear-gradient(#6d3c18,#24160c);border:2px solid #ffbd57;
+}
+#gacha-trial-overlay .gacha-trial-results {overflow:auto}
+@media(orientation:portrait){
+  #gacha-trial-overlay {--bay-end:min(62%,calc(100% - max(12px,env(safe-area-inset-bottom)) - 110px - clamp(94px,16vh,136px)))}
+}
+@media(max-height:500px){
+  #gacha-trial-overlay {--bay-end:min(62%,calc(100% - max(8px,env(safe-area-inset-bottom)) - 88px - clamp(42px,13vh,58px)))}
+}

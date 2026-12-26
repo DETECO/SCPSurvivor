@@ -170,6 +170,67 @@ G.ArchivoOperator=(()=>{
       }
     }
     const ink=0x11181e,rubber=0x171e24,cloth=0x293139,band=0x383f43,steel=0x626c70,slate=0x454e54;
+
+    // Wet wool. A short history in seconds makes the tips follow the shoulders
+    // with the same delay at 30 and 60 Hz. Reset across suspended scenes.
+    const history=[];
+    function scarf(p,time,wind,rain,role){
+      const T=p.torso,prev=history.at(-1);
+      if(prev&&(time<=prev.time||time-prev.time>.25||role!==prev.role))history.length=0;
+      history.push({time,wind,rain,role,yaw:p.yaw});
+      while(history.length>2&&history[1].time<time-.52)history.shift();
+      function sample(at){
+        let i=history.length-1;
+        while(i>0&&history[i].time>at)i--;
+        const a=history[i],b=history[i+1]||a,k=clamp((at-a.time)/(b.time-a.time||1));
+        return [a.wind+(b.wind-a.wind)*k,a.rain+(b.rain-a.rain)*k,a.yaw+(b.yaw-a.yaw)*k];
+      }
+      function stitch(a,b,colors,seed,double=false){
+        for(let j=0;j<colors.length;j++){
+          const mat=j===0?.32:.16+rain*.34;
+          face(a[j],b[j],b[j+1],a[j+1],colors[j],mat,seed+j);
+          if(double)face(a[j+1],b[j+1],b[j],a[j],colors[j],mat,seed+j);
+        }
+      }
+      // Draped overlapping folds. Their front edge drops below the mask.
+      let last;
+      for(let i=0;i<=18;i++){
+        const a=i*PI/9,x=sin(a),z=cos(a),dip=max(0,z)**3;
+        const y=-34+dip*13+x*4+sin(a*3+time*1.4)*.8;
+        const row=[0,2,6,10,15,20,23].map((v,k)=>{
+          const r=[44,46,48,45,51,52,47][k];
+          return point(T,x*r,y+v,z*(r+4+dip*6));
+        });
+        if(last)stitch(last,row,[0x97602b,0x505058,0x282934,0x383941,0x46464e,0x1c2029],30+i);
+        last=row;
+      }
+      // The first span bridges above the shoulder. Both free spans run
+      // aft of the pack, opposite the aerial, in torso space.
+      p.scarf=[];
+      for(let n=0;n<2;n++){
+        let prevRow;
+        const mesh=[];
+        for(let i=0;i<=14;i++){
+          const u=i/14,v=step(u/.36),f=step((u-.18)/.82);
+          const [gust,wetness,heading]=sample(time-u*(.35+.1*n));
+          const lag=heading-p.yaw,phase=time*(3.8-n*.55)-u*6+n*1.9;
+          const wave=sin(phase)+.38*sin(phase*1.73+.5);
+          const turn=step((p.yaw-.65)/1.45);
+          const x=-32-21*v-f*((n?52:34)*(1-turn)+gust*6+lag*16-turn*15);
+          const z=-33-54*v-u*(n?28:18)-f*(turn*51+wave*4);
+          const y=-29-7*v+u*(n?26:3)+f*((n?38:8)+wetness*9-13*gust+wave*(7-2*wetness)+lag*16);
+          const width=(n?13:9)*(.24+.76*v)*(1-.32*f*f);
+          const row=[-1,-.82,-.14,.56,1].map((edge,j)=>{
+            const hem=i===14?[0,2,-3,1,3][j]:0;
+            return point(T,x+hem,min(y+edge*width,-24+104*step((u-.36)/.43)),z+(edge*wave*3+[0,0,3,-2,0][j])*v);
+          });
+          mesh.push(row);
+          if(prevRow)stitch(prevRow,row,[0xa96a28,0x393942,0x252731,0x45454c],80+i,true);
+          prevRow=row;
+        }
+        p.scarf.push(mesh);
+      }
+    }
     function equipment(p){
       const {medic:m,belt,torso:T,skull:F,yaw,pelvis}=p;
       const armor=m?0x9eb6b9:0x30383f,trim=m?0x507883:0x494f56,accent=m?0x24d5d8:0xff9a19;
@@ -386,6 +447,7 @@ G.ArchivoOperator=(()=>{
       flash=light.flash||0;wet=light.storm||0;clock=time;
       depth.fill(-1000);color.fill(0);
       equipment(p);
+      scarf(p,time,light.wind||0,wet,role);
       if(!image)image=ctx.createImageData(W,H);
       const out=new Uint32Array(image.data.buffer);
       // Depth discontinuities give a one-pixel contact shadow between surfaces.

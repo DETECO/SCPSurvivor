@@ -23,7 +23,9 @@ G.OperationsMenu = (() => {
   }
 
   function selectSoldier(id) {
-    return setSelect('field-role', id, roles);
+    if (!setSelect('field-role', id, roles)) return false;
+    try { localStorage.setItem('scp-survivor.archivo.role', id); } catch {}
+    return true;
   }
 
   function currentRole() { return roles.includes(byId('field-role')?.value) ? byId('field-role').value : 'guard'; }
@@ -494,6 +496,13 @@ G.OperationsMenu = (() => {
       if (open && root.contains(open)) setScreen(open.dataset.openScreen);
     });
     byId('field-role')?.addEventListener('change', update);
+    // Restore only in the normal launcher, preserving explicit test/loadout URLs.
+    if (!new URLSearchParams(location.search).has('prueba')) {
+      try {
+        const saved = localStorage.getItem('scp-survivor.archivo.role');
+        if (roles.includes(saved)) setSelect('field-role', saved, roles);
+      } catch {}
+    }
     byId('loadout-weapon-0')?.addEventListener('change', update);
     update();
     setScreen('home');

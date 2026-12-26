@@ -28,7 +28,7 @@ G.ArchivoSettings = {
       input.onchange = () => {
         const value = choices ? choices[input.selectedIndex][0] : input.checked;
         settings.set(key, value);
-        status.textContent = 'Aplicado';
+        status.textContent = 'Aplicado solo en esta sesión';
         try {
           if (JSON.parse(localStorage.getItem('scp-survivor.settings'))?.[key] === value)
             status.textContent = 'Guardado en este dispositivo';
