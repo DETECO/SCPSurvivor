@@ -98,7 +98,7 @@
 }
 
 /* Live checkpoint */
-.archivo-agent.rigged{background:none;animation:none}
+.archivo-agent.rigged{background:none;animation:none;aspect-ratio:360/475}
 .archivo-agent canvas,.archivo-weather{display:block;width:100%;height:100%;pointer-events:none}
 .archivo-weather{position:absolute;inset:0}
 #operations-menu[data-operator=medic] .archivo-agent.rigged::after{display:none}

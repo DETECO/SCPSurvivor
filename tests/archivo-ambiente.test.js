@@ -79,4 +79,24 @@ test('lighting follows the power circuit, lightning and moving reflection withou
   assert.ok(paint({flash:1}).rim[1]>normal.rim[1]);
   assert.ok(paint({storm:1}).wave>normal.wave*3);
   assert.equal(layers.length,3);
+  // A pre-lit operator must not receive the old three outline passes.
+  actor.width=360;
+  samples.length=0;
+  env.paint({...frame,flash:1,lightningSeed:.6,storm:1},{
+    lit:true,feet:[[58,466],[151,464]],rainHits:[[110,5],[60,88]],
+    breathVisible:false
+  },.033,'lookBack');
+  assert.equal(samples.length,0);
+});
+
+test('scene and operator share independent light intensities under all weather',()=>{
+  const sim=load().director(()=>.48);
+  const frames=Array.from({length:800},()=>sim.advance(.05));
+  for(const key of ['amber','blue','red']){
+    const values=frames.map(s=>s[key]);
+    assert.ok(values.every(n=>Number.isFinite(n)&&n>=0&&n<=1));
+    assert.ok(Math.min(...values)<.2&&Math.max(...values)>.9);
+  }
+  assert.ok(frames.some(s=>s.amber>.88&&s.red<.2&&s.blue>.88));
+  assert.ok(frames.some(s=>s.amber<.2&&s.blue>.88));
 });

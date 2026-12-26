@@ -1,0 +1,387 @@
+/* Orthographic, low-resolution 3D renderer for Archivo. World coordinates:
+   Y down, Z toward camera. One pixel grid for every surface, including hands.
+   Geometry is projected to a sprite and depth-tested before compositing. */
+G.ArchivoOperator=(()=>{
+  const {sin,cos,sqrt,max,min,abs,PI}=Math;
+  const clamp=x=>max(0,min(1,x)),step=x=>(x=clamp(x),x*x*(3-2*x));
+  const add=(a,b,k=1)=>[a[0]+k*b[0],a[1]+k*b[1],a[2]+k*b[2]];
+  const sub=(a,b)=>add(a,b,-1),mix=(a,b,t)=>add(a,sub(b,a),t);
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+  const unit=a=>{const n=sqrt(dot(a,a))||1;return a.map(v=>v/n)};
+  const axis=a=>[cos(a),0,-sin(a)],forward=a=>[sin(a),0,cos(a)];
+  function frame(o,a,p=0,roll=0){
+    const x=axis(a),z=forward(a),y=[0,1,0];
+    const Y=add(y.map(v=>v*cos(p)),z,sin(p)),Z=add(z.map(v=>v*cos(p)),y,-sin(p));
+    return [o,add(x.map(v=>v*cos(roll)),Y,sin(roll)),add(Y.map(v=>v*cos(roll)),x,-sin(roll)),Z];
+  }
+  function point([o,a,b,c],x,y,z){
+    return [o[0]+a[0]*x+b[0]*y+c[0]*z,o[1]+a[1]*x+b[1]*y+c[1]*z,o[2]+a[2]*x+b[2]*y+c[2]*z];
+  }
+  function limb(a,b,front){
+    const y=unit(sub(b,a)),x=unit(cross(y,front));
+    return [mix(a,b,.5),x,y,cross(x,y)];
+  }
+  // Two bone IK with a pole vector for the outside of each elbow or the kneecap.
+  function bend(a,b,pole,l,h){
+    const v=sub(b,a),d=max(.1,sqrt(dot(v,v))),dir=unit(v);
+    const q=min(l,(d*d+l*l-h*h)/(2*d));
+    return add(add(a,dir,q),unit(add(pole,dir,-dot(pole,dir))),sqrt(max(0,l*l-q*q)));
+  }
+  const screen=([x,y,z])=>[106+x,y+.055*z];
+  function pose(role,action,t,time,light={}){
+    const medic=role==='medic',react=action==='lookBack',radio=action==='radio',kit=action==='kit',
+      reload=action==='reload',scan=action==='scan',armed=react||reload||action==='draw'||action==='holster';
+    const rise=(a,b)=>step((t-a)/(b-a)),pulse=(a,b,c,d)=>rise(a,b)-rise(c,d);
+    const phase=time*1.82,breath=sin(phase-.46)+.14*sin(phase*2);
+    const head=react?pulse(.015,.34,.69,.95):0,chest=react?pulse(.075,.414,.625,.93):0;
+    const hips=react?pulse(.12,.44,.59,.896):0;
+    const brace=react?pulse(.01,.155,.78,.99):0,check=scan?sin(t*PI*2)*sin(PI*t):0;
+    const handle=armed||radio||kit?pulse(.02,.29,.7,.99):0;
+    const notice=step(((light.entityAge||0)-1.22)/1.23)*(react?1-rise(0,.25):light.silhouette||0);
+    const yaw=.47+chest*1.87+check*.18-handle*.085+.024*sin(time*1.1)+.075*notice;
+    const pelvis=.35+hips*1.77,look=.62+head*1.88+check*.76+.21*notice+.055*sin(time*.81)
+      +(react?.18*sin(t*PI*6)*pulse(.36,.47,.6,.75):0);
+    const stride=react?pulse(.12,.275,.74,.89):0,trail=react?pulse(.26,.43,.602,.744):0;
+    const lean=-6*(stride-trail)+2.1*sin(time*.93)+3*(1-hips);
+    const root=[lean,211+brace*8+handle*2+abs(lean)*.29,0],belt=frame(root,pelvis);
+    const shoulder=[lean+2+chest*5,root[1]-103-breath*2.65-notice*2,3+brace*2];
+    const torso=frame(shoulder,yaw,-.03-brace*.09,.018*sin(time*.92)-handle*.026+.033*(1-chest));
+    const neck=point(torso,0,-58,3);
+    const skull=frame(neck,look,-.024+breath*.021-((reload||kit) ? .25*handle : brace*.075)+check*.055,.025*check);
+    const legs=[-1,1].map(side=>{
+      const f=side===1?stride:trail,angle=.39+side*.33+(1.83-side*.21)*f;
+      const lift=13*sin(f*PI);
+      const ankle=[side*(48-f*81),435-lift,side*(-19-f*31)];
+      const boot=frame(ankle,angle,lift*.009);
+      const hip=point(belt,side*30,14,0),knee=bend(hip,ankle,forward(angle),112,108);
+      return {side,ankle,boot,hip,knee,angle};
+    });
+    const right=point(torso,-64,4,1),left=point(torso,64,4,1);
+    const rest=point(torso,-81,151,18+4*sin(time*1.1)),restL=point(torso,81,148,31+3*sin(time*.87));
+    const sheath=point(belt,-65,-1,19);
+    const high=react?pulse(.29,.45,.64,.8):0;
+    const handUp=armed?pulse(.18,.37,.69,.86):0;
+    const inHand=armed&&t>=.18&&t<.86;
+    // At each transfer the trigger hand and weapon share the holster anchor.
+    let hand=rest,support=restL,gunYaw=yaw,gunPitch=0,mag=0;
+    if(armed){
+      const reach=pulse(0,.18,.86,1),clear=pulse(.18,.29,.77,.86);
+      const pointAim=point(torso,reload?-9:-24,react?45-54*high:reload?47:66,react?108+23*high:reload?91:94);
+      hand=mix(mix(rest,sheath,reach),add(sheath,[0,-46,1]),clear);
+      hand=mix(hand,pointAim,pulse(.255,.42,.635,.806));
+      gunYaw=pelvis+(yaw-pelvis)*handUp+(react?-.085:.42)*handUp;
+      gunPitch=handUp*(react?1.02+.54*high:reload?1.39:.99);
+      mag=reload?pulse(.46,.54,.565,.635):0;
+      const meet=reload?pulse(.29,.45,.65,.79):react?pulse(.235,.421,.65,.766):0;
+      support=mix(restL,point(frame(hand,gunYaw),13,reload?18+mag*26:6,reload?-5:4),meet);
+    }else if(radio||kit){
+      hand=mix(rest,point(torso,-54,81,40),pulse(0,.2,.82,1));
+      hand=mix(hand,radio?point(skull,-34,27,43):point(torso,-13,60,81),pulse(.17,.365,.645,.86));
+      if(kit)support=mix(restL,point(torso,29,58,82),pulse(.17,.41,.65,.84));
+    }
+    const arms=[-1,1].map(side=>{
+      const a=side<0?right:left,b=side<0?hand:support;
+      const pole=point(frame([0,0,0],yaw),side*(.62+.38*handle),.9,-.65);
+      const elbow=bend(a,b,pole,82,78);
+      return {a,b,side,elbow};
+    });
+    return {medic,belt,torso,skull,legs,arms,yaw,look,pelvis,radio,kit,handle,mag,handUp,
+      gun:frame(inHand?hand:sheath,gunYaw,gunPitch),weaponInHand:inHand,
+      back:cos(look)<0,lit:true,breathVisible:cos(look)>.04,
+      feet:legs.map(l=>screen(point(l.boot,0,30,5))),
+      rainHits:[screen(point(skull,0,-39,0)),...arms.map(({a})=>screen(add(a,[0,-22,0])))],
+      breath:screen(point(skull,0,17,44)),grip:screen(hand)};
+  }
+
+  const W=216,H=285,S=W/360;
+  // Fixed working set. Rasterize only the visible half of each convex surface.
+  function create(){
+    const depth=new Float32Array(W*H),color=new Uint32Array(W*H);
+    let image,amber,blue,red,flash,wet,clock;
+    function face(a,b,c,d,base,metal,seed){
+      const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2];
+      const vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      const det=nz-.055*ny;
+      if(det<=.01)return;
+      const inv=1/sqrt(nx*nx+ny*ny+nz*nz);nx*=inv;ny*=inv;nz*=inv;
+      const ax=(180+a[0])*S,ay=(a[1]+a[2]*.055)*S;
+      const bx=(180+b[0])*S,by=(b[1]+b[2]*.055)*S;
+      const cx=(180+c[0])*S,cy=(c[1]+c[2]*.055)*S;
+      const dx=(180+d[0])*S,dy=(d[1]+d[2]*.055)*S;
+      const left=max(0,Math.ceil(min(ax,bx,cx,dx))),right=min(W-1,max(ax,bx,cx,dx));
+      const top=max(0,Math.ceil(min(ay,by,cy,dy))),bottom=min(H-1,max(ay,by,cy,dy));
+      if(left>right||top>bottom)return;
+      const lit=max(0,-nx*.52-ny*.82+nz*.22)*amber;
+      const rim=max(0,nx*.88-ny*.42-nz*.09)*(blue*.88+flash*1.8);
+      const spec=max(0,-.41*nx-.59*ny+.696*nz)**14*(metal+wet*.32)*amber;
+      const fill=.29+.39*nz+.17*flash+.12*blue+lit*.73+rim*.36;
+      const emit=metal<0;
+      const R=emit?(base>>16):(base>>16)*fill+lit*32+rim*5+red*max(nx,0)*12+spec*131;
+      const G=emit?((base>>8)&255):((base>>8)&255)*fill+lit*15+rim*28+spec*100;
+      const B=emit?(base&255):(base&255)*fill+rim*47+spec*61+flash*13;
+      const izx=-nx/det/inv/S,izy=-ny/det/inv/S;
+      const uu=sqrt(ux*ux+uy*uy+uz*uz)/det/S*.33,vv=sqrt(vx*vx+vy*vy+vz*vz)/det/S*.33;
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+        const i=x+y*W,rx=x-ax,ry=y-ay,z=a[2]+rx*izx+ry*izy;
+        if(z<=depth[i])continue;
+        const u=(bx-ax)*ry-(by-ay)*rx,v=(dy-ay)*rx-(dx-ax)*ry;
+        if(u<-.001||v<-.001||(cx-bx)*(y-by)-(cy-by)*(x-bx)<-.001||(dx-cx)*(y-cy)-(dy-cy)*(x-cx)<-.001)continue;
+        depth[i]=z;
+        // Surface-space weave, chipped edges and small wet specular highlights.
+        const ix=(v*uu)|0,iy=(u*vv)|0;
+        let h=Math.imul(ix+seed*197,374761393)^Math.imul(iy,668265263);
+        h=Math.imul(h^(h>>>13),1274126177)>>>0;
+        let grain=emit?((h&7)-3):((h&15)-7)+(h%47===1?metal*26:0);
+        if(!emit&&metal>.45&&wet>.18&&(h&127)<3)grain+=wet*(24+19*sin(clock*4+ix));
+        color[i]=0xff000000|(min(255,max(0,B+grain))<<16)|(min(255,max(0,G+grain))<<8)|min(255,max(0,R+grain));
+      }
+    }
+    // Chamfered horizontal rings. Top faces use a fan with duplicated last vertex.
+    function box(f,x,y,z,w,h,d,base,cut=0,metal=.42,taper=1){
+      const a=w*.5,b=d*.5,k=min(a*.92,b*.92,cut);
+      const plan=k>0?[[-a+k,b],[a-k,b],[a,b-k],[a,-b+k],[a-k,-b],[-a+k,-b],[-a,-b+k],[-a,b-k]]:
+        [[-a,b],[a,b],[a,-b],[-a,-b]];
+      const m=plan.length,seed=(base+x*5+z*31)|0;
+      const top=[],bot=[];
+      for(let i=0;i<m;i++){
+        const [u,v]=plan[i];
+        top.push(point(f,x+u,y-h*.5,z+v));
+        bot.push(point(f,x+u*taper,y+h*.5,z+v*taper));
+      }
+      for(let i=0;i<m;i++){
+        const j=(i+1)%m;
+        face(top[i],top[j],bot[j],bot[i],base,metal,seed+i);
+      }
+      for(let j=1;j<m-1;j++){
+        face(top[0],top[j+1],top[j],top[j],base,metal,seed);
+        face(bot[0],bot[j],bot[j+1],bot[j+1],base,metal,seed);
+      }
+    }
+    const ink=0x11181e,rubber=0x171e24,cloth=0x293139,band=0x383f43,steel=0x626c70,slate=0x454e54;
+    function equipment(p){
+      const {medic:m,belt,torso:T,skull:F,yaw,pelvis}=p;
+      const armor=m?0x9eb6b9:0x30383f,trim=m?0x507883:0x494f56,accent=m?0x24d5d8:0xff9a19;
+      const mark=m?0xdefcf2:0xffd585,glass=m?0x00b4cd:0xe65708;
+      function crossMark(f,x,y,z,s,side=false){
+        box(f,x,y,z,side?3:s,s,side?s:3,m?0x13717a:ink,0);
+        box(f,x,y,z,side?4:s*.68,s*.24,side?s*.68:4,mark,0,-1);
+        box(f,x,y,z,side?4:s*.24,s*.68,side?s*.24:4,mark,0,-1);
+      }
+      // Ground contacts, boot tread, folded fabric, segmented knee guards.
+      for(const {ankle,side:s,hip,knee,boot:L,angle} of p.legs){
+        const A=limb(hip,knee,forward((angle+pelvis)/2)),B=limb(knee,ankle,forward(angle));
+        box(A,0,-3,0,54,112,56,cloth,13,.08,.84);
+        for(let j=0;j<3;j++)box(A,0,24+j*8,2,49-j,5,49,band,12,.05);
+        for(const y of [-27,12]){
+          box(A,0,y,0,55,9,55,rubber,11);
+          box(A,0,y,28,14,7,4,steel,1);
+        }
+        box(A,s*18,-8,15,31,38,31,ink,5);
+        box(A,s*18,-7,18,30,33,30,band,5);
+        box(A,s*18,-17,20,32,13,30,trim,4);
+        box(A,s*18,-11,35,7,8,3,rubber);
+        box(B,0,-2,0,46,114,46,cloth,10,.03,.76);
+        box(B,0,1,15,38,63,19,ink,6,.4,.85);
+        box(B,0,-3,18,30,47,17,armor,5,.6,.7);
+        for(const y of [-27,23,32])box(B,0,y,0,45,7,50,band,6);
+        box(B,0,-52,4,47,47,54,rubber,11);
+        box(B,0,-54,25,41,41,26,trim,8,.68,.84);
+        box(B,0,-53,30,34,32,20,armor,7,.75,.75);
+        box(B,0,-68,32,28,3,14,steel,2);
+        box(B,0,-56,40,20,3,2,trim);
+        for(const edge of [-1,1])box(B,edge*15,-60,38,3,4,4,steel);
+        box(B,s*16,20,20,9,13,8,slate);
+        box(B,s*16,19,24,5,6,4,ink);
+        box(L,0,-5,0,39,49,43,rubber,9);
+        box(L,0,14,12,42,26,69,ink,10);
+        box(L,0,13,29,43,18,40,cloth,10);
+        box(L,0,6,35,35,4,23,band,7);
+        box(L,s*18,0,-4,7,15,19,band,3);
+        box(L,s*20,0,-4,5,7,11,rubber);
+        box(L,0,27,12,44,9,73,0x10161b,8);
+        for(let i=0;i<3;i++)box(L,0,-12+i*8,21,24,4,6,slate);
+        for(let i=0;i<5;i++)box(L,0,30,-12+i*12,45,5,7,band);
+      }
+      box(belt,0,8,1,103,62,70,cloth,16,.12,.92);
+      box(belt,0,-4,0,118,21,86,rubber,15);
+      box(belt,0,-4,44,25,16,5,steel,1);
+      box(belt,0,-4,47,17,10,2,ink);
+      box(belt,-65,28,19,26,48,46,ink,5);
+      box(belt,-68,28,19,26,38,42,band,6);
+      box(belt,-80,23,19,4,12,28,rubber);
+      box(belt,55,9,12,23,44,47,m?trim:band,4);
+      box(belt,55,-3,12,26,13,49,slate,4);
+      // Front carrier and back plate, with webbing, buckles and radio pack.
+      box(T,0,49,0,108,112,77,cloth,17,.1,.92);
+      box(T,0,35,0,122,108,86,rubber,16,.22,.87);
+      box(T,0,29,30,98,77,43,armor,9,.46,.91);
+      box(T,0,29,-32,104,94,44,armor,9,.55,.91);
+      for(const s of [-1,1]){
+        box(T,s*38,25,0,16,90,107,band,4,.15);
+        for(const z of [-54,54]){
+          box(T,s*38,11,z,16,18,5,ink);
+          box(T,s*38,8,z,14,5,6,steel);
+          box(T,s*38,37,z,12,35,4,cloth);
+        }
+        for(let i=0;i<2;i++){
+          const x=s*(15+i*23);
+          box(T,x,70,45,21,43,31,ink,4);
+          box(T,x,72,47,19,34,30,band,3,.13);
+          box(T,x,60,49,20,11,30,trim,3);
+          box(T,x,68,63,6,9,3,ink);
+          box(T,x,65,65,4,3,2,steel);
+        }
+      }
+      box(T,0,25,51,64,34,9,ink,3);
+      for(let i=0;i<4;i++)box(T,0,14+i*7,56,59,5,3,trim);
+      box(T,-10,14,59,25,4,2,accent,0,-1);
+      for(const x of [-25,-17,-9,7,15,23])box(T,x,25,59,4,9,2,band);
+      box(T,25,13,59,5,3,3,mark,0,-1);
+      box(T,27,57,66,9,18,5,rubber);
+      box(T,27,54,69,7,5,3,steel);
+      if(m)crossMark(T,0,25,60,31);
+      box(T,0,32,-56,68,79,30,ink,7);
+      box(T,0,31,-60,62,73,29,trim,7);
+      box(T,0,29,-66,53,63,23,armor,5);
+      for(let i=0;i<5;i++)box(T,0,9+i*11,-78,49,5,4,band);
+      for(const s of [-1,1]){
+        box(T,20*s,30,-78,7,58,5,rubber);
+        box(T,20*s,43,-81,9,7,5,steel);
+        box(T,s*42,73,-48,22,30,24,band,4);
+        box(T,s*42,64,-49,23,8,26,trim,4);
+        if(m){
+          box(T,s*42,24,-59,17,60,18,0x8aa9ac,6);
+          box(T,s*42,2,-59,19,11,19,0x13717a,6);
+        }
+      }
+      if(m)crossMark(T,0,22,-82,29);
+      else {
+        box(T,0,17,-81,28,11,3,ink);
+        for(let j=-1;j<=1;j++)box(T,j*7,17,-83,4,5,2,accent,0,-1);
+      }
+      box(T,48,1,-40,20,45,20,ink,3);
+      box(T,48,-49,-40,4,64,4,band);
+      box(T,48,-79,-40,5,6,5,steel);
+      // Helmet crown, acoustic cups, face seal and luminous curved visor.
+      box(T,0,-21,0,66,43,65,rubber,18);
+      box(F,0,5,0,66,56,68,ink,17);
+      box(F,0,-9,0,80,37,81,armor,20,.68);
+      box(F,0,-30,0,58,15,61,trim,14,.7,1.3);
+      box(F,0,-36,0,46,8,50,armor,12,.67,1.2);
+      box(F,0,-13,0,82,10,84,ink,18);
+      box(F,0,-18,0,84,5,86,trim,19);
+      box(F,0,-22,38,24,13,14,ink,3);
+      box(F,0,-21,44,14,4,3,accent,0,-1);
+      box(F,0,1,34,64,27,25,ink,9);
+      box(F,0,0,36,59,18,24,glass,9,-1);
+      box(F,0,0,39,56,11,20,accent,7,-1);
+      const glint=sin(p.look*2.3+clock*.4)*11;
+      box(F,glint-6,2,49,21,5,2,mark,0,-1);
+      box(F,glint-4,-2,49,8,5,3,m?0xd1ffff:0xffec95,0,-1);
+      box(F,glint+5,-2,49,3,7,3,mark,0,-1);
+      box(F,0,-27,-1,18,21,73,rubber,5);
+      box(F,0,-36,-1,12,7,65,band,3);
+      for(const side of [-1,1]){
+        box(F,side*28,-25,11,9,5,28,band,3);
+        box(F,side*28,-29,15,5,2,15,steel);
+      }
+      box(F,-14,-1,50,6,4,2,0xfff9d4,0,-1);
+      box(F,0,21,31,37,27,31,rubber,8,.58,.81);
+      box(F,0,23,45,20,19,10,slate,3,.66);
+      for(let j=0;j<3;j++)box(F,0,18+j*5,50,14,3,3,ink);
+      for(const s of [-1,1]){
+        box(F,s*39,1,0,16,34,35,ink,6);
+        box(F,s*42,0,-1,14,24,26,trim,6,.6);
+        box(F,s*49,-1,0,3,12,11,cloth);
+        box(F,s*27,19,24,14,19,24,band,4);
+        box(F,s*28,19,34,12,9,6,ink);
+      }
+      box(F,0,-3,-37,46,21,11,rubber,3);
+      box(F,0,-2,-43,24,5,3,accent,0,-1);
+      box(F,0,17,-34,54,10,11,band,4);
+
+      const U=p.gun;
+      // Barrel direction follows the wrist. Magazine rides the support hand.
+      box(U,0,13,13,16,59,19,ink,3);
+      box(U,0,13,16,17,57,14,slate,3,.8);
+      for(let j=0;j<4;j++)box(U,0,-10+j*4,17,18,2,12,ink);
+      box(U,0,13,21,17,38,6,band,2,.72);
+      box(U,0,42,14,13,6,13,rubber,3);
+      box(U,0,45,14,7,2,7,ink);
+      box(U,0,34,24,6,6,4,accent,0,-1);
+      box(U,0,21,3,12,19,11,band,2);
+      box(U,0,29,3,9,3,8,mark,1,-1);
+      box(U,0,0,-5,14,19,36,rubber,3);
+      box(U,0,0,-16-26*p.mag,11,14,24,slate,2);
+      box(U,0,0,-28-26*p.mag,14,18,5,ink);
+      for(const {side:s,a,b,elbow:e} of p.arms){
+        const A=limb(a,e,forward(yaw)),B=limb(e,b,forward(yaw));
+        box(A,0,1,0,39,83,43,cloth,12,.1,.81);
+        box(A,0,-25,0,45,48,54,rubber,13);
+        box(A,s*4,-27,1,44,40,54,armor,12,.64);
+        box(A,s*5,-46,0,36,6,44,trim,8);
+        box(A,s*25,-24,2,5,30,35,band,2);
+        if(m)crossMark(A,s*28,-24,2,27,true);
+        else{
+          box(A,s*28,-33,2,3,5,19,accent,0,-1);
+          for(let j=0;j<5;j++)box(A,s*28,-29+j*4,8-j*3,3,5,6,accent,0,-1);
+        }
+        for(const y of [3,17])box(A,0,y,0,39,7,43,band,8);
+        box(A,0,36,0,37,28,42,ink,10);
+        box(B,0,-5,0,36,69,41,band,9,.15,.76);
+        box(B,s*10,-9,4,19,44,35,armor,6,.56,.84);
+        for(const y of [-23,13,23])box(B,0,y,0,34,7,38,rubber,7);
+        const H=frame(b,yaw+(s<0?.21:-.21),s<0?p.handUp*1.24:0);
+        box(H,0,0,0,24,29,30,ink,7);
+        box(H,s*10,0,1,10,22,25,band,4);
+        for(let j=0;j<4;j++)box(H,-s*4,9,10-j*6,19,12,5,cloth,2);
+        box(H,-s*10,-3,10,12,17,11,slate,4);
+        if(s<0&&p.handle>.32){
+          if(p.radio){
+            box(H,0,-12,7,20,42,22,ink,4);
+            box(H,0,-17,18,16,15,3,slate);
+            box(H,0,-20,20,10,5,2,0x72f1ff,0,-1);
+            box(H,-8,-47,6,4,35,4,ink);
+          }
+          if(p.kit){
+            box(H,19,0,8,47,37,24,0x17656b,5);
+            box(H,19,-15,8,49,10,26,trim,4);
+            crossMark(H,19,2,21,22);
+          }
+        }
+      }
+    }
+    function render(ctx,role,action,t,time,light={}){
+      const p=pose(role,action,t,time,light);
+      amber=light.amber??.95;blue=light.blue??.9;red=light.red??.6;
+      flash=light.flash||0;wet=light.storm||0;clock=time;
+      depth.fill(-1000);color.fill(0);
+      equipment(p);
+      if(!image)image=ctx.createImageData(W,H);
+      const out=new Uint32Array(image.data.buffer);
+      // Depth discontinuities give a one-pixel contact shadow between surfaces.
+      for(let i=0;i<color.length;i++){
+        const c=color[i],z=depth[i];
+        if(!c){out[i]=0;continue}
+        let k=0;
+        if(depth[i-W]>z+10)k+=.27;
+        if(depth[i-1]>z+13)k+=.14;
+        if(depth[i+1]>z+13)k+=.1;
+        const edge=depth[i-1]<z-26||depth[i-W]<z-30;
+        const rim=edge?amber*max(0,1.16-i/color.length*.79):0;
+        const cool=depth[i+1]<z-25?blue*.46+flash:0;
+        const r=min(255,(c&255)*(1-k)+rim*146+cool*21);
+        const g=min(255,((c>>8)&255)*(1-k)+rim*85+cool*68);
+        const b=min(255,((c>>16)&255)*(1-k)+rim*21+cool*110);
+        out[i]=0xff000000|(b<<16)|(g<<8)|r;
+      }
+      ctx.putImageData(image,0,0);
+      return {...p,breathX:p.breath[0],breathY:p.breath[1],breathDirection:sin(p.look)<0?-1:1,
+        gripX:p.grip[0],gripY:p.grip[1]};
+    }
+    return render;
+  }
+  return {create,pose,W,H};
+})();
