@@ -316,7 +316,7 @@ G.TechnicalUI = (() => {
       for (const id of ['btn-field-weapon-0', 'btn-field-weapon-1', 'btn-ability', 'btn-mods']) el(id).disabled = true;
     } else cardSignature = null;
     const armament=G.MapTrial?.infinite?G.ArmamentRewards.state.pending:null;
-    const showArmament=!!armament&&s.phase==='armament';
+    const showArmament=!G.Supply?.active()&&!!armament&&s.phase==='armament';
     el('armament-choice').hidden=!showArmament;
     const armamentHost=el('armament-options');
     if(showArmament&&armamentHost.dataset.reward!==armament.id){

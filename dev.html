@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/medico.css?v=1">
 <link rel="stylesheet" href="css/terminal.css?v=2">
 <link rel="stylesheet" href="css/dossiers.css?v=l1">
+<link rel="stylesheet" href="css/supply.css?v=r1">
 <title>SCP Survivor · Umbral</title>
 <!-- dev.html: página fuente local de P02 -->
 </head>
@@ -55,6 +56,7 @@
 </section>
 <section id="field-upgrades" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="upgrade-title"><div class="panel"><p class="eyebrow">SUBIDA DE NIVEL</p><h2 id="upgrade-title">Elige una mejora</h2><p id="upgrade-count"></p><div id="upgrade-cards"></div></div></section>
 <section id="armament-choice" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="armament-title"><div class="panel"><p class="eyebrow">COFRE DE ARMAMENTO · PARTIDA DETENIDA</p><h2 id="armament-title">Elige la segunda arma</h2><p>Conservas tu primera arma y sus ramas. Ambas dispararán automáticamente. Este premio es temporal y no se guarda.</p><div id="armament-options"></div></div></section>
+<section id="supply" hidden role="dialog" aria-modal="true" aria-labelledby="supply-title"></section>
 <section id="weapon-terminal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="terminal-title"><div class="panel"><p class="eyebrow">TERMINAL · PARTIDA DETENIDA</p><h2 id="terminal-title">Reemplazar un arma</h2><p>La nueva empieza sin sus ramas propias. Conservas la otra arma y las mejoras generales. No se añade una tercera ranura.</p><label for="terminal-slot">Arma que sale</label><select id="terminal-slot"></select><label for="terminal-model">Modelo que entra</label><select id="terminal-model"></select><p id="terminal-notice" role="status"></p><button id="btn-terminal-confirm" class="primary">Confirmar reemplazo</button><button id="btn-terminal-close">Cancelar y continuar</button></div></section>
 <section id="field-result" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="panel"><p class="eyebrow">FIN DE EXPEDICIÓN</p><h2 id="result-title"></h2><p id="result-info"></p><button id="btn-result-restart" class="primary">Nueva expedición</button><button id="btn-result-menu">Volver al menú</button></div></section>
 <div id="field-controls" class="field-controls" hidden><div id="field-weapons" class="field-weapons"><button id="btn-field-weapon-0" class="field-weapon" aria-label="Cambiar al arma 1">1</button><button id="btn-field-weapon-1" class="field-weapon" aria-label="Cambiar al arma 2">2</button></div><button id="btn-terminal" hidden>Abrir terminal</button><button id="btn-ability">Sprint</button><button id="btn-mods" hidden>Modificar armas</button><button id="btn-field-ready" hidden>Listo</button><button id="btn-field-exit" hidden>Usar salida</button><button id="btn-field-extract" hidden>Extraer</button></div>
@@ -197,10 +199,12 @@
 <script defer src="js/systems/arsenal-attacks.js"></script>
 <script defer src="js/systems/field-combat.js"></script>
 <script defer src="js/systems/infinite-progression.js"></script>
+<script defer src="js/systems/supply.js"></script>
 <script defer src="js/systems/armament-rewards.js"></script>
 <script defer src="js/systems/weapon-terminal.js"></script>
 <script defer src="js/systems/expanded-practice.js"></script>
 <script defer src="js/ui/field-radar.js"></script>
+<script defer src="js/ui/supply.js"></script>
 <script defer src="js/ui/expanded-ui.js"></script>
 <script defer src="js/ui/archivo-settings.js"></script>
 <script defer src="js/ui/archivo-ambiente.js"></script>

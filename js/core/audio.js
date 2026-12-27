@@ -539,6 +539,12 @@ G.Audio = (() => {
   function arp(type, freqs, gap, dur, vol) { freqs.forEach((f, i) => tone(type, f, f, dur, vol, i * gap)); }
 
   const SFX = {
+    supply(){
+      tone('triangle',280,65,.09,.22);
+      tone('square',840,270,.035,.04,.09);
+      tone('triangle',165,54,.19,.26,.19);
+      tone('sine',510,1020,.28,.09,.32);
+    },
     hover:   () => tone('square', 1400, 1400, 0.025, 0.025),
     click:   () => { tone('square', 660, 990, 0.05, 0.06); },
     back:    () => tone('square', 880, 520, 0.07, 0.05),

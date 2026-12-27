@@ -48,6 +48,7 @@ G.FieldRadar=(()=>{
    if(mark.type==='enemy'){ctx.beginPath();ctx.arc(x,y,mark.priority===0?3:2,0,Math.PI*2);ctx.fill();}
    else if(mark.type==='boss'||mark.type==='elite'){ctx.beginPath();ctx.moveTo(x,y-5);ctx.lineTo(x+4,y+4);ctx.lineTo(x-4,y+4);ctx.closePath();ctx.fill();}
    else if(mark.type==='door')ctx.strokeRect(x-3,y-3,6,6);
+   else if(mark.type==='terminal'&&G.Supply?.active()){ctx.fillStyle='#ffc459';ctx.fillRect(x-5,y-4,10,8);ctx.fillStyle='#251c12';ctx.fillRect(x-5,y-2,10,1);ctx.fillRect(x-1,y-2,2,4);}
    else if(mark.type==='terminal'){ctx.fillStyle='#ed6472';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle='#151115';ctx.font='bold 9px monospace';ctx.fillText('T',x,y+3);}
    else if(mark.type==='chest'){ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+4,y);ctx.lineTo(x,y+4);ctx.lineTo(x-4,y);ctx.closePath();ctx.stroke();}
    else{ctx.strokeStyle='#ed6472';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ed6472';ctx.fillRect(x-1,y-2,2,4);}

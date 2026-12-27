@@ -53,16 +53,26 @@ G.ArmamentRewards=(()=>{
   if(receipts.has(id))return{ok:false,outcome:'already-claimed',description:'Este premio ya fue entregado.'};
   if(pending)return pending.id===id?{ok:true,outcome:'choice',description:notice}:{ok:false,outcome:'busy',description:'Resuelve primero la elección de armamento.'};
   if(player.fieldWeapons.length===2)return improve(plan);
-  const wanted=G.PlayableArsenal?.active()?G.PlayableArsenal.ids():G.WeaponRevisionTrial?.active()?['pistol']:(G.MapTrial?.expanded?['pistol',draw(plan)<.5?'smg':'shotgun','baton']:['pistol','smg','shotgun']);
+  const wanted=G.PlayableArsenal?.active()?[plan.model ||= G.Supply?.pick(player,'event:'+plan.seed+':'+id)]:G.WeaponRevisionTrial?.active()?['pistol']:(G.MapTrial?.expanded?['pistol',draw(plan)<.5?'smg':'shotgun','baton']:['pistol','smg','shotgun']);
   const models=wanted.filter(m=>own(G.FieldCatalog.models,m));
   if(!models.length)return{ok:false,outcome:'blocked',description:'No hay modelos compatibles.'};
-  pending={id,models,description:'Elige la segunda arma · la acción está detenida.',plan};notice=pending.description;
-  G.Expedition?.awaitArmament?.();
+  if(plan.model&&G.Expedition.awaitArmament()!==true)return{ok:false,outcome:'busy'};
+  pending={id,models,first:player.fieldWeapons[0].id,description:plan.model?'Suministros · Segunda arma':'Elige la segunda arma · la acción está detenida.',plan};notice=pending.description;
+  if(!plan.model)G.Expedition?.awaitArmament?.();
   return{ok:true,outcome:'choice',description:notice};
+ }
+ function ready(){
+  return pending?.plan.model&&G.Game?.state==='playing'&&G.Expedition.state.phase==='armament';
+ }
+ function discard(){
+  if(!ready())return false;
+  finish(pending.plan,{ok:true,outcome:'discarded',description:'Suministro descartado.'});
+  pending=null;G.Expedition.resolveArmament();return true;
  }
  function choose(model){
   if(!pending||!valid(pending.plan.player)||!pending.models.includes(model))return false;
   const plan=pending.plan,p=plan.player;
+  if(plan.model&&(!ready()||p.fieldWeapons.length!==1||p.fieldWeapons[0].id!==pending.first))return false;
   if(p.fieldWeapons.length===2){const result=improve(plan);if(!result.ok)return false;}
   else if(G.WeaponRevisionTrial?.active()){
    const result=G.WeaponRevisionTrial.claimReward(plan.id,p,{model:'AF01'});
@@ -82,5 +92,5 @@ G.ArmamentRewards=(()=>{
   }
   return !pending;
  }
- return{startRun,offer,claim,choose,claimAll,get state(){return{pending:pending?{id:pending.id,models:pending.models.slice(),description:pending.description}:null,notice,receipts:Array.from(receipts.values(),r=>({...r}))};}};
+ return{startRun,offer,claim,choose,discard,claimAll,get state(){return{pending:pending?{id:pending.id,models:pending.models.slice(),description:pending.description}:null,notice,receipts:Array.from(receipts.values(),r=>({...r}))};}};
 })();
