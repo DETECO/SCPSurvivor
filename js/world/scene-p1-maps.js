@@ -1,5 +1,9 @@
 /* Four seeded P1 scene trials. Geometry, props and collision share a fixture. */
 (function(root,factory){const api=factory(root);if(typeof module==='object'&&module.exports)module.exports=api;if(root.G)root.G.SceneP1Full=api;})(globalThis,root=>{
+ const reception=root.G?.Reception01 || (typeof module==='object'?require('./recepcion-01.js'):null);
+ const dock=root.G?.SceneDarsenaWater || (typeof module==='object'?require('./scene-darsena-water.js'):null);
+ const green=root.G?.Acclimation || (typeof module==='object'?require('./aclimatacion.js'):null);
+ const library=root.G?.ArchiveHall || (typeof module==='object'?require('./biblioteca.js'):null);
  const TS=32,W=240,H=160,BUCKET=256,ids=['m01','m02','m03','m04'],store=new Map();let pending=null;
  const configs={
   m01:{name:'Complejo Liminal',file:'assets/scenarios/m01-p1/CATALOGO_PILOTO_001.json',floor:'#a79564',fleck:'#776a4d',wall:'#a9976c',trim:'#514d40',light:'#f4c66d',roles:['recepcion','administracion','oficinas','laberinto','servicios','talleres','nucleo','plaza'],pieces:['mostrador_recepcion','escritorio_monitor','archivadores_dobles','tabique_bajo_l','pilar','consola_tecnica','banco_taller','sillas_par']},
@@ -160,11 +164,38 @@
   for(let n=0;n<zones[id].length;n++){
    const [x,y,w,h,slot=n]=zones[id][n],mid=x+Math.floor(w/2)+(Math.floor(random()*3)-1)*2,gap=8;
    const variation=Math.floor(random()*3),name=id+'-'+cfg.roles[slot]+'-'+n;
+   if(id==='m01'&&n===0){
+    // Consume the same furniture draws as the old room so later districts retain their seeds.
+    for(let draw=0;draw<29;draw++)random();
+    rooms.push({id:name,role:cfg.roles[slot],x,y,w,h,doors:[point(30,13),point(30,42)]});
+    reception.layout(f,addWall,placeIsland,catalog,addBox);
+    continue;
+   }
    // Two broad openings remain in every zone; optional short side adds variety.
    addWall(name+'-n1',x,y,mid-gap/2-x,1);addWall(name+'-n2',mid+gap/2,y,x+w-mid-gap/2,1);
    if(!(id==='m03'&&n%2===0)&&!(id==='m02'&&n%3===1)){addWall(name+'-s1',x,y+h-1,mid-gap/2-x,1);addWall(name+'-s2',mid+gap/2,y+h-1,x+w-mid-gap/2,1);}
    if(variation!==0&&!(id==='m03'&&n%2===0))addWall(name+'-side',variation===1?x:x+w-1,y+3,1,h-6);
    const doors=[point(mid,y-1),point(mid,y+h)];rooms.push({id:name,role:cfg.roles[slot],x,y,w,h,doors});
+   if(id==='m02'&&n===0){
+    // Same rotation and 14 jitter pairs as the generic district.
+    for(let i=0;i<29;i++)random();
+    addWall(name+'-servicio',33,25,1,3);
+    dock.inspection(f,addBox,place,mid);
+    continue;
+   }
+   if(id==='m03'&&n===0){
+    // Consume the generic room's rotation and fourteen jitter pairs.
+    for(let i=0;i<29;i++)random();
+    addWall(name+'-bancal',19,24,5,1);
+    green.layout(f,addBox,place);
+    continue;
+   }
+   if(id==='m04'&&n===0){
+    // Preserve later districts' rotation and jitter sequence.
+    for(let i=0;i<29;i++)random();
+    library.layout(f,addWall,addBox,place);
+    continue;
+   }
    const cx=x+Math.floor(w/2),cy=y+Math.floor(h/2),patterns={
     m01:[[-7,-7],[6,-6],[-8,-1],[7,1],[-6,6],[5,7],[-3,-5],[4,-3],[-4,3],[3,4]],
     m02:[[-8,-7],[7,-6],[-7,-1],[6,1],[-8,6],[5,6],[-3,-4],[4,-3],[-4,3],[3,4]],
@@ -220,6 +251,7 @@
   }
   const first=rooms[0],entry=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)),exit=point(...route.exit),bossSpawn=point(...route.boss),routeAnchor=point(...route.hub),terminalAnchor=point(first.x+Math.floor(first.w/2),first.y+Math.floor(first.h/2)+5);
   const chestCandidates=route.loot.map(([x,y],i)=>({id:id+'-cofre-'+i,...point(x,y)}));
+  if(f.reception)Object.assign(chestCandidates[0],point(34,18));
   if (id === 'm02') {
    const water = root.G?.SceneDarsenaWater || (typeof module === 'object' ? require('./scene-darsena-water.js') : null);
    if (water) {
@@ -232,7 +264,9 @@
     }
    }
   }
+  if(id==='m01')reception.offices(f,addWall,addBox);
   const floorTiles=[],spawnPoints=[];for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(!wallSet.has(x+','+y))floorTiles.push([x,y]);if(x%3===1&&y%3===1){const p=point(x,y);if(Math.hypot(p.x-entry.x,p.y-entry.y)>220&&!blocked(f,p.x,p.y,30))spawnPoints.push(p);}}
+  if(f.reception)reception.prepare(f,zones[id]);
   f.entry = entry;
   const fog=root.G?.SceneFog || (typeof module==='object' ? require('./scene-fog.js') : null);
   if(fog)f.fog=fog.place(f,rooms,entry,terminalAnchor,exit,TS,rng(seed^0x435055));
@@ -241,7 +275,7 @@
   return{seed,layout:fixture.layout,layoutVersion:'P1-rutas-r2',name:cfg.name,fixture,entry,exit,bossSpawn,routeAnchor,terminalAnchor,chestCandidates,rooms,modules,floorTiles,spawnPoints};
  }
  function preload(){if(pending)return pending;pending=Promise.all(ids.map(async id=>{const cfg=configs[id],response=await fetch(cfg.file);if(!response.ok)throw Error('No se pudo cargar '+cfg.name);const c=await response.json(),meta=c.atlas||c.imagen;if(!meta||!Array.isArray(c.piezas)||c.piezas.length!==8||!cfg.pieces.every(p=>c.piezas.some(q=>q.id===p)))throw Error('Catálogo P1 inválido: '+id);
-  const url=cfg.file.slice(0,cfg.file.lastIndexOf('/')+1)+meta.archivo,im=await new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de '+id)),10000);image.onload=()=>{clearTimeout(timer);if(image.width!==meta.anchoPx||image.height!==meta.altoPx)reject(Error('Atlas incompatible '+id));else resolve(image)};image.onerror=()=>{clearTimeout(timer);reject(Error('No se pudo cargar atlas '+id))};image.src=url;});store.set(id,{catalog:c,image:im});}).concat([loadFidelityWalls(),loadMaterials(),...ids.map(loadIslands)]));return pending;}
+  const url=cfg.file.slice(0,cfg.file.lastIndexOf('/')+1)+meta.archivo,im=await new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de '+id)),10000);image.onload=()=>{clearTimeout(timer);if(image.width!==meta.anchoPx||image.height!==meta.altoPx)reject(Error('Atlas incompatible '+id));else resolve(image)};image.onerror=()=>{clearTimeout(timer);reject(Error('No se pudo cargar atlas '+id))};image.src=url;});store.set(id,{catalog:c,image:im});}).concat([reception.load(),reception.loadOffice(),green.load(),library.load(),loadFidelityWalls(),loadMaterials(),...ids.map(loadIslands)]));return pending;}
  function loadIslands(id){return new Promise((resolve,reject)=>{const image=new Image(),timer=setTimeout(()=>reject(Error('Tiempo de carga de conjuntos '+id)),15000);image.onload=()=>{clearTimeout(timer);if(image.width!==1536||image.height!==1024)reject(Error('Conjuntos incompatibles '+id));else{store.set('islands-'+id,{image});resolve();}};image.onerror=()=>{clearTimeout(timer);reject(Error('No se pudieron cargar conjuntos '+id));};image.src='assets/scenarios/p1-fidelidad/conjuntos-'+id+'-r2.png';});}
  async function loadFidelityWalls(){const base='assets/scenarios/p1-fidelidad/',response=await fetch(base+'muros-p1-fidelidad-001.json');if(!response.ok)throw Error('No se pudo cargar el catálogo de muros P1');
   const c=await response.json(),meta=c.imagen,side=c.imagenLateral,valid=(p,key,m)=>{const a=p[key];return !!m&&Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[0]>=0&&a[1]>=0&&a[2]>0&&a[3]>0&&a[0]+a[2]<=m.anchoPx&&a[1]+a[3]<=m.altoPx;};
@@ -263,6 +297,7 @@
   return number===1&&ids.includes(wanted)?wanted:mapFor(seed,number);
  }
  function paintChunk(cx,cy,N,fixture,seed){const T=root.G.TrialVisuals?.mode==='16'?16:32,c=root.G.SceneR7.paintChunk(cx,cy,N,{...fixture,r7Blocks:[],sceneRevision:'NIV-ESC-008-A-r1'},seed);const x=c.getContext('2d'),id=fixture.p1full.id,cfg=configs[id];x.imageSmoothingEnabled=false;
+  if(fixture.p1full.reception){reception.tiles(x,cx,cy,N,T,fixture.p1full);return c;}
   const floors={m01:{tiles:['#9b8257','#a88d5d','#9d865f','#a99063'],joint:'#776749',mark:'#776449',tint:'#a17638',alpha:.48},m02:{tiles:['#687d7e','#708382','#6d8181','#637879'],joint:'#53696b',mark:'#aab6ac',tint:'#3e6e79',alpha:.16},m03:{tiles:['#92967a','#999c80','#8d9376','#a1a387'],joint:'#818873',mark:'#5f7556',tint:'#a9aa7e',alpha:.49},m04:{tiles:['#b2ae9d','#b9b5a4','#aba99b','#c0baaa'],joint:'#9a998f',mark:'#786b68',tint:'#90918d',alpha:.2}},material=store.get('floor-materials')?.image;
   x.fillStyle=floors[id].joint;x.fillRect(0,0,c.width,c.height);
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const tx=cx*N+i,ty=cy*N+j,ox=i*T,oy=j*T;if(tx<=0||ty<=0||tx>=W-1||ty>=H-1)continue;const h=root.G.U.hash(tx,ty,seed),unit=Math.max(1,Math.round(T/16));
@@ -280,19 +315,36 @@
   }
   x.fillStyle={m01:'rgba(20,13,5,.22)',m02:'rgba(5,12,15,.16)',m03:'rgba(16,19,10,.17)',m04:'rgba(15,13,10,.15)'}[id];x.fillRect(0,0,c.width,c.height);
   root.G.SuelosUmbral?.paint(x,cx,cy,N,T,fixture,seed,zones[id]);
+
+  if(id==='m04')library.ground(x,cx,cy,N,T);
+  if(id==='m03')green.ground(x,cx,cy,N,T);
+  if(id==='m02')dock.pavement(x,cx,cy,N,T);
   return c;
  }
- function visibleProps(fixture,cam){const f=fixture.p1full;return [...f.decor.filter(p=>cam.sees(p.x,p.y,Math.max(p.p1.w,p.p1.h)*TS/2+80)),...f.props.filter(p=>cam.sees(p.x,p.y,p.type==='p1-island'?260:180))];}
- function drawAmbientLighting(ctx,cam,fixture){const id=fixture?.p1full?.id,light=root.G?.SceneDarkness;if(!configs[id]||!cam||!light)return;
+ function visibleProps(fixture,cam){const f=fixture.p1full;return [...f.decor.filter(p=>cam.sees(p.x,f.reception?p.y-p.p1.h*TS/2:p.y,Math.max(p.p1.w,p.p1.h)*TS/2+(f.reception?108:80))),...f.props.filter(p=>cam.sees(p.x,p.y,p.type==='p1-island'?260:180))];}
+ function drawAmbientLighting(ctx,cam,fixture,time=0){const id=fixture?.p1full?.id,light=root.G?.SceneDarkness;if(!configs[id]||!cam||!light)return;
+  if(fixture.p1full.library)library.surface(ctx,cam,fixture.p1full,time,root.G.TrialVisuals?.mode==='16',root.G.Settings?.get('calm'));
+  if(fixture.p1full.green)green.surface(ctx,cam,fixture.p1full,time,root.G.TrialVisuals?.mode==='16',root.G.Settings?.get('calm'));
+  if(fixture.p1full.dock)dock.surface(ctx,cam,fixture.p1full,time,root.G.TrialVisuals?.mode==='16',root.G.Settings?.get('calm'));
+  if(fixture.p1full.reception)reception.surface(ctx,cam,fixture.p1full,time,root.G);
+  // Roof cutaway behind actors keeps targets and combat warnings visible.
+  if(fixture.p1full.dock&&cam.sees(1056,804,500))dock.canopy(ctx,root.G?.Game?.player,fixture.p1full);
   const colors={m01:'255,205,112',m02:'169,221,229',m03:'221,218,149',m04:'255,224,164'},radius=160;
-  for(const lamp of light.ambientLights(fixture,cam)){const edges=light.segmentsFor(fixture,lamp,radius),polygon=light.visibility(lamp,0,Math.PI,radius,edges);
+  for(const source of light.ambientLights(fixture,cam)){
+   const lamp=reception?.district(fixture.p1full)?.sources.get(source)||source;
+   const edges=light.segmentsFor(fixture,lamp,radius),polygon=light.visibility(lamp,0,Math.PI,radius,edges);
    const rgb=lamp.rgb || (id==='m02'&&Math.floor(lamp.x/192)%3!==0?'245,185,104':colors[id]);
-   ctx.save();ctx.globalCompositeOperation='screen';ctx.beginPath();ctx.moveTo(lamp.x,lamp.y);for(const p of polygon)ctx.lineTo(p.x,p.y);ctx.closePath();ctx.clip();
+   ctx.save();if(lamp.phase!==undefined)ctx.globalAlpha=.63*reception.intensity(time,lamp.phase,root.G.Settings?.get('calm'));ctx.globalCompositeOperation='screen';ctx.beginPath();ctx.moveTo(lamp.x,lamp.y);for(const p of polygon)ctx.lineTo(p.x,p.y);ctx.closePath();ctx.clip();
    const glow=ctx.createRadialGradient(lamp.x,lamp.y,0,lamp.x,lamp.y,radius);glow.addColorStop(0,`rgba(${rgb},.50)`);glow.addColorStop(.42,`rgba(${rgb},.23)`);glow.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=glow;ctx.fillRect(lamp.x-radius,lamp.y-radius,radius*2,radius*2);ctx.restore();
   }
  }
  function drawAtmosphere(ctx,cam,time,fixture){const id=fixture?.p1full?.id;if(!configs[id]||!cam)return;
-  const left=cam.left(),top=cam.top(),size=256,t=Number.isFinite(time)?time:0;
+  if(fixture.p1full.dock){
+
+   dock.rain(ctx,cam,fixture.p1full,time,root.G?.TrialVisuals?.mode==='16',root.G?.Settings?.get('calm'));
+   return;
+  }
+  const left=cam.left(),top=cam.top(),size=256,t=(id==='m01'||id==='m03'||id==='m04')&&root.G?.Settings?.get('calm')?0:Number.isFinite(time)?time:0;
   // Dust in dry air, cold condensation, drifting pollen and falling paper flecks.
   const [color,drift,fall,rate]={
    m01:['#ffe7a1',12,-5,7],m02:['#a7e4f8',5,21,7],
@@ -319,15 +371,42 @@
   return player.x+20>X&&player.x-20<X+w&&player.y+4>Y&&player.y-54<Y+h ? .16 : 1;
  }
  function drawProp(ctx,p,fixture,player){const id=fixture.p1full.id;ctx.save();ctx.imageSmoothingEnabled=false;
-  if(p.type==='p1-object'||p.type==='p1-island'){const [sx,sy,sw,sh]=p.spec.rectPx,[w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,im=store.get(p.type==='p1-island'?'islands-'+id:id)?.image,X=p.x-ax/sw*w,Y=p.y-ay/sh*h;
+  if(p.shelf){
+   const [w,h]=p.spec.dibujoUnidades;
+   green.cut(ctx,p.x-w/2,p.y-h,w,h,player,root.G?.EnemyMgr?.all?.());
+   library.shelf(ctx,p);ctx.restore();return;
+  }
+  if(p.bed){
+   const [w,h]=p.spec.dibujoUnidades;
+   green.cut(ctx,p.x-w/2,p.y-h,w,h,player,root.G?.EnemyMgr?.all?.());
+   green.bed(ctx,p,1);ctx.restore();return;
+  }
+  if(p.dock){dock.drawUnit(ctx,p,playerOcclusion(p,player));ctx.restore();return;}
+  if(p.type==='p1-object'||p.type==='p1-island'){const [sx,sy,sw,sh]=p.spec.rectPx,[w,h]=p.spec.dibujoUnidades,[ax,ay]=p.spec.anclajePx,source=p.office?reception.officeAtlas:store.get(p.type==='p1-island'?'islands-'+id:id)?.image,im=p.reception?reception.furniture(source):source,X=p.x-ax/sw*w,Y=p.y-ay/sh*h;
+   const scale=im===source?1:.5;
    const opacity=playerOcclusion(p,player),behind=opacity<1;
-   if(im&&behind){ctx.save();ctx.beginPath();ctx.rect(X,Y,w,h);ctx.rect(player.x-20,player.y-54,40,58);ctx.clip('evenodd');ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(player.x-20,player.y-54,40,58);ctx.clip();ctx.globalAlpha=opacity;ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);ctx.restore();}
-   else if(im)ctx.drawImage(im,sx,sy,sw,sh,X,Y,w,h);
+   if(im&&behind){ctx.save();ctx.beginPath();ctx.rect(X,Y,w,h);ctx.rect(player.x-20,player.y-54,40,58);ctx.clip('evenodd');ctx.drawImage(im,sx*scale,sy*scale,sw*scale,sh*scale,X,Y,w,h);ctx.restore();ctx.save();ctx.beginPath();ctx.rect(player.x-20,player.y-54,40,58);ctx.clip();ctx.globalAlpha=opacity;ctx.drawImage(im,sx*scale,sy*scale,sw*scale,sh*scale,X,Y,w,h);ctx.restore();}
+   else if(im)ctx.drawImage(im,sx*scale,sy*scale,sw*scale,sh*scale,X,Y,w,h);
+   if(p.office&&!behind)reception.finishOffice(ctx,p);
    if(id==='m03'&&p.piece.startsWith('jardinera_'))root.G.Umbral?.leaves(ctx,X,Y,w,h);
   }
-  else{const b=p.p1,X=b.x*TS,Y=b.y*TS,W=b.w*TS,D=b.h*TS,H=52;const behind=player&&player.x>X-16&&player.x<X+W+16&&player.y>Y-H-25&&player.y<Y+D+8;if(behind)ctx.globalAlpha=.22;
+  else{const b=reception?.district(fixture.p1full)?.faces.get(p.p1)||p.p1,X=b.x*TS,Y=b.y*TS,W=b.w*TS,D=b.h*TS,H=52;const behind=player&&player.x>X-16&&player.x<X+W+16&&player.y>Y-(b.paper?106:H)-25&&player.y<Y+D+8;if(behind)ctx.globalAlpha=.22;
    const horizontal=b.w>=b.h;
    ctx.fillStyle='#0004';ctx.beginPath();if(horizontal)ctx.ellipse(X+W/2,Y+D+2,Math.max(12,W/2),4,0,0,Math.PI*2);else ctx.ellipse(X+W/2+3,Y+D/2,8,Math.max(12,D/2),0,0,Math.PI*2);ctx.fill();
+   if(id==='m04'&&(b.spine||horizontal)){
+    green.cut(ctx,X,Y-48,W,D+48,player,root.G?.EnemyMgr?.all?.());
+    library.wall(ctx,b);ctx.restore();return;
+   }
+   if(id==='m03'&&b.h===1&&b.id.startsWith('m03-aclimatacion-')){
+    if(player&&player.x>X-20&&player.x<X+W+20&&player.y>Y-102&&player.y<Y+D+6)ctx.globalAlpha=.2;
+    green.cut(ctx,X,Y-68,W,100,player,root.G?.EnemyMgr?.all?.());
+    green.glass(ctx,b,fixture.p1full.green[0].clock||0);ctx.restore();return;
+   }
+   if(b.id==='m02-inspeccion-0-servicio'){
+    dock.drawUnit(ctx,{dock:'rail',x:X+16,y:Y+D,spec:{dibujoUnidades:[32,D+24]},beacon:fixture.p1full.railLight},behind ? .2:1);
+    ctx.restore();return;
+   }
+   if(b.paper){reception.wall(ctx,b);ctx.restore();return;}
    const atlas=store.get('fidelity-walls'),art=atlas?.catalog.piezas.find(piece=>piece.id===id);
    if(art&&atlas.image&&atlas.lateral){const [sx,sy,sw,sh]=art.rectPx;
     if(horizontal){const count=Math.max(1,Math.ceil(W/196)),ww=W/count,hh=ww*sh/sw;for(let n=0;n<count;n++)ctx.drawImage(atlas.image,sx,sy,sw,sh,X+n*ww,Y+D-hh,ww,hh);}

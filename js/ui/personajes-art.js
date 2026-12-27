@@ -168,9 +168,20 @@ G.PersonajesArt=(()=>{
  function drawAlly(ctx,ally){
   if(!enabled()||!ally?.anim)return false;const a=asset(ally.characterId||'apoyo');if(!a)return false;
   if(!a.ready){const img=ally.incapacitated?a.down:a.fallback,ready=ally.incapacitated?a.downReady:a.fallbackReady;if(!ready)return false;const dir=G.Sprites.dirFromAngle(ally.aim||0),n=a.n;at(ctx,a,ally.anim,ally.x,ally.y,{},()=>ctx.drawImage(img,ally.incapacitated?n:0,dir*n,n,n,0,0,n,n));return true;}
+  // Only the male rift companion. Practice allies and all other skins retain their rig.
+  const survivor=ally.appearance==='masculino'&&ally.characterId==='apoyo'&&G.OperadoresUmbral?.survivor;
+  if(ally.incapacitated&&survivor){
+   at(ctx,a,ally.anim,ally.x,ally.y,{},()=>survivor(ctx,pose(a,ally,ally.anim),ally));
+   return true;
+  }
   if(ally.incapacitated){const b=a.cat.parts[56+G.Sprites.dirFromAngle(ally.aim||0)];at(ctx,a,ally.anim,ally.x,ally.y,{},img=>source(ctx,img,b,a.n/2,a.n-1-b.h/2));return true;}
   const actor={aim:ally.aim,walking:ally.anim.cur==='Walk',moveAngle:Math.atan2(ally.ty-ally.y,ally.tx-ally.x)},p=pose(a,actor,ally.anim),w={model:ally.weapon?.model||'pistol',flash:ally.flash,reload:ally.reload};
-  at(ctx,a,ally.anim,ally.x,ally.y,{},img=>{if(Math.sin(p.aim)<0)armed(ctx,a,p,img,w,p.aim,0,1);body(ctx,a,p,img);if(Math.sin(p.aim)>=0)armed(ctx,a,p,img,w,p.aim,0,1);});return true;
+  at(ctx,a,ally.anim,ally.x,ally.y,{},img=>{
+   if(Math.sin(p.aim)<0)armed(ctx,a,p,img,w,p.aim,0,1);
+   if(survivor)survivor(ctx,p,ally);else body(ctx,a,p,img);
+   if(Math.sin(p.aim)>=0)armed(ctx,a,p,img,w,p.aim,0,1);
+  });
+  return true;
  }
  function status(){
   const player=G.Game?.player,copies=player?.fieldWeapons||[],names={smg:'Subfusil',shotgun:'Escopeta',baton:'Porra'};

@@ -28,6 +28,7 @@ G.Expedition = (() => {
     ...(v2()?{v2:{mapTime,doorOpen,bossSpawned,bossDefeated,spawnClosed,quick:!!G.MapTrial.quick,allies:G.MapTrial.allies||[],...(G.MapTrial.infinite?{infinite:true,elite:elite?{x:elite.x,y:elite.y,hp:elite.hp,dead:elite.dead}:null}:{})}}:{})};}
   function scale(o=wave){return{hp:1+.15*(sector-1)+.05*(o-1),dmg:1+.08*(sector-1),spd:1+Math.min(.2,.02*(sector-1))};}
   function map(){
+    G.SpawnSeam?.clear();
     dimensional=false;trialPreparation=false;riftBoss=null;riftBossDefeated=false;elite=null;eliteDefeated=false;G.DimensionalRifts?.clear();
     kind=!v2()&&sector===nextBossSector?'boss':'normal';
     sectorWaves=kind==='normal'?waveCount():0;
@@ -110,7 +111,8 @@ G.Expedition = (() => {
       if(spawnClosed||mapTime>=(G.MapTrial.duration??300)||trialPopulation()>=cap)return false;
       const def=G.MonstruosUmbral?.pick(geometry.fixture?.p1full?.id,spawned,mapTime,mapSeed)||(spawned%4===3?G.Content.biological:G.Content.pursuer);
       const pos=freeSpawn(null,Math.max(14,def.radius||14));if(!pos)return false;
-      const e=G.EnemyMgr.add(new G.Enemy(def,pos[0],pos[1],G.ExpeditionPressure.at(sector,mapTime).scale));objectives.push(e);spawned++;return true;
+      const e=G.EnemyMgr.add(new G.Enemy(def,pos[0],pos[1],G.ExpeditionPressure.at(sector,mapTime).scale));objectives.push(e);spawned++;
+      G.SpawnSeam?.open(e,elapsed);return true;
     }
     if((objective==='neutralize'&&spawned>=quota)||(objective==='survive'&&waveTime>=60)||G.EnemyMgr.count>=G.Spawner.CAP)return false;
     const pos=freeSpawn();if(!pos)return false;
@@ -127,6 +129,7 @@ G.Expedition = (() => {
     const point=points.find(p=>G.U.dist(pl.x,pl.y,p.x,p.y)>100&&usable(p))||points.find(usable);
     if(!point)return;
     boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,point.x,point.y,scale(1+Math.floor(mapTime/60)),true));
+    G.SpawnSeam?.open(boss,elapsed);
     bossSpawned=true;phase='boss';G.Spawner.say('Custodio · derrótalo para cruzar la puerta a los 5:00',5,true);
   }
   function beginMapTrial(){
@@ -284,6 +287,7 @@ G.Expedition = (() => {
         if(G.World.isFree(x,y,12)&&G.Path.reachable(x,y,pl)){pos=[x,y];break;}}
       if(!pos)break;
       const e=G.EnemyMgr.add(new G.Enemy(G.Content.pursuer,pos[0],pos[1],scale(1)));owner.minions.push(e);made++;
+      if(v2()&&owner===boss&&!G.RiftExpedition?.state.active)G.SpawnSeam?.open(e,elapsed);
     }
     return made;
   }
@@ -295,6 +299,7 @@ G.Expedition = (() => {
     nextBossSector=sector+4+Math.floor(rng()*3);boss=null;preparation();
   }
   function finish(reason){
+    G.SpawnSeam?.clear();
     if(phase==='finished'||phase==='idle')return;
     phase='finished';cards=[];pending=0;pendingXp=0;G.Input.reset();G.Touch.reset();G.Projectiles.clear();
     result={reason,sector,wave,kills:pl.kills,level:pl.level,elapsed,hp:pl.hp,runSeed,...totals};
@@ -387,6 +392,7 @@ G.Expedition = (() => {
   }
   function draw(ctx, {riftLayer = 'all'} = {}){
     if(G.RiftExpedition?.state.active){G.RiftExpedition.drawGround(ctx);return;}
+    if(v2())G.SpawnSeam?.draw(ctx,elapsed);
     G.RiftExpedition?.drawGround(ctx);
     if(v2()){G.ExplorationChests?.draw(ctx);if(G.MapTrial.expanded)G.WeaponTerminal?.draw(ctx);if(G.MapTrial.rewardRiftPractice)G.DimensionalRifts?.draw(ctx,riftLayer);G.MapTrial.draw?.(ctx,snapshot());return;}
     G.DimensionalRifts?.draw(ctx,riftLayer);

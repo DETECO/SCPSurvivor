@@ -12,7 +12,7 @@ G.Umbral = (() => {
     precision highp float;
     uniform vec2 size, offset, span, hero;
     uniform vec3 ink;
-    uniform float t;
+    uniform float t, reception;
     float hash(vec2 p) {
       vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
       q+=dot(q,q.yzx+19.19);
@@ -32,6 +32,10 @@ G.Umbral = (() => {
       float mist=noise(p*.012+vec2(-t*.09,t*.04))*.65+noise(p*.028+vec2(t*.12,0.))*.35;
       float bars=mod(p.x+p.y*.45+80.,448.);
       float shafts=(1.-smoothstep(40.,88.,abs(bars-80.)))*(.72+.28*smoothstep(1.,6.,abs(mod(bars,32.)-16.)));
+      if(reception>.5){
+        shafts=0.;
+        lit=.33;
+      }
       float nearHero=1.-smoothstep(8.,110.,distance(p,hero));
       float edge=smoothstep(.26,.76,length(uv-.5));
       float alpha=clamp(.77-.31*lit-.18*shafts-.13*nearHero+.16*edge+.20*(mist-.48),.19,.88);
@@ -57,16 +61,16 @@ G.Umbral = (() => {
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
     gl.enableVertexAttribArray(v);gl.vertexAttribPointer(v,2,gl.FLOAT,false,0,0);
     const u={};
-    for(const name of ['size','span','offset','t','ink','hero'])u[name]=gl.getUniformLocation(program,name);
+    for(const name of ['size','span','offset','t','ink','hero','reception'])u[name]=gl.getUniformLocation(program,name);
     canvas.addEventListener('webglcontextlost',()=>{gpu=null;mode='canvas';});
-    return (ctx,cam,p)=>{
+    return (ctx,cam,p,local)=>{
       if(gl.isContextLost())return false;
       const w=Math.ceil(cam.w*.36),h=Math.ceil(cam.h*.36);
       if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
       gl.uniform2f(u.size,w,h);gl.uniform2f(u.span,cam.w,cam.h);
       gl.uniform2f(u.offset,cam.left()-origin.x,cam.top()-origin.y);
       gl.uniform2f(u.hero,p.x-origin.x,p.y-origin.y);
-      gl.uniform1f(u.t,clock%4096);
+      gl.uniform1f(u.t,clock%4096);gl.uniform1f(u.reception,local?1:0);
       gl.uniform3f(u.ink,...style.ink.map(c=>c/255));
       gl.drawArrays(gl.TRIANGLES,0,3);
       ctx.drawImage(canvas,cam.left(),cam.top(),cam.w,cam.h);
@@ -91,18 +95,19 @@ G.Umbral = (() => {
     lamps=G.SceneDarkness.ambientLights(fixture,cam);
     c.save();
     if(gpu===undefined&&G.TrialVisuals.mode!=='16'){try{gpu=createGPU();}catch(_){gpu=null;}}
-    if(gpu&&G.TrialVisuals.mode!=='16'&&gpu(c,cam,p)){mode='webgl';}
+    if(gpu&&G.TrialVisuals.mode!=='16'&&gpu(c,cam,p,f.reception||f.green||f.library)){mode='webgl';}
     else {
       mode='canvas';
       c.fillStyle='rgba('+style.ink.join(',')+',.72)';
       c.fillRect(cam.left()-1,cam.top()-1,cam.w+2,cam.h+2);
       c.globalCompositeOperation='screen';
-      cells(cam,(x,y)=>glow(c,x,y,213,157,style.bulb,.22));
+      cells(cam,(x,y)=>{if(!f.reception&&!f.green&&!f.library)glow(c,x,y,213,157,style.bulb,.22)});
       glow(c,p.x,p.y,95,90,style.sky,.12);
     }
     c.globalCompositeOperation='screen';
     cells(cam,(x,y,i,j)=>{
       if(!cam.sees(x,y,210))return;
+      if(f.reception||f.dock||f.green||f.library)return;
       // Fluorescent ceiling panels cast oblique bars across the damp floor.
       const pane=(i*23+j*13)%5,slant=({m01:-.45,m02:.27,m03:-.66,m04:-.12})[f.id];
       c.save();c.translate(x-35+pane*12,y-13+pane*20);c.transform(1,0,slant,1,0,0);
@@ -184,6 +189,7 @@ G.Umbral = (() => {
       if(f.id!=='m02'&&Math.abs(seed)>.58)return;
       const px=x+(seed<0?-1:1)*(117+Math.round(seed*62)),py=y-61+Math.round(66*Math.sin(j*3+i));
       const scale=(f.id==='m02'?1.48:1.10)+seed*.28;
+      if(f.reception||f.library||(f.dock&&px>256&&px<1600&&py>480&&py<1184))return;
       if(!G.SceneP1Full.blocked(f,px,py,42*scale))pool(c,px,py,scale,p,t);
     });
     for(const leak of f.leaks||[])if(cam.sees(leak.x,leak.y,95))pool(c,leak.x,leak.y,1,p,t,true);
@@ -255,8 +261,8 @@ G.Umbral = (() => {
     c.save();c.globalCompositeOperation='screen';
     for(const l of lamps){
       const rgb=l.rgb||style.bulb;
-      const a=.9+.06*Math.sin(5*t+l.x)+.04*Math.sin(10*t+l.y);
-      glow(c,l.x,l.y-24,75,49,rgb,.22*a);
+      const a=l.power??(.9+.06*Math.sin(5*t+l.x)+.04*Math.sin(10*t+l.y));
+      glow(c,l.x,l.y-(l.phase?88:24),75,49,rgb,.22*a);
       glow(c,l.x,l.y+6,17,61,rgb,.21*a);
     }
     // Cold edge light separates the operator from the floor in dim corridors.

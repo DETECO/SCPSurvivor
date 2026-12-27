@@ -38,9 +38,14 @@
     }
     // A visible first encounter to one side of the spawn, leaving the way to the terminal clear.
     const side = random()<.5 ? -1 : 1;
-    for (const [dx,dy] of [[6,-1],[-6,-1],[6,2],[-6,2],[0,-5],[0,-6]]) {
+    if(map.library)add(entry.x-4*tile,entry.y+.85*tile,86,42);
+    else if(map.green)add(entry.x-2.5*tile,entry.y+2.25*tile,72,40);
+    else if(map.reception)add(entry.x,entry.y-4*tile,85,58);
+    else for (const [dx,dy] of [[6,-1],[-6,-1],[6,2],[-6,2],[0,-5],[0,-6]]) {
       if (add(entry.x+side*dx*tile,entry.y+dy*tile,108,68)) break;
     }
+    // Short lateral bank fits between the staggered rows without intersecting cargo.
+    if(map.dock&&!banks.length)add(24.5*tile,23.5*tile,98,40);
     // Only one doorway of each pair is foggy. The opposite entrance remains an alternative.
     for (const room of rooms) {
       const first = random()<.5 ? 0 : 1;
@@ -54,6 +59,10 @@
       for (const offset of [0,5*sign,-5*sign,10*sign,-10*sign]) {
         if (add(x*tile,(78+offset)*tile,156,90)) break;
       }
+    }
+    if(map.office){
+      add(57.5*tile,16.5*tile,86,46);
+      add(60.5*tile,30.5*tile,91,38);
     }
     return banks;
   }
@@ -98,6 +107,9 @@
     for (const b of map.fog) {
       if (b.x+b.rx+18<left || b.x-b.rx-18>left+cam.w ||
           b.y+b.ry+14<top || b.y-b.ry-14>top+cam.h) continue;
+      const env=globalThis.G;
+      if((map.reception||map.dock||map.green||map.library)&&
+         env?.Reception01?.mist(ctx,b,time,env.Settings?.get('calm'),env.TrialVisuals?.mode==='16'))continue;
       if (!layers) layers=[texture(0),texture(1)];
       ctx.save();
       ctx.imageSmoothingEnabled=false;

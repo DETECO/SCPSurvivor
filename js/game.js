@@ -543,7 +543,7 @@ G.Game = (() => {
     G.World.drawGround(ctx, G.Camera);
     if (G.World.fixture?.p1full && !G.RiftExpedition?.state.active) {
       G.Umbral.floor(ctx,G.Camera,G.World.fixture,pl,time);
-      G.SceneP1Full.drawAmbientLighting(ctx, G.Camera, G.World.fixture);
+      G.SceneP1Full.drawAmbientLighting(ctx, G.Camera, G.World.fixture, time);
       G.SceneDarsenaWater.drawGround(ctx, G.Camera, G.World.fixture.p1full, pl, time);
       G.Umbral.surface(ctx,G.Camera,G.World.fixture,pl,time);
       G.SceneFog.draw(ctx,G.Camera,G.World.fixture.p1full,time);
