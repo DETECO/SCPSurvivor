@@ -1,0 +1,54 @@
+/* The live scene stays behind the modal. Never blur or sample the game canvas. */
+body #field-upgrades.overlay.files:not([hidden]){
+ display:grid;place-items:safe center;background:#04060888;
+ padding:max(10px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));
+ overflow:auto;overscroll-behavior:contain;backdrop-filter:none;
+}
+body #field-upgrades.overlay.files>.panel{
+ box-sizing:border-box;position:relative;isolation:isolate;display:block;
+ width:min(100%,460px,69svh);height:auto;max-width:100%;max-height:none;margin:auto;
+ padding:10px 12px 15px;border-radius:15px 12px 15px 13px;border:1px solid #a27447;
+ background:linear-gradient(142deg,#38291f 0,#1e1a19 25%,#151416 70%,#221d19);
+ box-shadow:inset 0 0 0 3px #1b1612,inset 0 0 0 4px #73503373,0 7px 0 -3px #55361d,0 10px 22px #000b;
+ overflow:visible;clip-path:none;text-align:left;transform:none;
+}
+#field-upgrades.files>.panel::before{
+ content:"";position:absolute;inset:0;z-index:-1;background:url('../assets/ui/dossiers/grain.png');opacity:.1;border-radius:inherit;pointer-events:none;
+}
+#field-upgrades.files>.panel::after{
+ content:"";position:absolute;top:-8px;left:22%;width:58%;height:7px;z-index:-1;
+ background:linear-gradient(105deg,#b79367 34%,#886240 35%,#563b21);border:1px solid #d6a166;border-bottom:none;
+ border-radius:5px 9px 0 0;transform:rotate(-.5deg);pointer-events:none;
+}
+#field-upgrades.files>.panel>.eyebrow{display:none}
+#field-upgrades.files #upgrade-count{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;margin:0}
+#field-upgrades.files #upgrade-title{display:block;padding:0;margin:0;border:none;line-height:0;letter-spacing:normal;text-shadow:none;background:none}
+#field-upgrades.files #upgrade-cards{display:grid;grid-template-columns:100%;gap:8px;margin:0;padding:0;overflow:visible}
+body #field-upgrades.files #upgrade-cards button.upgrade-card{
+ appearance:none;display:block;touch-action:manipulation;box-sizing:border-box;position:relative;width:100%;height:auto;
+ min-height:48px;max-width:none;margin:0;padding:0!important;background:none;border:none;border-radius:9px;
+ box-shadow:0 4px 6px #0009;text-shadow:none;letter-spacing:normal;line-height:0;clip-path:none;text-transform:none;
+ transition:transform 90ms ease-out;cursor:pointer;
+}
+#field-upgrades.files #upgrade-cards button::before,#field-upgrades.files #upgrade-cards button::after{display:none}
+#field-upgrades.files svg{display:block;width:100%;height:auto;pointer-events:none;overflow:hidden;text-transform:none;letter-spacing:normal}
+#field-upgrades.files #upgrade-cards button:is(:hover,:focus-visible){outline:2px solid #ffedbf;outline-offset:2px}
+body #field-upgrades.files #upgrade-cards button.upgrade-card:active{transform:scale(.975)}
+@keyframes dossierEntry{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ #field-upgrades.files[data-motion=full] #upgrade-cards .upgrade-card{animation:dossierEntry 360ms cubic-bezier(.18,.75,.22,1) backwards}
+ #field-upgrades.files[data-motion=full] #upgrade-cards .upgrade-card:nth-child(2){animation-delay:50ms}
+ #field-upgrades.files[data-motion=full] #upgrade-cards .upgrade-card:nth-child(3){animation-delay:100ms}
+ #field-upgrades.files[data-motion=low] #upgrade-cards{animation:dossierEntry 350ms ease-out backwards}
+}
+@media(prefers-reduced-motion:reduce){
+ body #field-upgrades.files #upgrade-cards button.upgrade-card:active{transform:none;outline:2px solid #fff}
+}
+body #field-upgrades.files[data-motion=off] #upgrade-cards button.upgrade-card:active{transform:none;outline:2px solid #fff}
+@media(orientation:landscape) and (max-height:600px){
+ body #field-upgrades.overlay.files>.panel{width:min(100%,760px);display:grid;grid-template-columns:34% 1fr;align-items:center;gap:12px;padding:8px 12px}
+ #field-upgrades.files #upgrade-cards{width:min(100%,85svh);justify-self:center;gap:5px}
+}
+@media(max-width:359px){
+ body #field-upgrades.overlay.files>.panel{padding:6px}
+}

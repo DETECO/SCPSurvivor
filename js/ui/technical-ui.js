@@ -1,7 +1,7 @@
 /* Local P02/P04 interface; the local test roster has no persistent unlocks. */
 G.TechnicalUI = (() => {
   const el = id => document.getElementById(id);
-  let cardSignature = '', editorOpen = false, editorDraft = [[], []];
+  let cardSignature = null, editorOpen = false, editorDraft = [[], []];
   const phasesForInput = new Set(['combat', 'preparation', 'exploration', 'boss', 'escaping']);
   const readyToPlay = () => G.Game.state === 'playing' && !G.InventoryTrial?.isOpen && phasesForInput.has(G.Expedition.state.phase);
   function options() { return G.FieldLoadout.options(); }
@@ -193,6 +193,11 @@ G.TechnicalUI = (() => {
       closeEditor();
     }
   }
+  function levelChanged(s){
+    if(!cardSignature||s.nextUpgradeLevel!==cardSignature.level||s.cards.length!==cardSignature.cards.length)return true;
+    for(let i=0;i<s.cards.length;i++)if(s.cards[i]!==cardSignature.cards[i])return true;
+    return false;
+  }
   function tick(player, time) {
     G.InventoryTrial?.tick();
     if (G.Game.state !== 'playing' || !player) return;
@@ -281,24 +286,35 @@ G.TechnicalUI = (() => {
     const showCards = s.phase === 'levelup' && s.pending === 1;
     el('field-upgrades').hidden = !showCards;
     if (showCards) {
-      const sig = s.nextUpgradeLevel + ':' + s.cards.map(c => c.key).join(',');
-      if (sig !== cardSignature) {
-        cardSignature = sig; el('upgrade-cards').replaceChildren();
-        s.cards.forEach((card, index) => {
-          const button = document.createElement('button'); button.className = 'upgrade-card';
-          const title = document.createElement('strong');
-          const targetCopy = card.weaponId ? w.weapons.findIndex(weapon => weapon.id === card.weaponId) : -1;
-          title.textContent = `${index + 1}. ${targetCopy >= 0 ? `Arma ${targetCopy + 1} · ` : ''}${card.title}`;
-          const desc = document.createElement('small'); desc.textContent = card.desc;
-          button.append(title, desc); button.onclick = () => { if (G.Expedition.state.cards[index] !== card) return; G.Expedition.choose(index); cardSignature = ''; };
-          el('upgrade-cards').append(button);
-        });
+      if (levelChanged(s)) {
+        const panel=el('field-upgrades'),host=el('upgrade-cards');
+        const choose=(index,card)=>{
+          if(G.Expedition.state.cards[index]!==card)return;
+          G.Expedition.choose(index);
+          cardSignature=null;
+        };
+        const files=G.PlayableArsenal?.active()&&G.LevelFiles?.mount(panel,host,s.nextUpgradeLevel,s.cards,player,choose);
+        panel.classList.toggle('files',!!files);
+        if(!files){
+          host.replaceChildren();
+          el('upgrade-title').removeAttribute('aria-label');
+          s.cards.forEach((card, index) => {
+            const button = document.createElement('button'); button.className = 'upgrade-card';
+            const title = document.createElement('strong');
+            const targetCopy = card.weaponId ? w.weapons.findIndex(weapon => weapon.id === card.weaponId) : -1;
+            title.textContent = `${index + 1}. ${targetCopy >= 0 ? `Arma ${targetCopy + 1} · ` : ''}${card.title}`;
+            const desc = document.createElement('small'); desc.textContent = card.desc;
+            button.append(title, desc); button.onclick = () => choose(index,card);
+            el('upgrade-cards').append(button);
+          });
+          const earned = s.nextUpgradeLevel;
+          el('upgrade-title').textContent = `Nivel ${earned} alcanzado`;
+          el('upgrade-count').textContent = `Elige UNA mejora para el nivel ${earned}.`;
+        }
+        cardSignature={level:s.nextUpgradeLevel,cards:s.cards.slice()};
       }
-      const earned = s.nextUpgradeLevel;
-      el('upgrade-title').textContent = `Nivel ${earned} alcanzado`;
-      el('upgrade-count').textContent = `Elige UNA mejora para el nivel ${earned}.`;
       for (const id of ['btn-field-weapon-0', 'btn-field-weapon-1', 'btn-ability', 'btn-mods']) el(id).disabled = true;
-    } else cardSignature = '';
+    } else cardSignature = null;
     const armament=G.MapTrial?.infinite?G.ArmamentRewards.state.pending:null;
     const showArmament=!!armament&&s.phase==='armament';
     el('armament-choice').hidden=!showArmament;
