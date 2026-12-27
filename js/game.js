@@ -570,7 +570,7 @@ G.Game = (() => {
       if(dark){G.SceneDarkness.draw(ctx,pl,G.Camera);G.Projectiles.draw(ctx);G.RiftExpedition?.drawTelegraph(ctx);
         if(G.MonstruosUmbralAI)for(const entity of entities)if(entity.def?.monsterId)G.MonstruosUmbralAI.draw(ctx,entity);
       }
-      G.RiftExpedition?.drawOverlay(ctx);
+      G.Hungry?.overlay(ctx);G.RiftExpedition?.drawOverlay(ctx);
     }
     ctx.restore(); G.World.drawVignette(ctx, w, h);G.RiftExpedition?.drawScreen(ctx,w,h);
     G.Touch.clearButtons(); G.Touch.draw(ctx);

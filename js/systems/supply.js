@@ -23,7 +23,7 @@ G.Supply=(()=>{
   h=Math.imul(h^(h>>>15),0x846ca68b);
   return ids[Math.floor(((h^(h>>>16))>>>0)/4294967296*ids.length)]||null;
  }
- const art=d=>(['smg','shotgun','baton'].includes(d.id)?'assets/ui/armory-014/':'assets/menus/approved-weapons-arm-vis-r1/')+d.artId+'-32.png';
+ const art=d=>'assets/ui/field-icons/'+d.artId+'.png';
  function draw(ctx,near){
   // Small stepped surfaces, same contact point as the original map marker.
   const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};

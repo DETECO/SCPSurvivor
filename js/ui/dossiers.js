@@ -25,9 +25,9 @@ G.LevelFiles=(()=>{
    const list=(pl.fieldWeapons||[]).filter(A.canUpgrade);
    if(list.length!==1)return list.length?{family:'arms',icon:'arsenal',name:'Arma al azar',rank:list.length+' elegibles',effect:'+1 nivel a una copia'}:null;
    const w=list[0],n=A.rank(w),d=A.get(w.model),next=n+1;
-   const pic=['smg','shotgun','baton'].includes(d.id)?'assets/ui/armory-014/'+d.id:'assets/menus/approved-weapons-arm-vis-r1/'+d.artId;
+   const pic='assets/ui/field-icons/'+d.artId;
    const change=['','','+15% daño base','−10% intervalo','+15% alcance','Daño base +15% → +30%',extras[d.id]||d.extra];
-   return {family:'arms',icon:'arsenal',name:d.name,rank:'NV '+n+' → '+(next===6?'MAX':next),bars:next,weapon:pic+'-32.png',effect:change[next],detail:next===6?d.extra:''};
+   return {family:'arms',icon:'arsenal',name:d.name,rank:'NV '+n+' → '+(next===6?'MAX':next),bars:next,weapon:pic+'.png',effect:change[next],detail:next===6?d.extra:''};
   }
   if(type==='general'&&stats[key]){
    const [name,family,normal,extra]=stats[key],rank=(pl.tempStats?.[key]||0)+1;
@@ -74,8 +74,8 @@ G.LevelFiles=(()=>{
     '<path d="M8 1H352L359 8V'+(h-9)+'L351 '+(h-1)+'H8L1 '+(h-8)+'V9Z" fill="#101113" stroke="'+color+'" stroke-width="1.4"/>'+
     '<ellipse cx="72" cy="54" rx="99" ry="88" fill="url(#'+id+'lit)"/><rect x="2" y="3" width="356" height="'+(h-6)+'" fill="url(#'+id+'grain)" opacity=".075"/>'+
     '<path fill="'+color+'" opacity=".34" d="M2 9L10 2H50L2 28Z"/><path d="M139 14V'+(h-14)+'M151 '+(rankY+7)+'H341" stroke="'+color+'" opacity=".46"/>'+
-    image(base+v.icon+'.png',4,(h-84)/2,128,84);
-  if(v.weapon)s+='<g transform="rotate(-12 70 52)">'+image(v.weapon,13,(h-110)/2,110,110)+'</g>';
+    (v.weapon?'':image(base+v.icon+'.png',4,(h-84)/2,128,84));
+  if(v.weapon)s+=image(v.weapon,20,(h-96)/2,96,96);
   s+=label('///  '+family.toUpperCase(),151,18,11,color)+label('0'+(i+1),329,18,11,'#c9beae');
   names.forEach((line,j)=>s+=label(line,151,(names.length===1?43:36)+j*16,names.length===1&&line.length<14?19:15,'#ffedd0',900));
   s+=label(v.rank,151,rankY,14,'#f4deb9');

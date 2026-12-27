@@ -1,0 +1,9 @@
+#hungry-prize:not([hidden]){position:fixed;inset:0;z-index:185;display:flex;overflow:auto;background:#06090bc9;color:#fff2cd;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));touch-action:pan-y}
+#hungry-prize article{margin:auto;width:min(100%,420px);box-sizing:border-box;border:1px solid #da973d;padding:18px;background:linear-gradient(145deg,#392716,#141516 38%,#0b1013);box-shadow:inset 0 0 0 4px #16130f;display:grid;gap:10px;text-align:left;font:16px/1.35 system-ui}
+#hungry-prize small{color:#ffd480;font:bold 13px monospace;letter-spacing:.07em}
+#hungry-prize h2,#hungry-prize p{margin:0;color:inherit}
+#hungry-prize h2{font:bold 22px monospace;text-transform:uppercase}
+#hungry-prize button{min-height:46px;white-space:normal;color:#befff4;border:1px solid #61d5c7;background:#0b332e;font:bold 15px monospace;padding:9px;touch-action:manipulation}
+#hungry-prize button:last-child{color:#f8d49e;background:#302313;border-color:#b68743}
+#hungry-prize button:focus-visible{outline:2px solid white;outline-offset:2px}
+#hungry-prize button:active{filter:brightness(1.35)}

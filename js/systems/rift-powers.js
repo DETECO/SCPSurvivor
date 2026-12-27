@@ -6,6 +6,16 @@ G.RiftPowers=(()=>{
  const live=e=>e&&!e.dead&&e.hp>0;
  function startRun(){owned=[];seen=new Set();wins=0;empty=0;pending=null;notices='';noticeRemaining=0;cycles=[];serial=0;}
  function card(id){const p=profile(id),o=owned.find(x=>x.id===id),i=o?rankIndex(o):0;return{id,key:'rift-power:'+id,category:'power',w:7,title:p.name+' · '+(o?o.rank===5?'extra':(o.rank+1)+'/5':'nuevo'),desc:`Automático · ${p.intervalByRank[i]}s entre activaciones con blanco válido. ${o?.rank===5?p.extra.desc:o?'Mejora propia de este poder.':'Hasta tres; al cuarto eliges reemplazar o rechazar.'}`,apply:player=>applyCard({id},player)};}
+ // Separate receipt, no rift victory, pity or random draw.
+ function supplyPower(key){
+  const token='supply:'+key;
+  if(pending||seen.has(token))return null;
+  const level=id=>owned.find(o=>o.id===id)?.rank||0;
+  const id=level('huesped')<6?'huesped':owned.find(o=>o.rank<6)?.id||catalog.find(p=>!level(p.id))?.id;
+  if(!id)return null;
+  const choice=card(id);
+  seen.add(token);pending={id:token,cards:[choice]};return choice;
+ }
  function victory(id,player,{rng=Math.random,anomalyId}={}){
   if(seen.has(id)||pending)return null;const p=profile(anomalyId);if(!p)throw Error('Unknown anomaly compatibility');seen.add(id);wins++;
   if(!(wins===1||empty>=3||rng()<.25)){empty++;notices='Victoria · sin poder esta vez. Garantía tras tres victorias sin poder.';noticeRemaining=6;return{id,cards:[]};}
@@ -68,5 +78,5 @@ G.RiftPowers=(()=>{
  }
  function clear(){for(const o of owned)removeEffects(o.id);startRun();}
  function view(c){return{id:c.id,selectedId:c.selectedId,kind:c.kind,serial:c.serial,rank:c.rank,age:c.age,duration:c.duration,radius:c.radius,range:c.range,angle:c.angle,source:{...c.source},target:{...c.target},damage:c.damage};}
- return{catalog,startRun,victory,choose,reject,levelCards,applyCard,tick,clear,suspend(){const token=cycles;cycles=[];return token;},resume(token){cycles=token.filter(c=>owned.some(o=>o.id===c.id));},get state(){return{owned:owned.map(o=>({...o,name:profile(o.id).name,interval:profile(o.id).intervalByRank[rankIndex(o)]})),wins,empty,pending,cycles:cycles.map(view),pulses:cycles.map(view),notice:noticeRemaining>0?notices:''};}};
+ return{catalog,startRun,supplyPower,victory,choose,reject,levelCards,applyCard,tick,clear,suspend(){const token=cycles;cycles=[];return token;},resume(token){cycles=token.filter(c=>owned.some(o=>o.id===c.id));},get state(){return{owned:owned.map(o=>({...o,name:profile(o.id).name,interval:profile(o.id).intervalByRank[rankIndex(o)]})),wins,empty,pending,cycles:cycles.map(view),pulses:cycles.map(view),notice:noticeRemaining>0?notices:''};}};
 })();

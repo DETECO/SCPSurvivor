@@ -60,7 +60,7 @@ G.ExpandedUI=(()=>{
  }
  function state(value){
   if(!enabled())return;
-  if(value!=='playing')G.SupplyUI?.hide();
+  if(value!=='playing'){G.SupplyUI?.hide();G.HungryArt?.hide();}
   if(value!=='playing'){for(const id of ['radar-wrap','weapon-terminal','btn-terminal','terminal-prompt','tactical-status'])el(id).hidden=true;}
   if(value==='paused'&&G.Game.player)renderBuild(G.Game.player,G.FieldCombat.state);
  }
@@ -72,7 +72,7 @@ G.ExpandedUI=(()=>{
   el('btn-terminal').hidden=!active||!terminal.near;el('btn-terminal').disabled=!terminal.canOpen;
   el('terminal-prompt').hidden=!active||!terminal.near;
   el('terminal-prompt').textContent=terminal.prompt;
-  if(G.Supply?.active())G.SupplyUI.tick(s,terminal);
+  if(G.Supply?.active()){G.SupplyUI.tick(s,terminal);G.HungryArt?.reward(G.Hungry?.offer);}
   const show=!G.Supply?.active()&&terminal.open&&s.phase==='terminal';el('weapon-terminal').hidden=!show;
   if(show){
    const sig=terminal.slots.map(w=>w.id+':'+w.model).join('|');
@@ -104,7 +104,7 @@ G.ExpandedUI=(()=>{
     add('span','corner-slot',String(i+1));
     if(profile && G.Armory014?.imageFor){
      const image=add('img','corner-gun');
-     image.alt='';image.src=G.Armory014.imageFor({id:profile.artId});
+     image.alt='';image.src=G.Supply?.art(profile)||G.Armory014.imageFor({id:profile.artId});
     }
     add('strong','corner-weapon-name',title);
     add('small','corner-ammo');

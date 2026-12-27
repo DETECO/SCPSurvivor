@@ -70,7 +70,7 @@ G.Expedition = (() => {
     sector=G.RiftExpedition?.practice||G.PlayableArsenal?.fusionPractice()?2:1;wave=1;elapsed=0;result=null;pending=0;cards=[];interaction=0;drought=0;upgradesApplied=0;pendingXp=0;resumePhase='combat';
     totals={wavesCompleted:0,sectorsCompleted:0,bossesDefeated:0,bossesEvaded:0};
     runSeed=Number.isFinite(options.seed)?options.seed>>>0:(Math.random()*0xffffffff)>>>0;
-    G.RiftExpedition?.startRun(runSeed);
+    G.Hungry?.start(runSeed);G.RiftExpedition?.startRun(runSeed);
     rng=random(runSeed);nextBossSector=4+Math.floor(rng()*3);
     G.DimensionalRifts?.reset();
     if(v2()){G.ExplorationChests?.startRun();G.EventRewards?.startRun();}
@@ -299,6 +299,7 @@ G.Expedition = (() => {
     nextBossSector=sector+4+Math.floor(rng()*3);boss=null;preparation();
   }
   function finish(reason){
+    G.Hungry?.reset();
     G.SpawnSeam?.clear();
     if(phase==='finished'||phase==='idle')return;
     phase='finished';cards=[];pending=0;pendingXp=0;G.Input.reset();G.Touch.reset();G.Projectiles.clear();
@@ -319,6 +320,7 @@ G.Expedition = (() => {
   let lastDt=0;
   function updateMapTrial(dt){
     if(phase==='armament'||phase==='terminal')return;
+    if(G.Hungry?.defeated&&phase!=='levelup'&&G.Hungry.settle(pl,dt))return;
     if(G.MapTrial.expanded)G.WeaponTerminal?.tick(dt,pl);
     trialVictory();trialRiftVictory();eliteVictory();
     if(phase==='levelup')return;
@@ -339,7 +341,7 @@ G.Expedition = (() => {
     const regen=pl.regenFlat,regenBuff=pl.buffs?.regen?.n;
     if(G.MapTrial.infinite&&spawnClosed){const fraction=dt>0?recoveryStep/dt:0;pl.regenFlat=regen*fraction;if(pl.buffs?.regen)pl.buffs.regen.n=regenBuff*fraction;}
     pl.update(dt);pl.regenFlat=regen;if(regenBuff!==undefined)pl.buffs.regen.n=regenBuff;
-    if(G.RiftExpedition?.checkContact(dt,mapTime,pl))return; // Freeze before origin AI/projectiles/pickups advance.
+    if(!G.Hungry?.defeated&&G.RiftExpedition?.checkContact(dt,mapTime,pl))return; // Freeze before origin AI/projectiles/pickups advance.
     if(G.MapTrial.rewardRiftPractice)useRift(); // Contacto instantáneo, sin botón y sin limpiar el escenario.
     G.Camera.follow(pl.x,pl.y,dt);G.World.update(dt,G.Camera);G.FX.update(dt);G.Spawner.tickBanner(dt);
     if(!spawnClosed){
@@ -352,7 +354,7 @@ G.Expedition = (() => {
     trialVictory();trialRiftVictory();eliteVictory();promptUpgrade();if(phase==='levelup')return;
     G.ExplorationChests?.tick(dt,mapTime,pl);
     if(!spawnClosed)recover();
-    if(!trialCross())G.RiftExpedition?.updateOrigin(dt,mapTime,pl);
+    if(!G.Hungry?.defeated&&!trialCross())G.RiftExpedition?.updateOrigin(dt,mapTime,pl);
   }
   function update(dt){
     if(G.RunContinuity?.canAdvance()===false)return;

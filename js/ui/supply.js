@@ -13,7 +13,7 @@ G.SupplyUI=(()=>{
    beam:['translate(0 0)',light*(1-.42*smooth((t-.61)/.39))],
    dust:['translate('+(-7*t)+' '+(-93*t)+')',light*(1-.68*t)],
    sparks:['translate('+(9*t)+' '+(-65*t)+')',light*(1-.87*t)],
-   prize:['translate(0 '+(112*(1-rise)-13*rise-5*Math.sin(Math.PI*rise))+') rotate('+(-7*rise)+' 174 80)',rise]
+   prize:['translate(0 '+(112*(1-rise)-13*rise-5*Math.sin(Math.PI*rise))+')',rise]
   };
  }
  let template;

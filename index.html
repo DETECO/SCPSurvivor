@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="css/terminal.css?v=2">
 <link rel="stylesheet" href="css/dossiers.css?v=l1">
 <link rel="stylesheet" href="css/supply.css?v=r1">
+<link rel="stylesheet" href="css/hungry.css?v=r2">
 <title>SCP Survivor · Umbral</title>
 <!-- GENERADO desde dev.html por tools/build.js: no editar a mano (se edita dev.html). -->
 </head>
@@ -56,6 +57,7 @@
 </section>
 <section id="field-upgrades" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="upgrade-title"><div class="panel"><p class="eyebrow">SUBIDA DE NIVEL</p><h2 id="upgrade-title">Elige una mejora</h2><p id="upgrade-count"></p><div id="upgrade-cards"></div></div></section>
 <section id="armament-choice" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="armament-title"><div class="panel"><p class="eyebrow">COFRE DE ARMAMENTO · PARTIDA DETENIDA</p><h2 id="armament-title">Elige la segunda arma</h2><p>Conservas tu primera arma y sus ramas. Ambas dispararán automáticamente. Este premio es temporal y no se guarda.</p><div id="armament-options"></div></div></section>
+<section id="hungry-prize" hidden role="dialog" aria-modal="true" aria-label="Poder de expedición"></section>
 <section id="supply" hidden role="dialog" aria-modal="true" aria-labelledby="supply-title"></section>
 <section id="weapon-terminal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="terminal-title"><div class="panel"><p class="eyebrow">TERMINAL · PARTIDA DETENIDA</p><h2 id="terminal-title">Reemplazar un arma</h2><p>La nueva empieza sin sus ramas propias. Conservas la otra arma y las mejoras generales. No se añade una tercera ranura.</p><label for="terminal-slot">Arma que sale</label><select id="terminal-slot"></select><label for="terminal-model">Modelo que entra</label><select id="terminal-model"></select><p id="terminal-notice" role="status"></p><button id="btn-terminal-confirm" class="primary">Confirmar reemplazo</button><button id="btn-terminal-close">Cancelar y continuar</button></div></section>
 <section id="field-result" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="panel"><p class="eyebrow">FIN DE EXPEDICIÓN</p><h2 id="result-title"></h2><p id="result-info"></p><button id="btn-result-restart" class="primary">Nueva expedición</button><button id="btn-result-menu">Volver al menú</button></div></section>
@@ -72,6 +74,6 @@
 </main>
 <footer class="footer"><div id="scene-footer" hidden><p class="hint-keyboard"><kbd>WASD</kbd> / flechas · <kbd>Q</kbd>/<kbd>E</kbd> arma · <kbd>1</kbd>–<kbd>3</kbd> mejora · <kbd>Espacio</kbd> habilidad · <kbd>Esc</kbd> pausa</p><p class="hint-touch">Arrastra para moverte · toca habilidad o un arma</p><span id="scene-position" hidden>0, 0</span></div><p>Partida local · sin guardado ni recompensas persistentes</p></footer>
 <noscript>Activa JavaScript para entrar al sector de SCP Survivor.</noscript>
-<script defer src="js/app.min.js?v=c45da2763c"></script>
+<script defer src="js/app.min.js?v=6df7c63ebf"></script>
 </body>
 </html>

@@ -539,6 +539,10 @@ G.Audio = (() => {
   function arp(type, freqs, gap, dur, vol) { freqs.forEach((f, i) => tone(type, f, f, dur, vol, i * gap)); }
 
   const SFX = {
+    hungryBreath(){tone('triangle',84,49,.39,.095);tone('sine',65,96,.27,.07,.22);},
+    hungryOpen(){tone('square',119,43,.14,.06);tone('triangle',55,163,.42,.14,.14);tone('sine',128,36,.7,.23,.39);},
+    hungrySnap(){tone('triangle',190,41,.16,.26);tone('square',350,59,.08,.04,.04);},
+    hungryDown(){tone('triangle',165,29,.44,.21);tone('sine',466,698,.22,.08,.28);},
     supply(){
       tone('triangle',280,65,.09,.22);
       tone('square',840,270,.035,.04,.09);
