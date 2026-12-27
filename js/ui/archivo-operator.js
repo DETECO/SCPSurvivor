@@ -32,26 +32,34 @@ G.ArchivoOperator=(()=>{
   function pose(role,action,t,time,light={}){
     const medic=role==='medic',react=action==='lookBack',radio=action==='radio',kit=action==='kit',
       reload=action==='reload',scan=action==='scan',armed=react||reload||action==='draw'||action==='holster';
-    const rise=(a,b)=>step((t-a)/(b-a)),pulse=(a,b,c,d)=>rise(a,b)-rise(c,d);
+    // Blend cubic and quintic easing in clip space, never over frames.
+    // Fixed endpoints preserve both hand-offs at 0.18 and 0.86.
+    const ease=q=>{
+      if(q<=0||q>=1)return clamp(q);
+      const s=step(q);
+      return s+.45*(q*q*q*(10+q*(-15+6*q))-s);
+    };
+    const rise=(a,b)=>medic?step((t-a)/(b-a)):ease((t-a)/(b-a)),pulse=(a,b,c,d)=>rise(a,b)-rise(c,d);
     // Vary breath depth and stagger hips, shoulders, hands and gear.
     const phase=time*1.72+.24*sin(time*.88);
-    const breath=sin(phase-.46)+.15*sin(phase*2),wind=light.wind||0;
+    const breath=sin(phase-.46)+(medic?.15:.085)*sin(phase*2),wind=light.wind||0;
     const weight=sin(.77*time+.35)+.24*sin(1.65*time);
     const settle=react?sin((t-.41)*PI*7)*pulse(.32,.45,.47,.66):0;
     const tension=react?pulse(.04,.21,.72,.97):0;
-    const head=react?pulse(.015,.34,.69,.95):0,chest=react?pulse(.075,.414,.625,.93):0;
-    const hips=react?pulse(.12,.44,.59,.896):0;
+    const head=react&&!medic?pulse(.005,.36,.64,.97):react?pulse(.015,.34,.69,.95):0,chest=react&&!medic?pulse(.047,.445,.56,.956):react?pulse(.075,.414,.625,.93):0;
+    const hips=react&&!medic?pulse(.083,.46,.53,.923):react?pulse(.12,.44,.59,.896):0;
     const brace=react?pulse(.01,.155,.78,.99):0,check=scan?sin(t*PI*2)*sin(PI*t):0;
     const handle=armed||radio||kit?pulse(.02,.29,.7,.99):0;
     const notice=step(((light.entityAge||0)-1.22)/1.23)*(react?1-rise(0,.25):light.silhouette||0);
     const sway=sin(time*.77-.34)*(1-brace);
-    const yaw=.50+chest*1.84+.042*sway+.042*settle+check*.18-handle*.085+.024*sin(time*1.1)+.075*notice;
-    const pelvis=.35+hips*1.77-.037*sway,look=.62+head*1.88+.075*settle+check*.76+.21*notice+.055*sin(time*.81)
-      +(react?.18*sin(t*PI*6)*pulse(.36,.47,.6,.75):0);
-    const stride=react?pulse(.12,.275,.74,.89):0,trail=react?pulse(.26,.43,.602,.744):0;
-    const lean=-10*(stride-trail)+4.1*weight*(1-brace)+3*(1-hips)+2*settle;
+    const preload=react&&!medic?pulse(0,.095,.095,.235):0;
+    const yaw=.50-.044*preload+chest*1.84+.042*sway+.042*settle+check*.18-handle*.085+.024*sin(time*1.1)+.075*notice;
+    const pelvis=.35-.052*preload+hips*1.77-.037*sway,look=.62+head*1.88+.075*settle+check*.76+.21*notice+.055*sin(time*.81)
+      +(react?(medic?.18:.095)*sin(t*PI*6)*pulse(.36,.47,.6,.75):0);
+    const stride=react&&!medic?pulse(.075,.265,.727,.92):react?pulse(.12,.275,.74,.89):0,trail=react&&!medic?pulse(.265,.455,.536,.727):react?pulse(.26,.43,.602,.744):0;
+    const lean=2.1*preload-10*(stride-trail)+4.1*weight*(1-brace)+3*(1-hips)+2*settle;
     const root=[lean,211+brace*9+handle*2+lean*lean*.018,1+brace*3],belt=frame(root,pelvis,0,.025*sway);
-    const shoulder=[lean+3+chest*6-1.4*sway,root[1]-103-breath*2.65-notice*2,3+brace*2];
+    const shoulder=[lean+3+chest*6-1.4*sway,root[1]-103-breath*(medic?2.65:2.05)-notice*2,3+brace*2];
     const torso=frame(shoulder,yaw,-.045-brace*.095+.014*breath,.026*sin(time*.92)-handle*.042+.045*(1-chest)+.03*settle);
     const neck=point(torso,0,-58,3);
     const skull=frame(neck,look,-.024+breath*.021-((reload||kit) ? .25*handle : brace*.075)+check*.055,.025*check);
@@ -67,31 +75,31 @@ G.ArchivoOperator=(()=>{
     const right=point(torso,-62,6-6*handle,2+7*tension),left=point(torso,62,6-3*tension,1+7*tension);
     const rest=point(torso,-78+2*sway,154+breath,18+6*sin(time*1.1)),restL=point(torso,78,146-1.2*breath,33+5*sin(time*.87));
     const sheath=point(belt,-65,-1,19);
-    const high=react?pulse(.26,.46,.63,.81):0;
-    const handUp=armed?pulse(.18,.37,.69,.86):0;
+    const high=react&&!medic?pulse(.22,.47,.56,.825):react?pulse(.26,.46,.63,.81):0;
+    const handUp=armed&&!medic?pulse(.18,.403,.636,.86):armed?pulse(.18,.37,.69,.86):0;
     const inHand=armed&&t>=.18&&t<.86;
     // At each transfer the trigger hand and weapon share the holster anchor.
-    let hand=rest,support=restL,gunYaw=yaw,gunPitch=0,mag=0;
+    let hand=rest,support=restL,gunYaw=medic?yaw:pelvis,gunPitch=0,mag=0;
     if(armed){
-      const reach=pulse(0,.18,.86,1),clear=pulse(.18,.29,.77,.86);
+      const reach=pulse(0,.18,.86,1),clear=medic?pulse(.18,.29,.77,.86):pulse(.18,.315,.732,.86);
       const pointAim=point(torso,reload?-9:-24,react?45-54*high+3*settle:reload?43:63+2*breath,react?106+22*high:reload?93:102);
       hand=mix(mix(rest,sheath,reach),point(belt,-73,-52,23),clear);
-      hand=mix(hand,pointAim,pulse(.255,.42,.635,.806));
+      hand=mix(hand,pointAim,medic?pulse(.255,.42,.635,.806):pulse(.222,.45,.568,.814));
       gunYaw=pelvis+(yaw-pelvis)*handUp+(react?-.085+.05*settle:reload?.52:.67)*handUp;
       gunPitch=handUp*(react?1.02+.54*high-.04*settle:reload?1.39:1.03+.044*breath);
       mag=reload?pulse(.46,.54,.565,.635):0;
-      const meet=reload?pulse(.26,.45,.65,.79):react?pulse(.235,.421,.65,.766):pulse(.31,.495,.635,.77);
+      const meet=!medic?(reload?pulse(.225,.46,.584,.812):react?pulse(.19,.46,.555,.795):pulse(.27,.515,.57,.81)):reload?pulse(.26,.45,.65,.79):react?pulse(.235,.421,.65,.766):pulse(.31,.495,.635,.77);
       support=mix(restL,point(frame(hand,gunYaw,gunPitch),14,9,reload?-23-mag*26:-7),meet);
     }else if(radio||kit){
       hand=mix(rest,point(torso,-54,81,40),pulse(0,.2,.82,1));
-      hand=mix(hand,radio?point(skull,-34,27,43):point(torso,-13,60,81),pulse(.17,.365,.645,.86));
+      hand=mix(hand,radio?point(skull,-34,27,43):point(torso,-13,60,81),medic?pulse(.17,.365,.645,.86):pulse(.136,.408,.584,.893));
       if(kit)support=mix(restL,point(torso,29,58,82),pulse(.17,.41,.65,.84));
     }
     const arms=[-1,1].map(side=>{
       const a=side<0?right:left,b=side<0?hand:support;
       const pole=point(frame([0,0,0],yaw),side*(.42+.38*handle),.75+.2*handUp,-.74+.38*handUp);
       const elbow=bend(a,b,pole,82,78);
-      const close=side<0?(armed?pulse(.10,.185,.855,.94):handle):kit||armed?pulse(.32,.46,.64,.79):0;
+      const close=side<0?(armed?medic?pulse(.10,.185,.855,.94):pulse(.08,.18,.86,.963):handle):kit||armed?pulse(.32,.46,.64,.79):0;
       return {a,b,side,elbow,close};
     });
     const swing=.07*sin(phase-.8)+wind*.13+.24*(stride-trail)-.09*settle;
@@ -177,6 +185,11 @@ G.ArchivoOperator=(()=>{
     function scarf(p,time,wind,rain,role){
       const T=p.torso,prev=history.at(-1);
       if(prev&&(time<=prev.time||time-prev.time>.25||role!==prev.role))history.length=0;
+      // Dampen gusts before propagation. A role switch or suspension clears the filter.
+      if(role==='guard'&&history.length){
+        const decay=Math.exp(-(time-prev.time)/.086);
+        wind+=decay*(prev.wind-wind);
+      }
       history.push({time,wind,rain,role,yaw:p.yaw});
       while(history.length>2&&history[1].time<time-.52)history.shift();
       function sample(at){
@@ -198,7 +211,7 @@ G.ArchivoOperator=(()=>{
         const a=i*PI/9,x=sin(a),z=cos(a),dip=max(0,z)**3;
         const y=-34+dip*13+x*4+sin(a*3+time*1.4)*.8;
         const row=[0,2,6,10,15,20,23].map((v,k)=>{
-          const r=[44,46,48,45,51,52,47][k];
+          const r=[44,46,48,45,51,52,47][k]+(role==='guard'?k*.43*sin(a*3+.25*sin(time*1.5-.6)):0);
           return point(T,x*r,y+v,z*(r+4+dip*6));
         });
         if(last)stitch(last,row,[0x97602b,0x505058,0x282934,0x383941,0x46464e,0x1c2029],30+i);
@@ -214,7 +227,9 @@ G.ArchivoOperator=(()=>{
           const u=i/14,v=step(u/.36),f=step((u-.18)/.82);
           const [gust,wetness,heading]=sample(time-u*(.35+.1*n));
           const lag=heading-p.yaw,phase=time*(3.8-n*.55)-u*6+n*1.9;
-          const wave=sin(phase)+.38*sin(phase*1.73+.5);
+          const wave=role==='guard'?
+            (.86+.23*abs(gust))*sin(phase)+.22*sin(phase*1.57+.5)+.12*sin(time*1.36-u*3):
+            sin(phase)+.38*sin(phase*1.73+.5);
           const turn=step((p.yaw-.65)/1.45);
           const x=-32-21*v-f*((n?52:34)*(1-turn)+gust*6+lag*16-turn*15);
           const z=-33-54*v-u*(n?28:18)-f*(turn*51+wave*4);
@@ -231,6 +246,94 @@ G.ArchivoOperator=(()=>{
         p.scarf.push(mesh);
       }
     }
+    // Each section carries height, lateral/depth radii, forward offset and fold bias.
+    // Rings follow bone space, so creases and edge light travel with the joint.
+    function shell(f,rows,base,metal=.18,x=0,n=12){
+      let prev;
+      for(let k=0;k<rows.length;k++){
+        const [y,w,d,z=0,fold=0,tint=base]=rows[k],ring=[];
+        for(let i=0;i<n;i++){
+          const a=i*2*PI/n,u=sin(a),v=cos(a);
+          ring.push(point(f,x+w*u,y+fold*(u*.75+v*.42),z+d*v));
+        }
+        if(prev)for(let i=0;i<n;i++){
+          const j=(i+1)%n,seed=k*31+i;
+          face(prev[i],prev[j],ring[j],ring[j],tint,metal,seed);
+          face(prev[i],ring[j],ring[i],ring[i],tint,metal,seed);
+        }
+        if(!k||k===rows.length-1)for(let i=1;i<n-1;i++){
+          const a=ring[k?i:i+1],b=ring[k?i+1:i];
+          face(ring[0],a,b,b,tint,metal,17);
+        }
+        prev=ring;
+      }
+    }
+    function guardHead(F,look){
+      const carbon=0x242530,edge=0x4b505f;
+      shell(F,[[-39,10,10],[-36,22,24],[-29,31,31,0,0,0x393f4c],[-18,35,37],[-13,36,39,2,0,edge],[-11,37,40,2,0,0x303541],[-7,36,39,2,0,ink],[13,32,34,0,0,ink],[27,26,27,4],[30,23,25,4]],carbon,.49,0,16);
+      shell(F,[[-10,32,20,22],[-7,32,21,23],[5,30,19,24],[10,26,17,24]],ink,.3);
+      shell(F,[[-6,29,18,26],[-3,29,19,26,0,0xb94d0b],[3,28,19,26,0,0xff9416],[6,25,17,27,0,0xffbf37]],0xe4730b,-1,0,16);
+      const x=sin(look*2.3+clock*.4)*9;
+      box(F,x,-1,46,4,7,2,0xffef9a,0,-1);
+      shell(F,[[6,25,12,28],[11,26,16,28],[24,20,13,27],[31,13,9,25]],ink,.35);
+      shell(F,[[10,12,5,40],[15,17,5,39],[26,11,5,34],[29,7,4,33]],carbon,.46);
+      for(const s of [-1,1]){
+        const ear=[point(F,s*33,0,-4),F[2],F[1],F[3].map(v=>-v)];
+        for(const [y,r,c] of [[0,18,ink],[5*s,15,edge],[8*s,12,carbon],[10*s,7,ink]])
+          shell(ear,[[y-3,r,r],[y+3,r,r]],c,.46);
+        shell(F,[[-31,4,10,1],[-19,7,22,8],[-11,8,23,12]],edge,.48,s*22);
+        box(F,s*20,16,34,4,10,4,band,1);
+        box(F,s*14,19,39,3,10,2,slate,1);
+      }
+      box(F,0,-3,-35,24,4,5,0xe79537,1,-1);
+    }
+    function guardVest(T){
+      shell(T,[[-23,31,31],[-9,57,39],[14,61,44],[45,54,40],[72,45,33],[99,47,34]],0x1e2029,.12);
+      shell(T,[[-6,29,9,32],[7,48,15,31],[30,48,19,32],[40,39,17,32],[47,27,12,32]],0x424653,.45);
+      for(let i=0;i<3;i++){
+        const y=42+i*16;
+        shell(T,[[y,32-i*2,13,30],[y+11,34-i*2,15,28],[y+16,29-i*2,11,27]],0x292c36,.27);
+      }
+      for(const s of [-1,1]){
+        const sling=[point(T,s*37,0,0),...T.slice(1)];
+        shell(sling,[[-14,8,33],[2,7,46],[17,7,45],[35,6,42]],ink,.1);
+        box(T,s*37,9,45,12,7,4,slate,2);
+        for(let i=0;i<2;i++){
+          const x=s*(21+18*i);
+          box(T,x,87,34,16,23,19,ink,4);
+          box(T,x,82,36,17,11,20,band,3);
+          box(T,x,88,46,4,5,2,steel);
+        }
+      }
+      for(let j=0;j<12;j++){
+        const a=j*PI/6;
+        box(T,9*sin(a),23+9*cos(a),51,3,3,2,0xada494);
+      }
+      for(let j=0;j<3;j++)box(T,4*sin(j*2*PI/3),23-4*cos(j*2*PI/3),52,3,4,2,0xbdb7a3);
+    }
+    function guardLeg(A,B,L,s){
+      shell(A,[[-60,22,24],[-34,28,29],[-12,26,28,0,6],[12,25,25,1,-6],[24,26,25,0,7],[30,23,22,0,8],[39,25,23,0,-4],[55,19,20]],0x343440,.08);
+      for(const y of [-29,-9])shell(A,[[y,29,30],[y+7,29,30]],rubber);
+      box(A,s*22,-16,4,15,35,29,band,4);
+      box(A,s*25,-27,6,13,12,32,rubber,4);
+      shell(B,[[-68,15,16],[-51,21,22],[-22,23,24,-2,4],[4,18,20,-2,-6],[13,21,22,0,6],[18,16,17,0,5],[25,19,19,0,-4],[44,15,16]],0x30313d,.08);
+      shell(B,[[-74,12,8,17],[-63,19,14,18],[-43,17,14,17],[-26,11,10,16]],ink,.25);
+      shell(B,[[-68,11,5,28],[-60,15,8,27],[-44,12,8,26],[-32,7,5,24]],0x41414c,.46);
+      shell(L,[[-28,17,19],[-19,20,21],[-15,18,18],[2,18,21],[12,22,34,11],[23,22,36,12],[31,23,37,12,0,ink]],0x1d2029,.24);
+      for(let j=0;j<4;j++)box(L,0,-13+j*6,20,22,2,5,band,1);
+      box(L,0,15,39,31,7,14,band,4);
+      for(let i=0;i<5;i++)box(L,0,30,-12+i*12,42,5,7,rubber);
+    }
+    function guardArm(A,B,s,swing){
+      const drape=1.5*sin(clock*1.72-.84+s*.2)+swing*3;
+      shell(A,[[-42,16,19],[-20,21,22],[2,18,21,0,4],[10+drape,20,20,1,-4],[17+drape,16,17],[27,18,19,0,4],[42,15,15]],0x24252c,.13);
+      shell(A,[[-52,7,9],[-46,18,21],[-34,23,26],[-19,22,25,1,s*4],[-12,19,22,1,s*4,ink]],0x424657,.51,s*3);
+      for(let i=0;i<12;i++)box(A,s*25,-31+9*sin(i*PI/6),9*cos(i*PI/6),3,3,3,0xa8a7a3);
+      box(A,s*26,-31,0,3,6,6,steel,2);
+      shell(B,[[-52,13,15],[-40,18,19],[-24,17,20],[9,14,15],[19,16,17],[24,14,15],[34,12,12]],0x1b1e27,.15);
+      shell(B,[[-40,5,9],[-28,10,17],[-16,11,18],[12,6,12]],0x3a3e47,.48,s*10);
+      shell(B,[[17,17,18],[25,16,18]],ink);
+    }
     function equipment(p){
       const {medic:m,belt,torso:T,skull:F,yaw,pelvis}=p;
       const armor=m?0x9eb6b9:0x30383f,trim=m?0x507883:0x494f56,accent=m?0x24d5d8:0xff9a19;
@@ -243,6 +346,7 @@ G.ArchivoOperator=(()=>{
       // Ground contacts, boot tread, folded fabric, segmented knee guards.
       for(const {ankle,side:s,hip,knee,boot:L,angle} of p.legs){
         const A=limb(hip,knee,forward((angle+pelvis)/2)),B=limb(knee,ankle,forward(angle));
+        if(!m){guardLeg(A,B,L,s);continue}
         box(A,0,-3,0,54,112,56,cloth,13,.08,.84);
         for(let j=0;j<3;j++)box(A,0,24+j*8,2,49-j,5,49,band,12,.05);
         for(const y of [-27,12]){
@@ -285,34 +389,37 @@ G.ArchivoOperator=(()=>{
       box(belt,55,9,12,23,44,47,m?trim:band,4);
       box(belt,55,-3,12,26,13,49,slate,4);
       // Front carrier and back plate, with webbing, buckles and radio pack.
-      box(T,0,49,0,108,112,77,cloth,17,.1,.92);
-      box(T,0,35,0,122,108,86,rubber,16,.22,.87);
-      box(T,0,29,30,98,77,43,armor,9,.46,.91);
-      box(T,0,29,-32,104,94,44,armor,9,.55,.91);
-      for(const s of [-1,1]){
-        box(T,s*38,25,0,16,90,107,band,4,.15);
-        for(const z of [-54,54]){
-          box(T,s*38,11,z,16,18,5,ink);
-          box(T,s*38,8,z,14,5,6,steel);
-          box(T,s*38,37,z,12,35,4,cloth);
+      if(!m)guardVest(T);
+      else {
+        box(T,0,49,0,108,112,77,cloth,17,.1,.92);
+        box(T,0,35,0,122,108,86,rubber,16,.22,.87);
+        box(T,0,29,30,98,77,43,armor,9,.46,.91);
+        box(T,0,29,-32,104,94,44,armor,9,.55,.91);
+        for(const s of [-1,1]){
+          box(T,s*38,25,0,16,90,107,band,4,.15);
+          for(const z of [-54,54]){
+            box(T,s*38,11,z,16,18,5,ink);
+            box(T,s*38,8,z,14,5,6,steel);
+            box(T,s*38,37,z,12,35,4,cloth);
+          }
+          for(let i=0;i<2;i++){
+            const x=s*(15+i*23);
+            box(T,x,70,45,21,43,31,ink,4);
+            box(T,x,72,47,19,34,30,band,3,.13);
+            box(T,x,60,49,20,11,30,trim,3);
+            box(T,x,68,63,6,9,3,ink);
+            box(T,x,65,65,4,3,2,steel);
+          }
         }
-        for(let i=0;i<2;i++){
-          const x=s*(15+i*23);
-          box(T,x,70,45,21,43,31,ink,4);
-          box(T,x,72,47,19,34,30,band,3,.13);
-          box(T,x,60,49,20,11,30,trim,3);
-          box(T,x,68,63,6,9,3,ink);
-          box(T,x,65,65,4,3,2,steel);
-        }
+        box(T,0,25,51,64,34,9,ink,3);
+        for(let i=0;i<4;i++)box(T,0,14+i*7,56,59,5,3,trim);
+        box(T,-10,14,59,25,4,2,accent,0,-1);
+        for(const x of [-25,-17,-9,7,15,23])box(T,x,25,59,4,9,2,band);
+        box(T,25,13,59,5,3,3,mark,0,-1);
+        box(T,27,57,66,9,18,5,rubber);
+        box(T,27,54,69,7,5,3,steel);
+        if(m)crossMark(T,0,25,60,31);
       }
-      box(T,0,25,51,64,34,9,ink,3);
-      for(let i=0;i<4;i++)box(T,0,14+i*7,56,59,5,3,trim);
-      box(T,-10,14,59,25,4,2,accent,0,-1);
-      for(const x of [-25,-17,-9,7,15,23])box(T,x,25,59,4,9,2,band);
-      box(T,25,13,59,5,3,3,mark,0,-1);
-      box(T,27,57,66,9,18,5,rubber);
-      box(T,27,54,69,7,5,3,steel);
-      if(m)crossMark(T,0,25,60,31);
       box(T,0,32,-56,68,79,30,ink,7);
       box(T,0,31,-60,62,73,29,trim,7);
       box(T,0,29,-66,53,63,23,armor,5);
@@ -344,42 +451,44 @@ G.ArchivoOperator=(()=>{
       }
       // Helmet crown, acoustic cups, face seal and luminous curved visor.
       box(T,0,-21,0,66,43,65,rubber,18);
-      box(F,0,5,0,66,56,68,ink,17);
-      box(F,0,-9,0,80,37,81,armor,20,.68);
-      box(F,0,-30,0,58,15,61,trim,14,.7,1.3);
-      box(F,0,-36,0,46,8,50,armor,12,.67,1.2);
-      box(F,0,-13,0,82,10,84,ink,18);
-      box(F,0,-18,0,84,5,86,trim,19);
-      box(F,0,-22,38,24,13,14,ink,3);
-      box(F,0,-21,44,14,4,3,accent,0,-1);
-      box(F,0,1,34,64,27,25,ink,9);
-      box(F,0,0,36,59,18,24,glass,9,-1);
-      box(F,0,0,39,56,11,20,accent,7,-1);
-      const glint=sin(p.look*2.3+clock*.4)*11;
-      box(F,glint-6,2,49,21,5,2,mark,0,-1);
-      box(F,glint-4,-2,49,8,5,3,m?0xd1ffff:0xffec95,0,-1);
-      box(F,glint+5,-2,49,3,7,3,mark,0,-1);
-      box(F,0,-27,-1,18,21,73,rubber,5);
-      box(F,0,-36,-1,12,7,65,band,3);
-      for(const side of [-1,1]){
-        box(F,side*28,-25,11,9,5,28,band,3);
-        box(F,side*28,-29,15,5,2,15,steel);
+      if(!m)guardHead(F,p.look);
+      else {
+        box(F,0,5,0,66,56,68,ink,17);
+        box(F,0,-9,0,80,37,81,armor,20,.68);
+        box(F,0,-30,0,58,15,61,trim,14,.7,1.3);
+        box(F,0,-36,0,46,8,50,armor,12,.67,1.2);
+        box(F,0,-13,0,82,10,84,ink,18);
+        box(F,0,-18,0,84,5,86,trim,19);
+        box(F,0,-22,38,24,13,14,ink,3);
+        box(F,0,-21,44,14,4,3,accent,0,-1);
+        box(F,0,1,34,64,27,25,ink,9);
+        box(F,0,0,36,59,18,24,glass,9,-1);
+        box(F,0,0,39,56,11,20,accent,7,-1);
+        const glint=sin(p.look*2.3+clock*.4)*11;
+        box(F,glint-6,2,49,21,5,2,mark,0,-1);
+        box(F,glint-4,-2,49,8,5,3,m?0xd1ffff:0xffec95,0,-1);
+        box(F,glint+5,-2,49,3,7,3,mark,0,-1);
+        box(F,0,-27,-1,18,21,73,rubber,5);
+        box(F,0,-36,-1,12,7,65,band,3);
+        for(const side of [-1,1]){
+          box(F,side*28,-25,11,9,5,28,band,3);
+          box(F,side*28,-29,15,5,2,15,steel);
+        }
+        box(F,-14,-1,50,6,4,2,0xfff9d4,0,-1);
+        box(F,0,21,31,37,27,31,rubber,8,.58,.81);
+        box(F,0,23,45,20,19,10,slate,3,.66);
+        for(let j=0;j<3;j++)box(F,0,18+j*5,50,14,3,3,ink);
+        for(const s of [-1,1]){
+          box(F,s*39,1,0,16,34,35,ink,6);
+          box(F,s*42,0,-1,14,24,26,trim,6,.6);
+          box(F,s*49,-1,0,3,12,11,cloth);
+          box(F,s*27,19,24,14,19,24,band,4);
+          box(F,s*28,19,34,12,9,6,ink);
+        }
+        box(F,0,-3,-37,46,21,11,rubber,3);
+        box(F,0,-2,-43,24,5,3,accent,0,-1);
+        box(F,0,17,-34,54,10,11,band,4);
       }
-      box(F,-14,-1,50,6,4,2,0xfff9d4,0,-1);
-      box(F,0,21,31,37,27,31,rubber,8,.58,.81);
-      box(F,0,23,45,20,19,10,slate,3,.66);
-      for(let j=0;j<3;j++)box(F,0,18+j*5,50,14,3,3,ink);
-      for(const s of [-1,1]){
-        box(F,s*39,1,0,16,34,35,ink,6);
-        box(F,s*42,0,-1,14,24,26,trim,6,.6);
-        box(F,s*49,-1,0,3,12,11,cloth);
-        box(F,s*27,19,24,14,19,24,band,4);
-        box(F,s*28,19,34,12,9,6,ink);
-      }
-      box(F,0,-3,-37,46,21,11,rubber,3);
-      box(F,0,-2,-43,24,5,3,accent,0,-1);
-      box(F,0,17,-34,54,10,11,band,4);
-
       const U=p.gun;
       // Barrel direction follows the wrist. Magazine rides the support hand.
       box(U,0,13,13,16,59,19,ink,3);
@@ -396,21 +505,24 @@ G.ArchivoOperator=(()=>{
       box(U,0,0,-28-26*p.mag,14,18,5,ink);
       for(const {side:s,a,b,elbow:e,close} of p.arms){
         const A=limb(a,e,forward(yaw)),B=limb(e,b,forward(yaw));
-        box(A,0,1,0,38,84,41,cloth,12,.1,.79);
-        box(A,0,-25,0,45,48,54,rubber,13);
-        box(A,s*4,-27,1,44,40,54,armor,12,.64);
-        box(A,s*5,-46,0,36,6,44,trim,8);
-        box(A,s*25,-24,2,5,30,35,band,2);
-        if(m)crossMark(A,s*28,-24,2,27,true);
-        else{
-          box(A,s*28,-33,2,3,5,19,accent,0,-1);
-          for(let j=0;j<5;j++)box(A,s*28,-29+j*4,8-j*3,3,5,6,accent,0,-1);
+        if(!m)guardArm(A,B,s,p.swing);
+        else {
+          box(A,0,1,0,38,84,41,cloth,12,.1,.79);
+          box(A,0,-25,0,45,48,54,rubber,13);
+          box(A,s*4,-27,1,44,40,54,armor,12,.64);
+          box(A,s*5,-46,0,36,6,44,trim,8);
+          box(A,s*25,-24,2,5,30,35,band,2);
+          if(m)crossMark(A,s*28,-24,2,27,true);
+          else{
+            box(A,s*28,-33,2,3,5,19,accent,0,-1);
+            for(let j=0;j<5;j++)box(A,s*28,-29+j*4,8-j*3,3,5,6,accent,0,-1);
+          }
+          for(const y of [3,17])box(A,0,y,0,39,7,43,band,8);
+          box(A,0,36,0,37,28,42,ink,10);
+          box(B,0,-5,0,34,70,39,cloth,9,.15,.71);
+          box(B,s*10,-9,4,19,44,35,armor,6,.56,.84);
+          for(const y of [-23,13,23])box(B,0,y,0,34,7,38,rubber,7);
         }
-        for(const y of [3,17])box(A,0,y,0,39,7,43,band,8);
-        box(A,0,36,0,37,28,42,ink,10);
-        box(B,0,-5,0,34,70,39,cloth,9,.15,.71);
-        box(B,s*10,-9,4,19,44,35,armor,6,.56,.84);
-        for(const y of [-23,13,23])box(B,0,y,0,34,7,38,rubber,7);
         // Knuckles roll with the wrist. Fingers curl around the grip before it moves.
         const H=s<0&&p.weaponInHand?p.gun:
           frame(b,yaw+s*(-.21+.1*close),s<0?p.handUp*1.24:.48*close,-s*.12);
@@ -426,8 +538,10 @@ G.ArchivoOperator=(()=>{
           box(H,-s*(2+close*3),tip,z,10+close*5,10,5,cloth,2);
         }
         box(H,-s*9,-5,10,11,16,10,slate,3);
-        if(s<0&&p.handle>.32){
+        if(s<0&&(m?p.handle>.32:p.handle>.005)){
           if(p.radio){
+            // Bring the radio out from the palm instead of popping a full silhouette.
+            if(!m)H[1]=H[1].map(x=>x*step(p.handle/.89));
             box(H,0,-12,7,20,42,22,ink,4);
             box(H,0,-17,18,16,15,3,slate);
             box(H,0,-20,20,10,5,2,0x72f1ff,0,-1);

@@ -1,50 +1,161 @@
-/* Local-only trial overlay. All balances and results disappear on reload. */
+/* Presentation clock only. The session trial owns both the debit and the batch. */
 G.GachaTrialUI=(()=>{
- let root,openButton,section='characters',fixture=0,pausedByOpen=false,returnFocus=null;
- const byId=id=>document.getElementById(id),labels={characters:'Personajes',weapons:'Armas',ultimates:'Ultimates'},rarities={normal:'Normal',rare:'Rara',exceptional:'Excepcional'};
- function render(message=''){
-  const s=G.GachaTrial.state;
-  byId('gacha-trial-wallet').textContent=`Grises: ${s.wallet.gray} · Dorados: ${s.wallet.gold}`;
-  byId('gacha-trial-pity').textContent=`${labels[section]} · sin rara/excepcional: ${s.counters[section].rare}/9 · sin excepcional: ${s.counters[section].exceptional}/39`;
-  root.querySelectorAll('[data-section]').forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.section===section));b.disabled=s.busy;});
-  root.querySelectorAll('[data-payment]').forEach(b=>{const p=b.dataset.payment;b.disabled=s.busy||(p==='gray'&&s.wallet.gray<1)||(p==='gray5'&&s.wallet.gray<5)||(p==='gold'&&s.wallet.gold<1);});
-  byId('gacha-trial-release').hidden=!s.busy;
-  byId('gacha-trial-empty').hidden=s.results.length>0||s.busy;
-  const list=byId('gacha-trial-results');list.replaceChildren();
-  for(const r of s.results){const li=document.createElement('li');li.textContent=`${rarities[r.rarity]} · ${r.item} · ${r.isNew?'nuevo':'duplicado de prueba'}`;list.append(li);}
-  byId('gacha-trial-message').textContent=message;
- }
- function open(){
-  if(!root||!root.hidden||!G.GachaTrial.enabled)return false;returnFocus=document.activeElement&&!root.contains(document.activeElement)?document.activeElement:openButton;pausedByOpen=G.Game.state==='playing';if(pausedByOpen)G.Game.togglePause();
-  if(returnFocus===document.body)returnFocus=openButton;
-  root.hidden=false;openButton.hidden=true;render();byId('gacha-trial-close').focus();
- }
- function close(){if(!root||root.hidden)return;G.GachaTrial.release();root.hidden=true;openButton.hidden=false;if(pausedByOpen&&G.Game.state==='paused')G.Game.togglePause();pausedByOpen=false;const target=returnFocus?.isConnected?returnFocus:openButton;returnFocus=null;target.focus();}
- function init(){
-  if(!G.GachaTrial?.enabled)return;
-  const host=byId('viewport');openButton=document.createElement('button');openButton.id='gacha-trial-open';openButton.type='button';openButton.textContent='GACHA · prueba';openButton.onclick=open;host.append(openButton);
-  root=document.createElement('section');root.id='gacha-trial-overlay';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','gacha-trial-title');
-  root.innerHTML='<div class="gacha-trial-panel"><header class="gacha-trial-head"><button id="gacha-trial-close" type="button" aria-label="Volver al juego"><span aria-hidden="true">‹</span><span class="gacha-trial-back-label">Volver</span></button><div class="gacha-trial-brand"><small>ACCESO LOCAL · PRUEBA</small><h2 id="gacha-trial-title">GACHA</h2></div><div class="gacha-trial-wallet-card"><small>Saldo ficticio</small><strong id="gacha-trial-wallet"></strong></div></header><section class="gacha-trial-terms" aria-label="Probabilidades y garantías"><p><strong>Normal 70 %</strong><span>·</span><strong>Rara 25 %</strong><span>·</span><strong>Excepcional 5 %</strong></p><p>Garantía: rara en la 10.ª · excepcional en la 40.ª tirada</p><p id="gacha-trial-pity"></p></section><div class="gacha-trial-cameras" role="group" aria-label="Selecciona una cámara"><button class="gacha-trial-camera gacha-trial-camera-side" data-section="weapons" type="button"><span class="gacha-trial-camera-cap" aria-hidden="true"></span><span class="gacha-trial-camera-glass" aria-hidden="true"></span><span class="gacha-trial-camera-base" aria-hidden="true"></span><span class="gacha-trial-camera-label">Armas</span></button><button class="gacha-trial-camera gacha-trial-camera-main" data-section="characters" type="button"><span class="gacha-trial-camera-cap" aria-hidden="true"></span><span class="gacha-trial-camera-glass" aria-hidden="true"></span><span class="gacha-trial-camera-base" aria-hidden="true"></span><span class="gacha-trial-camera-label">Personajes</span></button><button class="gacha-trial-camera gacha-trial-camera-side" data-section="ultimates" type="button"><span class="gacha-trial-camera-cap" aria-hidden="true"></span><span class="gacha-trial-camera-glass" aria-hidden="true"></span><span class="gacha-trial-camera-base" aria-hidden="true"></span><span class="gacha-trial-camera-label">Ultimates</span></button></div><section class="gacha-trial-results" aria-label="Resultados de prueba"><p id="gacha-trial-message" role="status" aria-live="polite"></p><p id="gacha-trial-empty">Los resultados de prueba aparecerán aquí.</p><ol id="gacha-trial-results" aria-live="polite"></ol></section><div class="gacha-trial-fixtures" aria-label="Saldo ficticio para probar"><span>Solo prueba</span><button data-fixture="gray" type="button">+1 gris</button><button data-fixture="gold" type="button">+1 dorado</button></div><div class="gacha-trial-draws" aria-label="Costos de tirada"><button data-payment="gray" type="button"><strong>1 TIRADA</strong><small>1 ticket gris</small></button><button data-payment="gray5" type="button"><strong>5 TIRADAS</strong><small>5 tickets grises</small></button><button data-payment="gold" type="button"><strong>5 TIRADAS</strong><small>1 ticket dorado</small></button></div><button id="gacha-trial-release" type="button" hidden>Continuar después de resultados</button></div>';
-  root.querySelector('#gacha-trial-results').after(root.querySelector('#gacha-trial-release'));
-  const art=document.createElement('div');art.className='gacha-trial-art';art.setAttribute('aria-hidden','true');root.prepend(art);
-  host.append(root);byId('gacha-trial-close').onclick=close;
-  root.addEventListener('keydown',event=>{
+  const C=G.GachaChamber,trial=G.GachaTrial;
+  let root,frame,stage,live,launcher,back,paused,media,quiet,raf,last,box,scene,nodes;
+  let details=false,section='weapons',fixture=0,t=0,elapsed=-1,rail=null,guard=0,meshTime=-1,meshBudget=.016,meshCost=3;
+  const cue=id=>{if(!G.Audio?.settings?.muted)G.Audio?.archiveCue?.(id)};
+  const focus=id=>stage.querySelector('#gacha-trial-'+id)?.focus({preventScroll:true});
+  function render(message='',target){
+    const state=trial.state;
+    scene=C.view(box,section,state,C.phase(elapsed),message,details);
+    const current=document.activeElement?.dataset?.action;
+    stage.innerHTML='<svg aria-hidden="true" width="'+box.w+'" height="'+box.h+'" viewBox="0 0 '+box.w+' '+box.h+'">'+scene.svg+'</svg>';
+    nodes={};
+    for(const el of stage.querySelectorAll('g[id]'))nodes[el.id.slice(3)]=el;
+    meshTime=-1;
+    for(const b of scene.btns){
+      const el=document.createElement('button');
+      el.id='gacha-trial-'+b.id;el.type='button';el.disabled=b.off;
+      el.dataset.action=b.id;el.setAttribute('aria-label',b.hint);
+      if(b.id==='details')el.setAttribute('aria-expanded',String(details));
+      if(C.names[b.id]){
+        el.dataset.section=b.id;el.setAttribute('aria-pressed',String(b.active));
+      }else if(b.id.startsWith('add-'))el.dataset.fixture=b.id.slice(4);
+      else if(['gray','gray5','gold'].includes(b.id))el.dataset.payment=b.id;
+      Object.assign(el.style,{left:b.x+'px',top:b.y+'px',width:b.bw+'px',height:b.bh+'px'});
+      el.innerHTML='<svg aria-hidden="true" width="100%" height="100%" viewBox="0 0 '+b.bw+' '+b.bh+'">'+b.contents+'</svg>';
+      el.onclick=()=>act(b.id);
+      stage.append(el);
+    }
+    const labels=Array.from(stage.querySelectorAll(':scope > svg > text, :scope > svg > g text'),el=>el.textContent);
+    live.textContent='Prueba. '+state.wallet.gray+' grises, '+state.wallet.gold+' doradas. '+labels.join('. ');
+    const next=target||current;focus(next&&stage.querySelector('#gacha-trial-'+next)?next:'close');
+    paint();
+  }
+  function paint(){
+    const u=rail?2*Math.min(rail.x,1-rail.x):0;
+    const slide=rail?rail.dir*(rail.x<.5?-1:1)*u*u*(3-2*u):0;
+    const vals=C.motion(t,elapsed,slide,quiet,scene.jackpot);
+    if(nodes.progress)vals.progress=['translate('+scene.origin+' '+(scene.top+92)+') scale('+Math.min(1,elapsed/2.65)+' 1)',1];
+    if(nodes.item0)scene.rows.forEach((_,i)=>{
+      const p=Math.min(1,Math.max(0,(elapsed-3-i*.065)*5));
+      vals['item'+i]=['translate('+Math.round(220*(1-p)**2)/10+' 0)',p];
+    });
+    for(const [id,[tr,alpha]] of Object.entries(vals)){
+      const n=nodes[id];if(!n)continue;
+      if(tr)n.setAttribute('transform',tr);
+      n.setAttribute('opacity',alpha.toFixed(3));
+    }
+    if(nodes.mesh&&!quiet&&t-meshTime>=meshBudget){
+      const start=performance.now();
+      C.weapon(t,nodes.mesh.firstElementChild);
+      meshCost+=(performance.now()-start-meshCost)*.12;
+      if(meshCost>5)meshBudget=.032;
+      else if(meshCost<2.8)meshBudget=.016;
+      meshTime=t;
+    }
+  }
+  function tick(now){
+    raf=0;if(root.hidden||document.hidden||quiet)return;
+    const dt=last==null?0:Math.max(0,(now-last)/1000);last=now;t+=dt;
+    if(elapsed>=0)elapsed=Math.min(4,elapsed+dt);
+    if(rail){
+      rail.x+=dt/.46;
+      if(rail.x>=.5&&section!==rail.to){section=rail.to;render('',section)}
+      if(rail.x>=1)rail=null;
+    }
+    const next=C.phase(elapsed);
+    if(scene.stage!==next){
+      cue(({unlock:'draw',open:'kit',reveal:'select',result:'click'})[next]);
+      render('',next==='result'?'release':'skip');
+    }else paint();
+    schedule();
+  }
+  function schedule(){
+    if(!raf&&!root.hidden&&!document.hidden&&!quiet)raf=requestAnimationFrame(tick);
+  }
+  function freeze(){cancelAnimationFrame(raf);raf=0;last=null}
+  function resize(){
     if(root.hidden)return;
-    if(event.key==='Escape'){
-      event.preventDefault();event.stopPropagation();close();return;
+    const {clientWidth:w,clientHeight:h}=frame;if(!w||!h)return;
+    box=C.layout(w,h);
+    Object.assign(stage.style,{width:box.w+'px',height:box.h+'px',transform:'translate('+box.ox+'px,'+box.oy+'px) scale('+box.k+')'});
+    quiet=media.matches||!!document.querySelector('[data-setting="reduce"]')?.checked;
+    stage.classList.toggle('quiet',quiet);
+    if(quiet){freeze();if(elapsed>=0)elapsed=4;if(rail)section=rail.to;rail=null}
+    render();schedule();
+  }
+  function act(id){
+    if(root.hidden)return;
+    if(id==='close'){close();return}
+    const now=performance.now();
+    if(now<guard)return;
+    if(trial.state.busy){
+      if(id==='skip'&&elapsed<3){elapsed=4;guard=now+350;cue('select');render('','release')}
+      else if(id==='release'&&elapsed>=3){
+        trial.release();elapsed=-1;guard=now+350;cue('click');render('',section);
+      }
+      return;
     }
-    if(event.key!=='Tab')return;
-    const list=Array.from(root.querySelectorAll('button:enabled')).filter(b=>b.getClientRects().length);
-    const edge=event.shiftKey?list[0]:list.at(-1);
-    if(edge&&document.activeElement===edge){
-      event.preventDefault();
-      (event.shiftKey?list.at(-1):list[0]).focus();
+    if(id==='details'&&!rail){details=!details;cue('click');render('','details');return}
+    if(C.names[id]){
+      if(id===section||rail)return;
+      details=false;cue('draw');
+      if(quiet){section=id;render('',id)}
+      else rail={to:id,x:0,dir:Math.sign(Object.keys(C.names).indexOf(id)-Object.keys(C.names).indexOf(section))};
+      return;
     }
-  });
-  root.querySelectorAll('[data-section]').forEach(b=>{b.type='button';b.onclick=()=>{section=b.dataset.section;render();};});
-  root.querySelectorAll('[data-fixture]').forEach(b=>b.onclick=()=>{const type=b.dataset.fixture;G.GachaTrial.credit(`fixture:${++fixture}`,{gray:type==='gray'?1:0,gold:type==='gold'?1:0});render('Saldo ficticio añadido para la prueba.');});
-  root.querySelectorAll('[data-payment]').forEach(b=>b.onclick=()=>{const r=G.GachaTrial.pull(section,b.dataset.payment);render(r.ok?'Resultado ficticio: no añade objetos al juego.':'No se pudo realizar la tirada de prueba.');});
-  byId('gacha-trial-release').onclick=()=>{G.GachaTrial.release();render();};
- }
- return{init,open,close};
+    if(rail)return;
+    if(id==='add-gray'||id==='add-gold'){
+      const gray=Number(id==='add-gray');
+      const r=trial.credit('fixture:'+ ++fixture,{gray,gold:1-gray});
+      cue('click');render(r.ok?'Ticket ficticio añadido · Solo esta sesión':'Saldo sin cambios',id);
+    }else if(['gray','gray5','gold'].includes(id)){
+      details=false;const r=trial.pull(section,id);
+      if(!r.ok){render('Tirada no disponible. Saldo sin cambios.',id);return}
+      guard=now+350;elapsed=quiet?4:0;last=now;
+      cue(quiet?'select':'kit');render('',quiet?'release':'skip');
+    }
+  }
+  function open(){
+    if(!root||!root.hidden||!trial.enabled)return false;
+    back=document.activeElement===document.body?launcher:document.activeElement;
+    paused=G.Game.state==='playing';if(paused)G.Game.togglePause();
+    elapsed=trial.state.busy?4:-1;
+    root.hidden=false;launcher.hidden=true;resize();focus('close');return true;
+  }
+  function close(){
+    if(!root||root.hidden)return;
+    freeze();rail=null;details=false;root.hidden=true;launcher.hidden=false;
+    if(paused&&G.Game.state==='paused')G.Game.togglePause();
+    (back?.isConnected?back:launcher).focus();back=null;
+  }
+  function init(){
+    if(root||!trial?.enabled)return;
+    const host=document.getElementById('viewport');
+    launcher=document.createElement('button');launcher.id='gacha-trial-open';launcher.type='button';
+    launcher.textContent='GACHA · prueba';launcher.onclick=open;
+    root=document.createElement('section');root.id='gacha-trial-overlay';root.hidden=true;
+    root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Gacha de prueba');
+    frame=document.createElement('div');frame.className='cg-frame';
+    stage=document.createElement('div');stage.className='cg-stage';
+    live=document.createElement('div');live.className='cg-live';live.setAttribute('role','status');live.setAttribute('aria-atomic','true');
+    frame.append(stage);root.append(frame,live);host.append(launcher,root);
+    media=window.matchMedia('(prefers-reduced-motion: reduce)');
+    media.addEventListener?.('change',resize);
+    if(window.ResizeObserver)new ResizeObserver(resize).observe(frame);
+    else window.addEventListener('resize',resize);
+    document.addEventListener('visibilitychange',()=>document.hidden?freeze():schedule());
+    root.addEventListener('keydown',e=>{
+      if(root.hidden)return;
+      if(e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return}
+      if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(details){details=false;render('','details')}else close();return}
+      if(e.key!=='Tab')return;
+      const list=Array.from(stage.querySelectorAll('button:enabled'));
+      if(document.activeElement===(e.shiftKey?list[0]:list.at(-1))){
+        e.preventDefault();(e.shiftKey?list.at(-1):list[0]).focus();
+      }
+    });
+  }
+  return {init,open,close};
 })();
