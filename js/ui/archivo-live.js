@@ -7,7 +7,11 @@ G.ArchivoLive=(()=>{
     for(const k in options)if(typeof v[k]===typeof options[k])
       options[k]=typeof v[k]==='boolean'?v[k]:Math.max(0,Math.min(1,v[k]));
   }catch{}
-  const save=()=>{try{localStorage.setItem(key,JSON.stringify(options));return true;}catch{return false;}};
+  const adopt=values=>{for(const k in options)if(k in values)options[k]=values[k];};
+  if(G.Preferences)adopt(G.Preferences.snapshot());
+  let refresh=()=>{};
+  function preview(values){const changed=options.weather!==values.weather || options.reduce!==values.reduce;adopt(values);refresh(changed);}
+  G.Preferences?.on(preview);
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const reduced=()=>motion.matches||options.reduce;
   const clamp=x=>Math.max(0,Math.min(1,x));
@@ -23,10 +27,11 @@ G.ArchivoLive=(()=>{
     let elapsed=0,last=0,frame=0,action='',start=0,next=1.9,turn=0,phase=0;
     const lengths={draw:4.2,holster:4.2,reload:3.8,radio:3.4,kit:3.8,scan:3.2,lookBack:4.15};
     const role=()=>root.dataset.operator||'guard';
+    const sticker=()=>G.Settings?.get?.('sticker')===true;
     const visible=()=>!document.hidden&&!ready.hidden&&!root.closest('[hidden]');
     const home=()=>visible()&&!scene.closest('[hidden]')&&!document.querySelector('#gacha-trial-overlay:not([hidden])');
     const sound=id=>{if(visible())G.Audio.archiveCue(id);};
-    function still(){const pose=paint?.(a,role(),'',0,0);env?.still(pose);}
+    function still(){const pose=paint?.(a,role(),'',0,0,{},sticker());env?.still(pose);}
     function resetWeather(){G.Audio.archiveRain(0);}
     function tick(now){
       frame=0;if(!home()||reduced())return;
@@ -51,7 +56,7 @@ G.ArchivoLive=(()=>{
       if(atmosphere?.thunder)sound('thunder');
       G.Audio.archiveRain(atmosphere?.storm||0);
       if(scene.dataset.action!==action)scene.dataset.action=action;
-      const pose=paint?.(a,role(),action,t,elapsed,atmosphere);
+      const pose=paint?.(a,role(),action,t,elapsed,atmosphere,sticker());
       if(atmosphere)env.paint(atmosphere,pose,dt,action);
       renderMs+=(performance.now()-started-renderMs)*.085;
       if(renderMs<8.6)fast=true;
@@ -79,25 +84,8 @@ G.ArchivoLive=(()=>{
     document.addEventListener('visibilitychange',()=>{sync();if(ready.hidden)return;G.Audio.music(document.hidden?null:'village');});
     motion.addEventListener?.('change',sync);
     window.addEventListener?.('resize',()=>{if(reduced()&&home())still();});
-    const panel=root.querySelector('.operations-settings-display');
-    const controls=document.createElement('div');controls.className='archivo-controls';
-    for(const [id,title] of [['music','Música'],['ambient','Ambiente del menú'],['interface','Botones del menú'],['sfx','Efectos de juego'],['weather','Tormentas en el menú'],['reduce','Reducir movimiento y destellos del menú'],['muted','Silenciar todo']]){
-      const label=document.createElement('label'),input=document.createElement('input'),value=document.createElement('output');
-      const shared=['music','sfx','muted'].includes(id),initial=(shared?G.Audio.settings:options)[id];
-      input.dataset.setting=id;label.append(title,input,value);controls.append(label);
-      if(typeof initial==='boolean'){input.type='checkbox';input.checked=initial;}
-      else{input.type='range';input.min=0;input.max=100;input.value=Math.round(initial*100);value.value=input.value+'%';}
-      input.oninput=()=>{
-        const v=input.type==='checkbox'?input.checked:input.value/100;
-        if(shared){if(id==='muted'){if(v!==G.Audio.settings.muted)G.Audio.toggleMute();}else G.Audio.setVolume(id,v);}
-        else{options[id]=v;const saved=save();value.title=saved?'Guardado en este dispositivo':'Solo esta sesión';}
-        if(input.type==='range')value.value=input.value+'%';
-        else if(!shared)value.value=value.title==='Solo esta sesión'?'Temporal':'';
-        if(id==='weather')resetWeather();
-        sync();
-      };
-      input.onchange=()=>sound('click');
-    }
+    G.Settings?.on?.(key=>{if(key==='sticker'&&home()&&reduced())still();});
+    refresh=changed=>{if(changed){resetWeather();sync();}else G.Audio.archiveMix(visible()?options.ambient:0,visible()?options.interface:0);};
     function mount(){
       if(!G.ArchivoOperator)return;
       paint=G.ArchivoOperator.create();
@@ -109,7 +97,7 @@ G.ArchivoLive=(()=>{
       img.onload=mount;
       img.src='assets/archivo/guardia.png';
     }
-    panel.append(controls);sync();
+    sync();
   }
-  return {init};
+  return {init,preview};
 })();

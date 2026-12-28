@@ -6,6 +6,33 @@ G.OperationsMenu = (() => {
   let root = null, ready = null, screen = 'home', initialized = false, approvedCatalogPromise = null;
   let observer = null, frame = 0, previousFrame = 0, previewReady = false;
   const animators = {};
+  const sticker=()=>G.Settings?.get?.('sticker')===true;
+  const portraitCache=new Map(),layers=new WeakMap();
+  function layerFor(canvas){
+    let l=layers.get(canvas);
+    if(!l){l={body:document.createElement('canvas'),mask:document.createElement('canvas')};layers.set(canvas,l);}
+    for(const tile of [l.body,l.mask])if(tile.width!==canvas.width||tile.height!==canvas.height){tile.width=canvas.width;tile.height=canvas.height;}
+    return l;
+  }
+  function outline(ctx,source,mask,radius=2){
+    const m=mask.getContext('2d');if(!m)return;
+    m.clearRect(0,0,mask.width,mask.height);m.drawImage(source,0,0);
+    m.globalCompositeOperation='source-in';m.fillStyle='#fff0cf';m.fillRect(0,0,mask.width,mask.height);m.globalCompositeOperation='source-over';
+    for(const [x,y] of [[-radius,0],[radius,0],[0,-radius],[0,radius],[-1,-1],[1,-1],[-1,1],[1,1]])ctx.drawImage(mask,x,y);
+    ctx.drawImage(source,0,0);
+  }
+  function rigPortrait(ctx,role){
+    if(!G.ArchivoOperator)return false;
+    let tile=portraitCache.get(role);
+    if(!tile){
+      tile=document.createElement('canvas');tile.width=G.ArchivoOperator.W;tile.height=G.ArchivoOperator.H;
+      const paint=G.ArchivoOperator.create(),g=tile.getContext('2d');if(!g)return false;
+      paint(g,role,'',0,0,{amber:.95,blue:.9},true);
+      portraitCache.set(role,tile);
+    }
+    ctx.clearRect(0,0,128,112);ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(tile,10,0,178,156,0,0,128,112);return true;
+  }
 
   function isEnabled() {
     const query = new URLSearchParams(window.location.search || '');
@@ -230,6 +257,8 @@ G.OperationsMenu = (() => {
 
   function setScreen(next) {
     if (!['home', 'soldiers', 'weapons', 'guide', 'settings'].includes(next)) return false;
+    if(screen==='settings' && next!=='settings' && G.ArchivoSettings && !G.ArchivoSettings.canLeave(()=>setScreen(next)))return false;
+    if(screen!=='settings' && next==='settings')G.ArchivoSettings?.open();
     screen = next;
     for (const node of root.querySelectorAll('.operations-screen')) node.hidden = node.dataset.screen !== screen;
     update(); syncPreview();
@@ -242,7 +271,7 @@ G.OperationsMenu = (() => {
     if (screen === 'guide') showDossier(root.querySelector('.archivo-threats').dataset.map || 'm01');
     const visible = root.querySelector(`[data-screen="${screen}"]`);
     visible.scrollTop = 0;
-    const heading = visible.querySelector('#armory-014 h2') || visible.querySelector('h2');
+    const heading = visible.querySelector('#f1-terminal-title') || visible.querySelector('#armory-014 h2') || visible.querySelector('h2');
     if (heading && screen !== 'home') {
       heading.tabIndex = -1;
       heading.focus({preventScroll:true});
@@ -256,6 +285,7 @@ G.OperationsMenu = (() => {
     if (shortcut && shortcut.textContent !== 'Gacha') shortcut.textContent = 'Gacha';
     const role = currentRole(), soldier = roleData(role);
     root.dataset.operator=role;
+    root.dataset.sticker=String(sticker());
     portrait(root.querySelector('.operations-stage .operations-main-preview'),role);
     const name = soldier.name, ability = abilityName(role);
     for (const node of root.querySelectorAll('.operations-selected-name')) node.textContent = name.toUpperCase();
@@ -278,10 +308,12 @@ G.OperationsMenu = (() => {
 
   // Pixel portrait in three-quarter view. Paint once per role at native resolution.
   function portrait(canvas, role) {
-    if (canvas.dataset.painted === role) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    canvas.dataset.painted = role;
+    if(!canvas)return;
+    const key=role+':'+sticker();
+    if(canvas.dataset.painted===key)return;
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    canvas.dataset.painted=key;
+    if(sticker()&&rigPortrait(ctx,role))return;
     const medic = role === 'medic';
     const ink='#050e13', seal='#0a1a20', iron='#1c3339', edge='#516768';
     const [dark,lo,mid,hi,rim] = medic ?
@@ -381,24 +413,31 @@ G.OperationsMenu = (() => {
     const animator = animators[role], ctx = canvas.getContext('2d');
     if (!animator || !ctx) return;
     const still = G.OperadoresUmbral?.preview && graphicsMode() !== '16';
-    if (still && canvas.dataset.painted === role) return;
-    canvas.dataset.painted = still ? role : '';
+    const outlined=sticker(),key=role+':'+outlined+':'+graphicsMode();
+    if(still&&canvas.dataset.painted===key)return;
+    canvas.dataset.painted=still?key:'';
     const scale = Math.max(1, Math.min(2.4, canvas.height / 68));
     animator.scale = scale;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
+    const l=outlined?layerFor(canvas):null;
+    const body=l?l.body.getContext('2d'):ctx;
+    if(!body)return;
+    if(l){body.clearRect(0,0,canvas.width,canvas.height);body.imageSmoothingEnabled=false;}
     if (still) {
       const unit = Math.min(canvas.width,canvas.height)/48;
-      ctx.save();
-      ctx.translate((canvas.width-48*unit)/2, (canvas.height-48*unit)/2);
-      ctx.scale(unit,unit);
-      G.OperadoresUmbral.preview(ctx,role==='medic'?'medico':'guardia',7,0,false);
-      ctx.restore();
+      body.save();
+      body.translate((canvas.width-48*unit)/2, (canvas.height-48*unit)/2);
+      body.scale(unit,unit);
+      G.OperadoresUmbral.preview(body,role==='medic'?'medico':'guardia',7,0,false);
+      body.restore();
+      if(l)outline(ctx,l.body,l.mask,Math.max(1,Math.round(unit*.6)));
       return;
     }
     const x = Math.round(canvas.width / 2), y = canvas.height - Math.max(10, Math.round(12 * scale));
     G.Sprites.drawShadow(ctx, dex, x, y, scale);
-    animator.draw(ctx, x, y, { color: '#aab5a7' });
+    animator.draw(body, x, y, { color: '#aab5a7' });
+    if(l)outline(ctx,l.body,l.mask,2);
   }
 
   function hostVisible() {
@@ -510,6 +549,7 @@ G.OperationsMenu = (() => {
       let wasVisible = hostVisible();
       observer = new window.MutationObserver(() => {
         const visible = hostVisible();
+        if (!visible && wasVisible) G.ArchivoSettings?.abandon();
         if (visible && !wasVisible) setScreen('home');
         wasVisible = visible;
         if (!visible) stopPreview(); else syncPreview();
@@ -518,14 +558,7 @@ G.OperationsMenu = (() => {
     }
     G.ArchivoLive?.init(root,ready,operator);
     G.ArchivoSettings?.init(root);
-    const controls = root.querySelector('.archivo-controls');
-    if (controls) {
-      const sound = document.createElement('fieldset');
-      sound.className = 'archivo-group';
-      sound.innerHTML = '<legend>Audio y ambiente</legend>';
-      controls.before(sound);
-      sound.append(controls);
-    }
+    G.Settings?.on?.(key=>{if(key==='sticker'){update();syncPreview();}});
     preloadPreviews().catch(() => { previewReady = false; stopPreview(); });
     return true;
   }

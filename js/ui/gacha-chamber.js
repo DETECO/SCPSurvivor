@@ -15,8 +15,8 @@ G.GachaChamber=(()=>{
   const url=id=>'url(#cg-'+id+')';
   const grad=(id,colors,vertical=false)=>`<linearGradient id="cg-${id}" x2="${vertical?0:1}" y2="${vertical?1:0}">${colors.map((c,i)=>`<stop offset="${i/(colors.length-1)}" stop-color="${c.slice(0,7)}" stop-opacity="${c.length>7?parseInt(c.slice(7),16)/255:1}"/>`).join('')}</linearGradient>`;
   const glow=(id,c)=>`<radialGradient id="cg-${id}"><stop stop-color="${c}" stop-opacity=".84"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
-  function defs(color){
-    return '<defs>'+exhibitDefs()+grad('alloy',['#05080d','#58646d','#242e38','#101621','#44515a','#07101a'])+
+  function defs(color,sticker=false){
+    return '<defs>'+(sticker?'<filter id="cg-sticker" x="-15%" y="-15%" width="130%" height="130%"><feMorphology in="SourceAlpha" operator="dilate" radius="1.6" result="edge"/><feFlood flood-color="#fff0cf"/><feComposite in2="edge" operator="in" result="rim"/><feMerge><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter>':'')+exhibitDefs()+grad('alloy',['#05080d','#58646d','#242e38','#101621','#44515a','#07101a'])+
       grad('brushed',['#0c131b','#364653','#1b2631','#101820','#384754','#121921'],true)+
       grad('prize',['#291a10','#724621','#3c2715','#211810'])+
       glow('white','#fff8e1')+
@@ -189,12 +189,12 @@ G.GachaChamber=(()=>{
       ellipse(0,0,15,15,url('hoop'))+ellipse(0,0,13,13,ink)+
       ellipse(0,0,10,10,url('light-fill'))+path('M0 -8L5 0 0 8 -5 0Z',ice)+ellipse(0,0,2,4,white);
   }
-  function sample(section){
+  function sample(section,sticker=false){
     if(section==='weapons')return group('mesh',weapon(0));
-    return section==='characters'?profileBust():nucleus();
+    return section==='characters'?(sticker?'<g filter="url(#cg-sticker)">'+profileBust()+'</g>':profileBust()):nucleus();
   }
   const surface=(name,x,y,w,h,opacity=1)=>'<image href="assets/ui/gacha-014/'+name+'.webp" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" opacity="'+opacity+'" preserveAspectRatio="none"/>';
-  function chamber(section,color,jackpot){
+  function chamber(section,color,jackpot,sticker=false){
     const bolt=(x,y)=>ellipse(x,y,2.1,2.1,ink)+ellipse(x,y-.6,1.35,1.35,'#747a80')+rect(x-1,y-.7,2,.65,ink);
 
     const metal=url('alloy'),plate=url('plate'),beam=url('beam'),light=url('light-fill');
@@ -267,7 +267,7 @@ G.GachaChamber=(()=>{
     const particles=repeat(26,i=>rect(85+(i*97)%218,80+(i*83)%188,1+i%3,1+i%3,i%4?white:amber));
     const fog=repeat(7,i=>ellipse(-18+i*80,0,82,19+15*sin(i*8),url('mist-fill')));
     return cover+group('light',ellipse(195,189,192,194,light))+
-      group('rig',behind+group('dust',particles)+group('object',sample(section))+
+      group('rig',behind+group('dust',particles)+group('object',sample(section,sticker))+
         floor+group('glass',glass+sheen+group('caustic',sides(()=>path('M101 92L116 96L100 272Z',white)))+group('drops',beads))+
         group('scanner',rect(72,-13,246,26,beam,'opacity=".13"')+rect(70,0,250,2,beam)+rect(71,-3,7,8,white)+rect(312,-3,7,8,white))+
         shutter+rail+group('lid',cap)+sides(s=>group(s===1?'west':'east',path('M53 52H78L74 103L56 100Z',metal,'stroke="#121519"')+bolt(64,91)+rect(58,68,14,4,amber))))+
@@ -378,7 +378,7 @@ G.GachaChamber=(()=>{
         stroke('M7 '+(h-18)+'l11 11',lamp,3)+'</g>').join('')+
       (gold&&!off?rect(20,h-4,w-40,3,url('line')):'');
   }
-  function view(box,section,state,stage,message='',details=false){
+  function view(box,section,state,stage,message='',details=false,sticker=false){
     const {w,h,left}=box,wide=left>0,area=w-left,mid=left+area/2;
     const {results:rows,busy,wallet}=state,done=stage==='result',best=rank(rows);
     const hot=['open','reveal','result'].includes(stage),jackpot=best==='exceptional';
@@ -391,7 +391,7 @@ G.GachaChamber=(()=>{
     const bayW=wide?left:w,bayY=wide?head:102,bayH=wide?h-head:top-bayY;
     const title={weapons:'NIMBO',characters:'PERFIL TÁCTICO',ultimates:'NÚCLEO'}[section];
     const channel=names[section].toUpperCase();
-    let svg=defs(tone)+materials()+rect(0,0,w,h,'#090d11')+
+    let svg=defs(tone,sticker&&section==='characters')+materials()+rect(0,0,w,h,'#090d11')+
       rect(0,0,w,head,url('deck'))+rect(0,0,w,head,url('scuff'))+line(44,head-1,w)+rect(43,10,1,36,'#687079')+
       seal(65,27,15,silver)+label(87,24,'SCP SURVIVOR',w<370?14:16,paper,'start')+
       label(87,42,'ARCHIVO  /  CONTENCIÓN',w<370?9:10,silver,'start')+
@@ -422,7 +422,7 @@ G.GachaChamber=(()=>{
       '<svg x="0" y="'+bayY+'" width="'+bayW+'" height="'+bayH+'" viewBox="0 0 '+bayW+' '+bayH+'" overflow="hidden">'+
       surface('laboratorio',0,0,bayW,bayH)+
       ellipse(bayW*.5,bayH*.49,bayW*.49,bayH*.41,url('light-fill'),'opacity=".14"')+
-      place(bayW/2-195*s,bayH*.857-343*s,chamber(section,tone,jackpot),s)+
+      place(bayW/2-195*s,bayH*.857-343*s,chamber(section,tone,jackpot,sticker),s)+
       rect(0,bayH-44,bayW,44,url('horizon'))+'</svg>';
     const y=top;
     svg+=rect(left,y,area,h-y,url('deck'))+rect(left,y,area,h-y,url('scuff'))+line(left,y,w,'#60727d');

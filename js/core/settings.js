@@ -17,6 +17,12 @@ G.Settings = (() => {
   let s = Object.assign({}, DEF);
   try { Object.assign(s, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* nada */ }
   const fns = new Set();
+  function apply(values) {
+    const changed=Object.keys(DEF).filter(k=>k in values && s[k]!==values[k]);
+    for(const k of changed)s[k]=values[k];
+    for(const k of changed)fns.forEach(fn=>{try{fn(k,s[k]);}catch{}});
+  }
+  if(G.Preferences){apply(G.Preferences.snapshot());G.Preferences.on(apply);}
 
   // Calidad automática: empieza alta (media en móvil) y baja si va a tirones.
   const touchy = matchMedia('(pointer: coarse)').matches;
@@ -25,7 +31,7 @@ G.Settings = (() => {
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* nada */ } }
   function get(k) { return s[k]; }
-  function set(k, v) { s[k] = v; save(); fns.forEach(fn => { try { fn(k, v); } catch (e) { /* nada */ } }); }
+  function set(k, v) { if(G.Preferences)return G.Preferences.commit({[k]:v}); s[k] = v; save(); fns.forEach(fn => { try { fn(k, v); } catch (e) { /* nada */ } }); }
 
   /** Lo llama el bucle del juego en cada fotograma (sólo durante la partida). */
   function sample(dt) {

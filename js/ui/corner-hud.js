@@ -130,8 +130,9 @@ G.CornerHUD = (() => {
     const hp = el('corner-hp'), xp = el('corner-xp');
     hp.max = Math.max(1, player.maxHp); hp.value = Math.max(0, player.hp);
     const face = el('corner-portrait'), role = player.soldierId === 'medic' ? 'medico' : 'guardia';
-    if (face.dataset.role !== role) {
-      face.dataset.role = role;
+    const portraitStyle=String(G.Settings?.get?.('sticker')===true);
+    if (face.dataset.role !== role || face.dataset.portraitStyle!==portraitStyle) {
+      face.dataset.role = role;face.dataset.portraitStyle=portraitStyle;
       if (G.OperationsMenu?.portrait) {
         const tile = document.createElement('canvas');
         tile.width = 128; tile.height = 112;

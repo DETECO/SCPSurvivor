@@ -2,6 +2,7 @@
 G.TrialVisuals=(()=>{
  const query=new URLSearchParams(window.location.search),requested=query.get('graficos');
  let saved='32';try{const v=window.localStorage?.getItem('scp.graphics');if(['16','32'].includes(v))saved=v;}catch{}
+ if(G.Preferences)saved=G.Preferences.snapshot().resolution;
  const mode=G.MapTrial?.expanded!==true&&G.MapTrial?.rewardRiftPractice!==true?'clasicos':['16','32','v1','clasicos'].includes(requested)?requested:saved;
  const enabled=mode!=='clasicos';
  const actors=['guard01','medic01','pursuer01','biological01','warden01'];
@@ -35,7 +36,7 @@ G.TrialVisuals=(()=>{
  function initUI(){
   const selector=document.getElementById('character-resolution'),host=document.getElementById('character-graphics');if(!selector||!host)return;
   host.hidden=!(G.MapTrial?.expanded||G.MapTrial?.rewardRiftPractice);selector.value=['16','32'].includes(mode)?mode:'32';
-  selector.onchange=()=>{try{window.localStorage?.setItem('scp.graphics',selector.value);}catch{}const url=new URL(window.location.href);url.searchParams.set('graficos',selector.value);window.location.assign(url.href);};
+  selector.onchange=()=>{if(G.Preferences){if(!G.Preferences.commit({resolution:selector.value})){selector.value=mode;return;}}else try{window.localStorage?.setItem('scp.graphics',selector.value);}catch{}const url=new URL(window.location.href);url.searchParams.set('graficos',selector.value);window.location.assign(url.href);};
   const note=document.getElementById('visual-style-note');
   if(note){note.hidden=!enabled;if(mode==='16'||mode==='32'){
    note.replaceChildren(document.createTextNode(`PERSONAJES · ${mode}×${mode} · `));

@@ -555,7 +555,7 @@ G.ArchivoOperator=(()=>{
         }
       }
     }
-    function render(ctx,role,action,t,time,light={}){
+    function render(ctx,role,action,t,time,light={},sticker=false){
       const p=pose(role,action,t,time,light);
       amber=light.amber??.95;blue=light.blue??.9;red=light.red??.6;
       flash=light.flash||0;wet=light.storm||0;clock=time;
@@ -567,7 +567,21 @@ G.ArchivoOperator=(()=>{
       // Depth discontinuities give a one-pixel contact shadow between surfaces.
       for(let i=0;i<color.length;i++){
         const c=color[i],z=depth[i];
-        if(!c){out[i]=0;continue}
+        if(!c){
+          // Exterior silhouette only: source depth, geometry and shaded body remain unchanged.
+          // A two-pixel diamond with diagonal corners; never read across a row boundary.
+          out[i]=0;
+          if(sticker){
+            const x=i%W,up=i>=W,down=i<color.length-W;
+            if((x>0&&color[i-1])||(x<W-1&&color[i+1])||
+               (x>1&&color[i-2])||(x<W-2&&color[i+2])||
+               (up&&color[i-W])||(down&&color[i+W])||
+               (i>=2*W&&color[i-2*W])||(i<color.length-2*W&&color[i+2*W])||
+               (up&&x>0&&color[i-W-1])||(up&&x<W-1&&color[i-W+1])||
+               (down&&x>0&&color[i+W-1])||(down&&x<W-1&&color[i+W+1]))out[i]=0xffcff0ff;
+          }
+          continue;
+        }
         let k=0;
         if(depth[i-W]>z+10)k+=.27;
         if(depth[i-1]>z+13)k+=.14;

@@ -7,7 +7,7 @@ G.GachaTrialUI=(()=>{
   const focus=id=>stage.querySelector('#gacha-trial-'+id)?.focus({preventScroll:true});
   function render(message='',target){
     const state=trial.state;
-    scene=C.view(box,section,state,C.phase(elapsed),message,details);
+    scene=C.view(box,section,state,C.phase(elapsed),message,details,G.Settings?.get?.('sticker')===true);
     const current=document.activeElement?.dataset?.action;
     stage.innerHTML='<svg aria-hidden="true" width="'+box.w+'" height="'+box.h+'" viewBox="0 0 '+box.w+' '+box.h+'">'+scene.svg+'</svg>';
     nodes={};
@@ -80,7 +80,7 @@ G.GachaTrialUI=(()=>{
     const {clientWidth:w,clientHeight:h}=frame;if(!w||!h)return;
     box=C.layout(w,h);
     Object.assign(stage.style,{width:box.w+'px',height:box.h+'px',transform:'translate('+box.ox+'px,'+box.oy+'px) scale('+box.k+')'});
-    quiet=media.matches||!!document.querySelector('[data-setting="reduce"]')?.checked;
+    quiet=media.matches||(G.Preferences?G.Preferences.snapshot().reduce:!!document.querySelector('[data-setting="reduce"]')?.checked);
     stage.classList.toggle('quiet',quiet);
     if(quiet){freeze();if(elapsed>=0)elapsed=4;if(rail)section=rail.to;rail=null}
     render();schedule();

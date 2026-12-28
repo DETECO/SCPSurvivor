@@ -133,3 +133,10 @@
 #operations-menu .archivo-scene.ambiente-real .archivo-agent{z-index:3}
 #operations-menu .archivo-scene.ambiente-real .archivo-front{z-index:4}
 @media(prefers-reduced-motion:reduce){#operations-menu .archivo-scene.ambiente-real .archivo-agent{animation:none}}
+
+/* F1B: the rig owns its native silhouette; only the legacy fallback uses CSS.
+   The portrait is a cached render of the same helmet and scarf, not a cut-out. */
+#operations-menu[data-sticker=true] .operations-main-actor::before{display:none}
+#operations-menu[data-sticker=true] .operations-main-actor .operations-main-preview{opacity:1;object-fit:contain;image-rendering:pixelated;z-index:1}
+#operations-menu[data-sticker=true] .archivo-agent:not(.rigged){filter:drop-shadow(1px 0 #fff0cf) drop-shadow(-1px 0 #fff0cf) drop-shadow(0 1px #fff0cf) drop-shadow(0 -1px #fff0cf) drop-shadow(2px 3px 3px #03081099)}
+#operations-menu[data-sticker=true][data-operator=medic] .archivo-agent.rigged{filter:drop-shadow(2px 3px 3px #03081099)}

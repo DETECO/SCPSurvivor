@@ -16,6 +16,8 @@ G.Audio = (() => {
   let ctx = null, master, outNode, musicBus, sfxBus, reverb, wet;
   let settings = { music: 0.55, sfx: 0.7, muted: false };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* nada */ }
+  function adopt(values){for(const k of ['music','sfx','muted'])if(k in values)settings[k]=values[k];}
+  if(G.Preferences)adopt(G.Preferences.snapshot());
   const MENU_OVERLAP_SECONDS = 2.5;
   let noiseBuf = null, menuLoopPromise = null;
 
@@ -125,8 +127,10 @@ G.Audio = (() => {
     sfxBus.gain.setTargetAtTime(settings.muted ? 0 : settings.sfx * 2.4, t, 0.05);
   }
 
-  function setVolume(which, v) { settings[which] = G.U.clamp(v, 0, 1); save(); applyVolumes(); }
-  function toggleMute() { settings.muted = !settings.muted; save(); applyVolumes(); return settings.muted; }
+  function previewPreferences(values){adopt(values);applyVolumes();}
+  if(G.Preferences)G.Preferences.on(previewPreferences);
+  function setVolume(which, v) { if(G.Preferences)return G.Preferences.commit({[which]:G.U.clamp(v,0,1)}); settings[which] = G.U.clamp(v, 0, 1); save(); applyVolumes(); }
+  function toggleMute() { if(G.Preferences){G.Preferences.commit({muted:!G.Preferences.snapshot().muted});return settings.muted;} settings.muted = !settings.muted; save(); applyVolumes(); return settings.muted; }
 
   // ---------------- piezas básicas ----------------
 
@@ -654,7 +658,7 @@ G.Audio = (() => {
   }
 
   return {
-    archiveMix, archiveRain, archiveCue, music, sfx, setVolume, toggleMute, unlock, debugMeter, debugStream,
+    archiveMix, archiveRain, archiveCue, music, sfx, setVolume, toggleMute, previewPreferences, unlock, debugMeter, debugStream,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },

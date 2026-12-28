@@ -3,12 +3,13 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const {create}=require('../js/systems/gacha-trial');
 const src=name=>fs.readFileSync(path.join(__dirname,'../js/'+name+'.js'),'utf8');
-function harness({rng=()=>.1,quiet=false,mute=false}={}){
+function harness({rng=()=>.1,quiet=false,mute=false,preferences=null}={}){
   let now=0,frame=null;
   const cues=[],events={},els={};
   const G={GachaTrial:create({enabled:()=>true,rng}),
     Game:{state:'playing',togglePause(){this.state=this.state==='paused'?'playing':'paused'}},
     Audio:{settings:{muted:mute},archiveCue:k=>cues.push(k)}};
+  if(preferences){G.Preferences={snapshot:()=>preferences};G.Settings={get:k=>preferences[k]};}
   class Element{
     constructor(){this.children=[];this.style={};this.dataset={};this.classList={toggle(){}};this.clientWidth=390;this.clientHeight=844}
     get id(){return this.key} set id(id){els[id]=this;this.key=id}
@@ -227,4 +228,11 @@ test('G1-OBJECTS | referencias internas de las tres muestras y pausa visual',()=
   }
   assert.notDeepEqual(C.motion(0,-1).core,C.motion(1,-1).core);
   assert.deepEqual(C.motion(0,-1,0,true),C.motion(4,-1,0,true));
+});
+
+test('F1B Gacha consumes persisted Sticker and reduced-motion preferences without legacy inputs',()=>{
+ const {click,stage,animating,trial,advance}=harness({preferences:{reduce:true,sticker:true}});
+ assert.ok(!animating());click('characters');assert.match(stage.html,/cg-sticker/);
+ click('add-gray');click('gray');assert.equal(trial.state.wallet.gray,0);assert.match(stage.html,/Personaje normal/i);
+ assert.ok(!animating());advance(400);click('release');assert.equal(trial.state.busy,false);
 });

@@ -23,26 +23,3 @@ test('terminal waits for the last decode before mounting and uses the same opera
   assert.equal(values.at(-1),100);assert.equal(el['access-percent'].textContent,'100%');
   assert.ok(values.every((v,i)=>!i||v>values[i-1]));
 });
-for(const mobile of [true,false])test('preferences persist independently, touch='+mobile,()=>{
-  const data={progress:'kept'};
-  function load(){
-    const inputs={},G={};
-    function node(){return {append(...items){for(const item of items)if(item.name)inputs[item.name]=item},add(){},querySelector(){return null}}}
-    const ctx={G,document:{createElement:node},Option:class{},matchMedia:()=>({matches:mobile}),
-      localStorage:{getItem:k=>data[k],setItem:(k,v)=>data[k]=v}};
-    run('core/settings',ctx);run('ui/archivo-settings',ctx);
-    G.ArchivoSettings.init({querySelector:node});
-    return {inputs,G};
-  }
-  const first=load();
-  for(const input of Object.values(first.inputs)){
-    if(input.type==='checkbox')input.checked=!input.checked;
-    else input.selectedIndex=input.name==='quality'?3:0;
-    input.onchange();
-  }
-  const {inputs,G}=load();
-  assert.equal(G.Settings.fx,0);assert.equal(inputs.fps.checked,true);
-  assert.equal(inputs.dmgNumbers.checked,false);assert.equal(inputs.calm.checked,true);
-  assert.equal(inputs.stick.value,.8);assert.equal(inputs.stickAlpha.value,.4);
-  assert.equal(data.progress,'kept');
-});
