@@ -107,8 +107,8 @@ G.TechnicalUI = (() => {
       el('map-test-note').hidden=false;
       el('map-test-note').textContent=G.MapTrial.quick
         ? 'PRUEBA RÁPIDA · Empiezas en 4:30 con el jefe vivo. A 5:00 llega la puerta y dejan de aparecer enemigos. Derrota al jefe y camina sobre la puerta para pasar al siguiente mapa. Los mapas siguientes comienzan en 0:00.'
-        : 'MAPAS DE 5 MINUTOS · Jefe provisional en 4:00. A 5:00 llega la puerta con soldados de cobertura. Debes derrotar al jefe para cruzar; los enemigos restantes siguen vivos. Arte y balance provisionales. Las mejoras por nivel todavía usan las cartas anteriores.';
-      el('btn-technical-start').textContent=G.MapTrial.quick?'Iniciar prueba rápida V2':'Iniciar mapa V2 · 5 minutos';
+        : G.MapTrial.directed?'Jefe a los 3:00. Derrótalo para abrir la puerta.': 'MAPAS DE 5 MINUTOS · Jefe provisional en 4:00. A 5:00 llega la puerta con soldados de cobertura. Debes derrotar al jefe para cruzar; los enemigos restantes siguen vivos. Arte y balance provisionales. Las mejoras por nivel todavía usan las cartas anteriores.';
+      el('btn-technical-start').textContent=G.MapTrial.quick?'Iniciar prueba rápida V2':G.MapTrial.directed?'Iniciar expedición':'Iniciar mapa V2 · 5 minutos';
       el('map-trial-quick').hidden=false;
       if(G.MapTrial.quick){el('map-trial-quick').href='?prueba=mapa-v2';el('map-trial-quick').textContent='Probar mapa completo: empezar en 0:00';}
       el('chest-trial-link').hidden=false;
@@ -130,7 +130,7 @@ G.TechnicalUI = (() => {
     if (G.MapTrial?.infinite) {
       el('technical-intro').textContent='T1A · Una arma inicial, segunda por cofre y disparo simultáneo. Ramas por copia y tres cartas al subir de nivel.';
       el('infinite-test-note').hidden=false;
-      el('infinite-test-note').textContent='Prueba parcial: pistola, subfusil y escopeta; valores provisionales. Cuatro ramas por arma: potencia, ritmo, manejo y especialización, cinco rangos y un extra. A 5:00 se detienen regeneración y recuperación de habilidades. Poderes, ultimate, fusión y otras familias quedan para próximas pruebas. La habilidad del soldado es provisional. Sin cuentas ni guardado.';
+      el('infinite-test-note').textContent=G.MapTrial.directed?'Resiste tres minutos. El combate con el jefe no tiene límite de tiempo.':'Prueba parcial: pistola, subfusil y escopeta; valores provisionales. Cuatro ramas por arma: potencia, ritmo, manejo y especialización, cinco rangos y un extra. A 5:00 se detienen regeneración y recuperación de habilidades. Poderes, ultimate, fusión y otras familias quedan para próximas pruebas. La habilidad del soldado es provisional. Sin cuentas ni guardado.';
       for (const id of ['map-test-note','chest-test-note','b3-test-note','map-trial-quick','chest-trial-link','boss-reward-trial-link','rift-reward-trial-link']) el(id).hidden=true;
       el('btn-technical-start').textContent=G.MapTrial.elitePractice?'Probar élite y segunda arma':G.MapTrial.quick?'Probar jefe y segunda arma':'Iniciar T1A · mapa completo';
       document.querySelector('.footer > p').textContent='T1A · Ambas armas disparan automáticamente · Sin guardado';
@@ -203,7 +203,7 @@ G.TechnicalUI = (() => {
     if (G.Game.state !== 'playing' || !player) return;
     const s = G.Expedition.state, w = G.FieldCombat.state;
     if (editorOpen && s.phase !== 'preparation') closeEditor();
-    el('scene-time').textContent = s.v2?`${G.U.mmss(s.v2.mapTime)} / 5:00`:G.U.mmss(s.elapsed);
+    el('scene-time').textContent = s.v2?`${G.U.mmss(s.v2.mapTime)} / ${G.MapTrial.directed?"3:00":"5:00"}`:G.U.mmss(s.elapsed);
     el('scene-position').textContent = `${Math.round(player.x)}, ${Math.round(player.y)}`;
     const dx = s.exit.x - player.x, dy = s.exit.y - player.y;
     const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
@@ -220,6 +220,7 @@ G.TechnicalUI = (() => {
       const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(ty,tx)/(Math.PI/4))+8)%8];
       let goal=v.doorOpen?(v.bossDefeated?'PUERTA ABIERTA · cruza caminando':'PUERTA BLOQUEADA · derrota al jefe'):
         v.bossDefeated?'Jefe derrotado · resiste hasta 5:00':v.bossSpawned?'JEFE DEL MAPA · debes derrotarlo':`Puerta en ${G.U.mmss(Math.max(0,300-v.mapTime))}`;
+      if(G.MapTrial.directed&&!v.bossSpawned)goal=G.WaveDirector.warning||'Jefe en '+G.U.mmss(Math.ceil(Math.max(0,180-v.mapTime)));
       if(eliteTarget) goal='ÉLITE DE PRÁCTICA · derrótalo para obtener un cofre de armamento';
       el('map-locator').hidden=!canShow;
       el('map-locator').textContent=goal+(target?` · ${arrow} ${Math.ceil(Math.hypot(tx,ty))} u`:'');
@@ -329,7 +330,15 @@ G.TechnicalUI = (() => {
       }
     } else if(!showArmament) armamentHost.dataset.reward='';
     G.ExpandedUI.tick(player,s,w);G.RiftUI?.tick(player,s);G.CornerHUD?.tick(player,s,w);
-    el('field-result').hidden = s.phase !== 'finished';
+    const resultPanel=el('field-result');
+    const showingDeath=resultPanel.hidden && s.phase==='finished' && s.result?.reason==='death';
+    resultPanel.hidden = s.phase !== 'finished';
+    if(showingDeath && G.Settings?.get('gore')===true && !G.Settings.get('calm') &&
+       !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      resultPanel.animate?.([{opacity:0,transform:'translateY(100%)'},
+        {opacity:0,transform:'translateY(100%)',offset:.62},{opacity:1,transform:'translateY(0)'}],
+        {duration:570,easing:'linear'});
+    }
     if (s.phase === 'finished') {
       const r = s.result;
       el('result-title').textContent = r.reason === 'extracted' ? 'Extracción completada' : 'Has caído';

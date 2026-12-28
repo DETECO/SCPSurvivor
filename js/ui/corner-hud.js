@@ -57,6 +57,27 @@ G.CornerHUD = (() => {
     ability.setAttribute('aria-label', 'Habilidad del soldado');
     el('field-status').classList.add('corner-accessible-status');
   }
+  // Draw once when the loadout changes. This defensive power has no rift atlas.
+  function wardIcon(id) {
+    const icon=node('canvas','corner-icon-'+id);
+    icon.width=icon.height=16;
+    icon.setAttribute('aria-hidden','true');
+    icon.style.imageRendering='pixelated';
+    const ctx=icon.getContext('2d');
+    const palette={g:'#f7a532',h:'#ffe6a1',b:'#a85419',s:'#503322',d:'#121c24'};
+    const rows=[
+      '......hhhh......','...hhhggggggg...','.hhgggggggggggb.',
+      '.hggssssddddggb.','.hgsghsdddgddgb.','.hgsshsddghddgb.',
+      '.hgsdhhddhhdsgb.','.hgssdhhhhdssgb.','..ggssdhhdssgb..',
+      '..ggssdhhdssgb..','...ggssssssgb...','...hggssssggb...',
+      '....hggssggb....','.....hggggb.....','......hggb......','.......gb.......'
+    ];
+    rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){
+      const color=palette[row[x]];
+      if(color){ctx.fillStyle=color;ctx.fillRect(x,y,1,1);}
+    }});
+    return icon;
+  }
   function renderPowers(powerState) {
     const bar = el('corner-powers'), list = powerState?.owned || [];
     const signature = list.map(p=>p.id).join('|');
@@ -66,7 +87,8 @@ G.CornerHUD = (() => {
       for (const power of list) {
         const box = node('span','corner-power-'+power.id);
         const art = G.RiftPowerAssets?.find(a=>a.bioId===power.id && a.resolution===32);
-        if (art) {
+        if (power.id==='hambriento_resguardo') box.append(wardIcon(power.id));
+        else if (art) {
           const icon = node('canvas','corner-icon-'+power.id);
           icon.width = icon.height = 32;
           icon.setAttribute('aria-hidden','true');
@@ -84,11 +106,23 @@ G.CornerHUD = (() => {
     }
     bar.hidden = !list.length;
     for (const power of list) {
-      const phase = powerState.cycles.some(c=>c.id===power.id) ? 'Activo' :
+      const ward = power.id==='hambriento_resguardo';
+      const active = ward && power.active>0;
+      const phase = active ? '+'+String(Math.ceil(power.active*2)/2).replace('.',',')+' s' :
+        powerState.cycles.some(c=>c.id===power.id) ? 'Activo' :
         power.remaining > 0 ? Math.ceil(power.remaining)+' s' : 'Listo';
       const label = 'NV '+(power.rank===6?'MAX':power.rank)+' · '+phase;
       const status = el('corner-power-state-'+power.id);
-      if (status.textContent !== label) status.textContent = label;
+      if (status.textContent !== label) {
+        status.textContent = label;
+        if (ward) {
+          const detail = active ? 'Protección activa, quedan '+phase.slice(1) :
+            power.remaining>0 ? 'Recarga, quedan '+phase : 'Listo';
+          status.setAttribute('aria-label','Nivel '+(power.rank===6?'MAX':power.rank)+'. '+detail);
+          status.title=detail;
+          status.style.color=active?'#8affd0':'';
+        }
+      }
     }
   }
   function tick(player, state, weapons) {

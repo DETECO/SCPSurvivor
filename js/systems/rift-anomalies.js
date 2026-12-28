@@ -108,7 +108,8 @@ G.RiftAnomalies=(()=>{
    const size=this.profile.visualSize,scale=size/mode,im=image(a.path);ctx.save();ctx.globalAlpha=this.dead?Math.max(0,this.fade/1.8):1;
    ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(this.x,this.y,this.r,10,0,0,Math.PI*2);ctx.fill();
    if(this.pattern==='pool'&&this.phase==='attack'&&this.attackElapsed<.65){const k=this.attackElapsed/.65,x=this.start.x+(this.target.x-this.start.x)*k,y=this.start.y+(this.target.y-this.start.y)*k-Math.sin(Math.PI*k)*60;ctx.fillStyle=this.profile.color;ctx.beginPath();ctx.ellipse(x,y,9,6,-this.angle,0,Math.PI*2);ctx.fill();}
-   if(im.complete&&im.naturalWidth)ctx.drawImage(im,frame*mode,dir*mode,mode,mode,this.x-a.bodyAnchor.x*scale,this.y-a.bodyAnchor.y*scale,size,size);
+   const paintBody=surface=>{if(im.complete&&im.naturalWidth)surface.drawImage(im,frame*mode,dir*mode,mode,mode,this.x-a.bodyAnchor.x*scale,this.y-a.bodyAnchor.y*scale,size,size);};
+      if(!G.CombatStyle?.paint(ctx,this,paintBody,size))paintBody(ctx);
    if(a.fx){const fx=image(a.fx),n=a.fxFrameWidth;if(fx.complete&&fx.naturalWidth)ctx.drawImage(fx,frame*n,dir*n,n,n,this.x-a.fxAnchor.x*scale,this.y-a.fxAnchor.y*scale,n*scale,n*scale);}
    ctx.restore();
   }

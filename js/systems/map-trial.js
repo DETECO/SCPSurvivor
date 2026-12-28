@@ -82,15 +82,17 @@ G.MapTrial=(()=>{
  function drawAlly(ctx,ally){
    ctx.save();ctx.textAlign='center';
    G.Sprites?.drawShadow(ctx,G.Content.guard.dex,ally.x,ally.y);
-   const native=G.PersonajesArt?.drawAlly(ctx,ally);
-   if(!native)ally.anim?.draw(ctx,ally.x,ally.y);
-   if(!native){ctx.strokeStyle='#d6eee0';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ally.x,ally.y-11);
-   ctx.lineTo(ally.x+Math.cos(ally.aim)*20,ally.y-11+Math.sin(ally.aim)*20);ctx.stroke();}
+   let native;const paintBody=surface=>{native=G.PersonajesArt?.drawAlly(surface,ally);
+   if(!native)ally.anim?.draw(surface,ally.x,ally.y);
+   if(!native){surface.strokeStyle='#d6eee0';surface.lineWidth=3;surface.beginPath();surface.moveTo(ally.x,ally.y-11);
+   surface.lineTo(ally.x+Math.cos(ally.aim)*20,ally.y-11+Math.sin(ally.aim)*20);surface.stroke();}};
+      if(!G.CombatStyle?.paint(ctx,ally,paintBody,56,true))paintBody(ctx);
    if(ally.flash>0&&ally.shot){ctx.strokeStyle='#fff2af';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ally.x,ally.y-11);ctx.lineTo(ally.shot.x,ally.shot.y-10);ctx.stroke();}
    ctx.fillStyle='#d9efe3';ctx.font='9px system-ui';ctx.fillText('ALIADO',ally.x,ally.y-(native?65:35));
    ctx.restore();
  }
- return{enabled,publicDemo,infinite,expanded,practice,elitePractice,quick,chestPractice,rewardBossPractice,rewardRiftPractice,legacyRiftAlias,duration:300,bossAt:240,startTime:quick?270:0,reset,arrive,updateAllies,draw,
+ const directed=expanded&&!practice&&!quick&&!elitePractice&&!chestPractice&&!rewardRiftPractice;
+ return{directed,enabled,publicDemo,infinite,expanded,practice,elitePractice,quick,chestPractice,rewardBossPractice,rewardRiftPractice,legacyRiftAlias,duration:directed?180:300,bossAt:directed?180:240,startTime:quick?270:0,reset,arrive,updateAllies,draw,
   drawables:()=>enabled&&arrived?team.filter(a=>!a.hidden).map(a=>({x:a.x,y:a.y,draw:ctx=>drawAlly(ctx,a)})):[],
   get allies(){return team.map(a=>({x:a.x,y:a.y,...(['16','32'].includes(G.TrialVisuals?.mode)?{dex:a.anim?.dex}:{}),...(infinite?{fleeing:!!a.fleeing,hidden:!!a.hidden}:{})}));},get alertTime(){return alertTime;}};
 })();

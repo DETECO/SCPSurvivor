@@ -35,7 +35,8 @@
     };
   }
 
-  function create({ rng = Math.random } = {}) {
+  function create({ rng = Math.random, shortMap = false } = {}) {
+    const windows = shortMap ? [28, 56, 84, 112] : CONFIG.opportunities;
     if (typeof rng !== 'function') throw new TypeError('RNG debe ser una función.');
     let state = freshState();
 
@@ -123,7 +124,7 @@
       if (state.mapNumber === 1) return [];
 
       const resolved = [];
-      for (const atSeconds of CONFIG.opportunities) {
+      for (const atSeconds of windows) {
         const consumed = state.opportunities.some(opportunity => opportunity.atSeconds === atSeconds);
         if (consumed || activeSeconds < atSeconds) continue;
         const result = resolveOpportunity(atSeconds);
@@ -180,7 +181,7 @@
       const opportunities = copy(snapshot.opportunities);
       const seen = new Set();
       for (const opportunity of opportunities) {
-        if (!CONFIG.opportunities.includes(opportunity.atSeconds) || seen.has(opportunity.atSeconds)) {
+        if (!windows.includes(opportunity.atSeconds) || seen.has(opportunity.atSeconds)) {
           throw new TypeError('Las oportunidades del estado de ensayo son inválidas.');
         }
         seen.add(opportunity.atSeconds);

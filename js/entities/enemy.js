@@ -692,8 +692,9 @@
       // Los que flotan ya van en el aire en su sprite: sólo se mecen un poco.
       // (Y los que saltan, en arco.)
       const lift = (this.flying && !this.boss ? 1 + Math.sin(this.bob) * 1.5 : 0) + (this.jumpLift || 0);
-        if(!this.def.monsterId||!G.MonstruosUmbralArt?.draw(ctx,this,this.x,this.y-lift,{flash:this.flash>0,alpha}))
-          this.anim.draw(ctx, this.x, this.y - lift, { flash: this.flash > 0, alpha });
+        const paintBody=surface=>{if(!this.def.monsterId||!G.MonstruosUmbralArt?.draw(surface,this,this.x,this.y-lift,{flash:this.flash>0,alpha}))
+          this.anim.draw(surface, this.x, this.y - lift, { flash: this.flash > 0, alpha });};
+      if(!G.CombatStyle?.paint(ctx,this,paintBody,this.visualBodyH,false,lift))paintBody(ctx);
       ctx.restore();
 
       if (this.def.containment && G.ContainmentAI) G.ContainmentAI.draw(ctx, this);

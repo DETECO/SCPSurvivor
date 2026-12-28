@@ -1,4 +1,4 @@
-// Optional supplies only. One draw per map, never touches expedition RNG.
+// Optional supplies only. One draw per supply ID, never touches expedition RNG.
 G.Hungry=(()=>{
  let safe=false,key='',seed=0,sector=0,trap=false,age=0,actor=null,receipt=null,nearSound=-5;
  const active=()=>G.Game.state==='playing'&&!G.RiftExpedition?.state.active;
@@ -87,7 +87,8 @@ G.Hungry=(()=>{
   const e=new G.Enemy(def,point.x,point.y,{hp:1,spd:1,dmg:1});
   Object.assign(e,{name:def.name,bodyH:56,age:0,vx:0,vy:0,stride:0,wind:0,cool:0,reach:66,face:1,update,
    die(){if(this.dead)return;this.dead=true;this.fade=.55;G.Audio.sfx('hungryDown');},
-   draw(ctx){G.HungryArt.sprite(ctx,this,quiet());}});
+   draw(ctx){const paintBody=surface=>{G.HungryArt.sprite(surface,this,quiet());};
+      if(!G.CombatStyle?.paint(ctx,this,paintBody,68))paintBody(ctx);}});
   Object.defineProperty(e,'visualBodyH',{value:56});
   actor=G.EnemyMgr.add(e);trap=false;G.Audio.sfx('hungryOpen');return true;
  }
@@ -110,6 +111,6 @@ G.Hungry=(()=>{
   G.HungryArt.intro(ctx,actor,quiet(),'HAMBRIENTO');
  }
  return {roll,start,map,reset,consumed,hint,disguise,wake,settle,resolve,overlay,
-  get trap(){return trap},get defeated(){return !!actor?.dead&&!receipt},
+  get busy(){return !!actor&&(!receipt||receipt.waiting)},get trap(){return trap},get defeated(){return !!actor?.dead&&!receipt},
   get offer(){return receipt?.waiting?receipt:null}};
 })();

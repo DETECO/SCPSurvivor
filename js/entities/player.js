@@ -198,8 +198,11 @@ G.Player = class Player {
       eff = G.Types.label(k);
       amount *= k * G.Weather.mult(type);
     }
-    const d = Math.max(1, amount * (1 - this.reduction));
+    const bonus = this.fieldMode ? G.RiftPowers?.guardBonus?.(this) || 0 : 0;
+    const reduction = bonus ? Math.min(0.7, this.reduction + bonus) : this.reduction;
+    const d = Math.max(1, amount * (1 - reduction));
     this.hp -= d;
+    if (this.fieldMode && this.hp > 0) G.RiftPowers?.afterHit?.(this);
     if (this.fieldMode) this.fieldDamageRevision = (this.fieldDamageRevision || 0) + 1;
     this.invuln = 0.45;
     this.flash = 0.14;
@@ -427,7 +430,8 @@ G.Player = class Player {
     }
 
     const alpha = this.invuln > 0 && !this.dead ? (Math.floor(this.invuln * 18) % 2 ? 0.45 : 1) : 1;
-    this.anim.draw(ctx, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });
+    const paintBody=surface=>{this.anim.draw(surface, this.x, this.y, { flash: this.flash > 0, softFlash: true, alpha, color: '#ffcb3d' });};
+      if(!G.CombatStyle?.paint(ctx,this,paintBody,56,true))paintBody(ctx);
 
     // Arcos de buff alrededor de los pies.
     const COL = { atk: '#ff6b4d', spd: '#7fe0ff', def: '#b0b8c8', regen: '#5fe08a' };

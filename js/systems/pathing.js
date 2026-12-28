@@ -77,6 +77,7 @@ G.Path = (() => {
    * obstáculos, o null si no hace falta (cerca, fuera del campo o sin camino).
    */
   function dirFor(e, pl) {
+    if(e.waveEntry){const lane=G.WaveDirector.lane(e,pl);if(lane)return lane;}
     const f = fields.get(pl);
     if (!f) return null;
     const TS = G.World.TS, w = f.w, h = f.h;

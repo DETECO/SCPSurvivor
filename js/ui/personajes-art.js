@@ -60,7 +60,7 @@ G.PersonajesArt=(()=>{
  function draw(ctx,anim,x,y,opts={}){
   const pl=G.Game?.player;if(!enabled()||!pl||pl.anim!==anim||pl.dead||anim.cur==='Faint')return false;
   const a=asset(G.SPRITE_META[anim.dex]?.characterId);if(!a?.ready)return false;
-  const p=pose(a,pl,anim);at(ctx,a,anim,x,y,opts,img=>body(ctx,a,p,img));return true;
+  const p=pose(a,pl,anim);at(ctx,a,anim,x,y,opts,img=>G.SoldadosS1?.draw(ctx,a.cat.id,p,pl,img!==a.img)||body(ctx,a,p,img));return true;
  }
  function rect(ctx,x,y,w,h,color){ctx.fillStyle='#11191e';ctx.fillRect(x-1,y-1,w+2,h+2);ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
  function weapon(ctx,id,n){
@@ -134,11 +134,12 @@ G.PersonajesArt=(()=>{
   const lamp=lampPoint(w.model,g),s=56/a.n*(pl.anim.scale??1);
   return {x:pl.x+(lamp.x-a.n/2)*s,y:pl.y+(lamp.y-(a.n-1))*s,aim:g.wa};
  }
- function armed(ctx,a,p,img,w,angle,index,count){
+ function armed(ctx,a,p,img,w,angle,index,count,actor){
   const {origin,n,wa,hands,art,approved,pivot,scale,hand,fallbackLength,fallbackY}=weaponGeometry(a,p,w,angle,index,count);
   const particles=G.WeaponParticles;
   const nx=-Math.sin(p.aim),ny=Math.cos(p.aim),half=a.cat.rig?.shoulderHalf??.18,shoulders=[{x:n/2+nx*n*half,y:p.shoulderY+ny*n*.08},{x:n/2-nx*n*half,y:p.shoulderY-ny*n*.08}];
   if((w.model==='baton'||approved&&!approved.support)&&count===1)hands[1]={x:shoulders[1].x,y:p.top+p.torso.h+n*.12};
+  if(actor)G.SoldadosS1?.shoulders(actor,p,shoulders);
   const paintHand=h=>source(ctx,img,a.cat.parts[53],h.x,h.y,Math.max(2,Math.round(n*.1)),Math.max(2,Math.round(n*.1)),wa);
   const limbs=count===2?[index]:[1,0];for(const i of limbs){limb(ctx,a,img,shoulders[i],hands[count===2?0:i],i?-1:1,wa);if(i===1&&count===1)paintHand(hands[1]);}
   if(approved)art.draw(ctx,approved,particles&&origin?0:w.flash);
@@ -162,7 +163,7 @@ G.PersonajesArt=(()=>{
   if(!enabled()||!pl||pl.dead)return false;const a=asset(G.SPRITE_META[pl.anim?.dex]?.characterId);if(!a?.ready)return false;
   const copies=weapons.slice(0,2).filter(w=>models.has(w?.model)),p=pose(a,pl,pl.anim),alpha=pl.invuln>0&&Math.floor(pl.invuln*18)%2?.45:1;
   for(let i=0;i<copies.length;i++){const angle=aimFor(pl,copies[i]);if(Object.prototype.hasOwnProperty.call(options,'behind')&&(Math.sin(angle)<0)!==!!options.behind)continue;
-   at(ctx,a,pl.anim,pl.x,pl.y,{alpha,flash:pl.flash>0,softFlash:true},img=>armed(ctx,a,p,img,copies[i],angle,i,copies.length));
+   at(ctx,a,pl.anim,pl.x,pl.y,{alpha,flash:pl.flash>0,softFlash:true},img=>armed(ctx,a,p,img,copies[i],angle,i,copies.length,pl));
   }return true;
  }
  function drawAlly(ctx,ally){

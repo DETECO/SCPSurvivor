@@ -92,8 +92,9 @@ G.Expedition = (() => {
     const offset=Math.floor(spawnRng()*points.length);
     for(let n=0;n<points.length;n++){
       const p=points[(offset+n)%points.length];
+      if(G.MapTrial?.directed&&!G.WaveDirector.clear(p.x,p.y,enemy?.r||radius,pl,enemy))continue;
       if(G.Camera.sees(p.x,p.y,20)||!G.World.isFree(p.x,p.y,enemy?enemy.r:radius)||!G.Path.reachable(p.x,p.y,pl))continue;
-      if(enemy){enemy.x=p.x;enemy.y=p.y;enemy.pursuerWarn=0;enemy.bioWarn=0;enemy.stalled=0;enemy.losAt=0;if(enemy.def?.monsterId)G.MonstruosUmbralAI?.reset(enemy);}
+      if(enemy){if(G.MapTrial?.directed){enemy.waveEntry=null;G.WaveDirector.stats.recovered++;}enemy.x=p.x;enemy.y=p.y;enemy.pursuerWarn=0;enemy.bioWarn=0;enemy.stalled=0;enemy.losAt=0;if(enemy.def?.monsterId)G.MonstruosUmbralAI?.reset(enemy);}
       return[p.x,p.y];
     }
     return null;
@@ -105,13 +106,15 @@ G.Expedition = (() => {
     for(const e of objectives)if(!e.dead&&!G.EnemyMgr.get(e.id))count++;
     return count;
   }
-  function spawnOne(){
+  function spawnOne(slot){
     if(v2()){
-      const cap=trialEnemyCap();
+      const cap=trialEnemyCap()-(G.MapTrial.directed&&!slot?G.WaveDirector.reserve(mapTime):0);
       if(spawnClosed||mapTime>=(G.MapTrial.duration??300)||trialPopulation()>=cap)return false;
       const def=G.MonstruosUmbral?.pick(geometry.fixture?.p1full?.id,spawned,mapTime,mapSeed)||(spawned%4===3?G.Content.biological:G.Content.pursuer);
-      const pos=freeSpawn(null,Math.max(14,def.radius||14));if(!pos)return false;
+      const radius=Math.max(14,def.radius||14);
+      const pos=slot?(G.WaveDirector.clear(slot.x,slot.y,radius,pl)?[slot.x,slot.y]:null):freeSpawn(null,radius);if(!pos)return false;
       const e=G.EnemyMgr.add(new G.Enemy(def,pos[0],pos[1],G.ExpeditionPressure.at(sector,mapTime).scale));objectives.push(e);spawned++;
+      if(slot?.kind==='Cruce'||slot?.kind==='Columna')e.waveEntry=slot;
       G.SpawnSeam?.open(e,elapsed);return true;
     }
     if((objective==='neutralize'&&spawned>=quota)||(objective==='survive'&&waveTime>=60)||G.EnemyMgr.count>=G.Spawner.CAP)return false;
@@ -119,20 +122,21 @@ G.Expedition = (() => {
     const def=(sector===1&&wave===1)||spawned%4!==3?G.Content.pursuer:G.Content.biological;
     const e=G.EnemyMgr.add(new G.Enemy(def,pos[0],pos[1],scale()));objectives.push(e);spawned++;return true;
   }
-  function trialEnemyCap(){if(G.MapTrial.rewardRiftPractice)return Math.min(24,G.Spawner.CAP)-(bossSpawned?0:1)-(G.DimensionalRifts?.state.status==='open'?1:0);return G.ExpeditionPressure.at(sector,mapTime,G.Spawner.CAP,(bossSpawned?0:1)+(G.MapTrial.rewardRiftPractice&&G.DimensionalRifts?.state.status==='open'?1:0)).cap;}
+  function trialEnemyCap(){if(G.MapTrial.directed)return G.WaveDirector.cap(mapTime)-(bossSpawned?0:1);if(G.MapTrial.rewardRiftPractice)return Math.min(24,G.Spawner.CAP)-(bossSpawned?0:1)-(G.DimensionalRifts?.state.status==='open'?1:0);return G.ExpeditionPressure.at(sector,mapTime,G.Spawner.CAP,(bossSpawned?0:1)+(G.MapTrial.rewardRiftPractice&&G.DimensionalRifts?.state.status==='open'?1:0)).cap;}
   function trialBoss(){
-    if(bossSpawned||spawnClosed)return;
-    if(trialPopulation()>=G.ExpeditionPressure.limit(mapTime,G.Spawner.CAP))return;
+    if(bossSpawned||(spawnClosed&&!G.MapTrial.directed))return;
+    if(trialPopulation()>=(G.MapTrial.directed?80:G.ExpeditionPressure.limit(mapTime,G.Spawner.CAP)))return;
     // The mandatory boss is independent of the regular enemy cap and camera visibility.
     const points=[geometry.bossSpawn,...geometry.spawnPoints,geometry.entry].filter(Boolean);
     const usable=p=>G.World.isFree(p.x,p.y,22)&&G.Path.reachable(p.x,p.y,pl);
-    const point=points.find(p=>G.U.dist(pl.x,pl.y,p.x,p.y)>100&&usable(p))||points.find(usable);
+    const point=points.find(p=>G.U.dist(pl.x,pl.y,p.x,p.y)>100&&usable(p))||(G.MapTrial.directed?null:points.find(usable));
     if(!point)return;
     boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,point.x,point.y,scale(1+Math.floor(mapTime/60)),true));
     G.SpawnSeam?.open(boss,elapsed);
-    bossSpawned=true;phase='boss';G.Spawner.say('Custodio · derrótalo para cruzar la puerta a los 5:00',5,true);
+    bossSpawned=true;phase='boss';G.Spawner.say(G.MapTrial.directed?'Custodio · derrótalo para abrir la puerta':'Custodio · derrótalo para cruzar la puerta a los 5:00',5,true);
   }
   function beginMapTrial(){
+    if(G.MapTrial.directed)G.WaveDirector.reset(mapSeed);
     phase='combat';objective='survive';spawned=0;waveTime=0;waveKills=pl.kills;cards=[];spawnClock=0;
     for(let i=0;i<4;i++)spawnOne();
     if(mapTime>=(G.MapTrial.bossAt??240))trialBoss();
@@ -141,6 +145,7 @@ G.Expedition = (() => {
   function trialVictory(){
     if(!boss||!boss.dead||bossDefeated)return;
     bossDefeated=true;totals.bossesDefeated++;
+    if(G.MapTrial.directed&&!doorOpen){doorOpen=true;G.MapTrial.arrive?.();}
     offerTrialReward('boss',boss);
     if(phase==='levelup')resumePhase='combat';else phase='combat';
   }
@@ -276,15 +281,33 @@ G.Expedition = (() => {
     G.EnemyMgr.clear();G.Projectiles.clear();boss=null;dimensional=false;interaction=0;phase='exploration';
     G.DimensionalRifts.complete(result);G.Touch.reset();G.Input.reset();gather();
   }
+  // Only the living sector boss may reinforce after normal waves close.
+  function bossReinforcing(owner){
+    return G.MapTrial?.directed&&owner===boss&&bossSpawned&&!bossDefeated&&phase==='boss'&&
+      !owner.dead&&owner.hp>0&&G.EnemyMgr.get(owner.id)===owner&&!pl.dead&&pl.hp>0&&!G.RiftExpedition?.state.active;
+  }
+  function summonPoint(owner,i,safe){
+    const radius=G.Content.pursuer.radius||12;
+    for(let n=0;n<16;n++){
+      const a=(n+i*8)*Math.PI/8,x=owner.x+Math.cos(a)*100,y=owner.y+Math.sin(a)*100;
+      if(safe&&(Math.hypot(x-pl.x,y-pl.y)<100||
+        G.EnemyMgr.all().some(e=>!e.dead&&Math.hypot(x-e.x,y-e.y)<radius+(e.r||12)+6)))continue;
+      if(G.World.isFree(x,y,radius)&&G.Path.reachable(x,y,pl))return [x,y];
+    }
+    return null;
+  }
+  function canWarnSummon(owner){
+    if(!G.MapTrial?.directed||owner!==boss)return true;
+    return bossReinforcing(owner)&&trialPopulation()<trialEnemyCap()&&!!summonPoint(owner,0,true);
+  }
   function summon(owner,count){
-    if(v2()&&(spawnClosed||mapTime>=(G.MapTrial.duration??300)))return 0;
+    const safe=bossReinforcing(owner);
+    if(v2()&&!safe&&(spawnClosed||mapTime>=(G.MapTrial.duration??300)))return 0;
     if(!owner||owner.dead||(v2()?(![boss,riftBoss].includes(owner)||!['combat','boss'].includes(phase)):owner!==boss||!['boss','escaping'].includes(phase)))return 0;
     owner.minions=owner.minions.filter(e=>!e.dead);let made=0;
     const max=Math.min(count,4-owner.minions.length,(v2()?trialEnemyCap():G.Spawner.CAP)-(v2()?trialPopulation():G.EnemyMgr.count));
     for(let i=0;i<max;i++){
-      let pos=null;
-      for(let n=0;n<16;n++){const a=(n+i*8)*Math.PI/8,x=owner.x+Math.cos(a)*100,y=owner.y+Math.sin(a)*100;
-        if(G.World.isFree(x,y,12)&&G.Path.reachable(x,y,pl)){pos=[x,y];break;}}
+      const pos=summonPoint(owner,i,safe);
       if(!pos)break;
       const e=G.EnemyMgr.add(new G.Enemy(G.Content.pursuer,pos[0],pos[1],scale(1)));owner.minions.push(e);made++;
       if(v2()&&owner===boss&&!G.RiftExpedition?.state.active)G.SpawnSeam?.open(e,elapsed);
@@ -309,32 +332,40 @@ G.Expedition = (() => {
     G.RunContinuity?.finish(result);
   }
   function recover(){
+    if(G.MapTrial?.directed&&objectives.some(e=>e.dead))objectives=objectives.filter(e=>!e.dead);
     for(const e of objectives){
       if(!e.dead&&!G.EnemyMgr.get(e.id))G.EnemyMgr.add(e);if(e.dead)continue;
       const moved=e.lastX==null?1:Math.hypot(e.x-e.lastX,e.y-e.lastY);
       e.stalled=moved<.05?(e.stalled||0)+lastDt:0;e.lastX=e.x;e.lastY=e.y;
       e.unreachable=G.Path.reachable(e.x,e.y,pl)?0:(e.unreachable||0)+lastDt;
-      if((e.stalled>10||e.unreachable>10)&&!G.Camera.sees(e.x,e.y,0))if(freeSpawn(e)){e.unreachable=0;e.stalled=0;}
+      if((e.stalled>10||e.unreachable>10)&&!G.Camera.sees(e.x,e.y,0)){
+        if(G.MapTrial?.directed){
+          if(mapTime<(e.nextRecovery||0))continue;
+          e.nextRecovery=mapTime+1+(e.id%11)*.07;
+        }
+        if(freeSpawn(e)){e.unreachable=0;e.stalled=0;}
+      }
     }
   }
   let lastDt=0;
   function updateMapTrial(dt){
     if(phase==='armament'||phase==='terminal')return;
     if(G.Hungry?.defeated&&phase!=='levelup'&&G.Hungry.settle(pl,dt))return;
-    if(G.MapTrial.expanded)G.WeaponTerminal?.tick(dt,pl);
     trialVictory();trialRiftVictory();eliteVictory();
     if(phase==='levelup')return;
     promptUpgrade();if(phase==='levelup')return;
     if(G.MapTrial.rewardRiftPractice)G.DimensionalRifts?.tick(dt);
+    if(G.MapTrial.expanded)G.WeaponTerminal?.tick(G.MapTrial.directed&&mapTime+dt>=180-1e-8?0:dt,pl);
     elapsed+=dt;lastDt=dt;
-    const recoveryStep=G.MapTrial.infinite?Math.min(dt,Math.max(0,(G.MapTrial.duration??300)-mapTime)):dt;
-    const nextTime=Math.min(G.MapTrial.duration??300,mapTime+dt),bossAt=G.MapTrial.bossAt??240;
+    const recoveryStep=G.MapTrial.infinite&&!G.MapTrial.directed?Math.min(dt,Math.max(0,(G.MapTrial.duration??300)-mapTime)):dt;
+    const nextTime=G.MapTrial.directed&&mapTime+dt>=180-1e-8?180:Math.min(G.MapTrial.duration??300,mapTime+dt),bossAt=G.MapTrial.bossAt??240;
     // Process the boss event before the later cutoff, including a single long frame.
-    if(!bossSpawned&&!spawnClosed&&nextTime>=bossAt){mapTime=Math.max(mapTime,bossAt);trialBoss();}
+    if(!bossSpawned&&(!spawnClosed||G.MapTrial.directed)&&nextTime>=bossAt){mapTime=Math.max(mapTime,bossAt);trialBoss();}
     mapTime=nextTime;
-    // Close before enemy AI runs: a pending boss summon cannot cross this boundary.
+    // Close ordinary spawns before enemy AI. R3 boss reinforcements have their own guard.
     if(!spawnClosed&&mapTime>=(G.MapTrial.duration??300)){
-      spawnClosed=true;spawnClock=0;doorOpen=true;G.MapTrial.arrive?.();
+      spawnClosed=true;spawnClock=0;
+      if(!G.MapTrial.directed){doorOpen=true;G.MapTrial.arrive?.();}
     }
     G.InfiniteProgression?.tick(dt,pl);G.RiftPowers?.tick(dt,pl);
     G.FieldAbilities.tick(dt,pl,G.MapTrial.infinite?{cooldownStep:recoveryStep}:{});G.FieldCombat.tick(dt,pl,true);
@@ -344,8 +375,9 @@ G.Expedition = (() => {
     if(!G.Hungry?.defeated&&G.RiftExpedition?.checkContact(dt,mapTime,pl))return; // Freeze before origin AI/projectiles/pickups advance.
     if(G.MapTrial.rewardRiftPractice)useRift(); // Contacto instantáneo, sin botón y sin limpiar el escenario.
     G.Camera.follow(pl.x,pl.y,dt);G.World.update(dt,G.Camera);G.FX.update(dt);G.Spawner.tickBanner(dt);
+    if(G.MapTrial.directed)G.WaveDirector.tick(mapTime,pl,spawnOne);
     if(!spawnClosed){
-      spawnClock+=dt*G.ExpeditionPressure.at(sector,mapTime).rate;
+      spawnClock+=dt*(G.MapTrial.directed?G.WaveDirector.rate(mapTime,sector):G.ExpeditionPressure.at(sector,mapTime).rate);
       while(spawnClock>=1){if(!spawnOne()){spawnClock=0;break;}spawnClock--;}
     }
     G.Path.update(dt,[pl]);G.EnemyMgr.update(dt,[pl]);G.Projectiles.update(dt,pl,G.EnemyMgr.all());
@@ -421,5 +453,5 @@ G.Expedition = (() => {
     else if(phase==='boss')boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,geometry.bossSpawn.x,geometry.bossSpawn.y,scale(1),true));
     G.Touch.reset();G.Input.reset();
   }
-  return{start,update,choose,ready,useExit,useRift,summon,finish,draw,captureState,restoreState,awaitArmament,resolveArmament,awaitTerminal,resolveTerminal,get enemyCap(){return v2()&&!G.RiftExpedition?.state.active?trialEnemyCap():G.Spawner.CAP;},get state(){return snapshot();}};
+  return{start,update,choose,ready,useExit,useRift,summon,canWarnSummon,finish,draw,captureState,restoreState,awaitArmament,resolveArmament,awaitTerminal,resolveTerminal,get enemyCap(){return v2()&&!G.RiftExpedition?.state.active?trialEnemyCap():G.Spawner.CAP;},get state(){return snapshot();}};
 })();

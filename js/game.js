@@ -502,7 +502,10 @@ G.Game = (() => {
       if (state === 'playing' && pl) {
         const e = G.Expedition.state;
         if (!e.dimension && !['finished','levelup','armament','terminal','riftReward','riftTransition'].includes(e.phase)) time += dt;
+        G.CombatStyle?.tick((e.phase==='combat'||e.phase==='boss'||e.phase==='finished')?dt:0,pl);
         G.Expedition.update(dt);
+        if((e.phase==='combat'||e.phase==='boss')&&G.RunContinuity?.canAdvance()!==false)
+          G.SoldadosS1?.update(pl,dt);
       }
       renderTechnical(); G.TechnicalUI.tick(pl, time); G.Input.endFrame();
       return;
@@ -570,7 +573,7 @@ G.Game = (() => {
       if(dark){G.SceneDarkness.draw(ctx,pl,G.Camera);G.Projectiles.draw(ctx);G.RiftExpedition?.drawTelegraph(ctx);
         if(G.MonstruosUmbralAI)for(const entity of entities)if(entity.def?.monsterId)G.MonstruosUmbralAI.draw(ctx,entity);
       }
-      G.Hungry?.overlay(ctx);G.RiftExpedition?.drawOverlay(ctx);
+      G.SoldadosS1?.bubble(ctx,pl);G.Hungry?.overlay(ctx);G.RiftExpedition?.drawOverlay(ctx);
     }
     ctx.restore(); G.World.drawVignette(ctx, w, h);G.RiftExpedition?.drawScreen(ctx,w,h);
     G.Touch.clearButtons(); G.Touch.draw(ctx);

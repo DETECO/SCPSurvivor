@@ -40,6 +40,8 @@ G.ArchivoSettings = {
     }
     const fx = group('Efectos y rendimiento');
     option(fx,'quality','Partículas',[['auto','Automático'],['high','Alta'],['mid','Media'],['low','Baja']]);
+    option(fx,'sticker','Estilo Sticker · personajes y enemigos');
+    option(fx,'gore','Gore · sangre y desmembramiento');
     option(fx,'calm','Reducir sacudidas');
     option(fx,'dmgNumbers','Mostrar daño');
     option(fx,'fps','Mostrar FPS');

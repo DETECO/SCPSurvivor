@@ -87,7 +87,8 @@ G.RiftCompanion=(()=>{
  }
  function draw(ctx){
   if(!npc)return;ctx.save();if(npc.incapacitated)ctx.globalAlpha=.5;
-  if(!G.PersonajesArt?.drawAlly(ctx,npc))npc.anim?.draw?.(ctx,npc.x,npc.y);
+  const paintBody=surface=>{if(!G.PersonajesArt?.drawAlly(surface,npc))npc.anim?.draw?.(surface,npc.x,npc.y);};
+      if(!G.CombatStyle?.paint(ctx,npc,paintBody,56,true))paintBody(ctx);
   ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillStyle='#f6e8b8';ctx.fillText(npc.name+(npc.incapacitated?(npc.gender==='F'?' · MUERTA':' · MUERTO'):` · ${Math.ceil(npc.hp)}/${npc.maxHp} HP · ${npc.reload>0?'Recarga':npc.ammo+'/'+npc.capacity} · ∞`),npc.x,npc.y-70);ctx.restore();
  }
  function drawBubble(ctx,{priority=false}={}){

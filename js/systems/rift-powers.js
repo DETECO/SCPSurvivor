@@ -6,35 +6,59 @@ G.RiftPowers=(()=>{
  const live=e=>e&&!e.dead&&e.hp>0;
  function startRun(){owned=[];seen=new Set();wins=0;empty=0;pending=null;notices='';noticeRemaining=0;cycles=[];serial=0;}
  function card(id){const p=profile(id),o=owned.find(x=>x.id===id),i=o?rankIndex(o):0;return{id,key:'rift-power:'+id,category:'power',w:7,title:p.name+' · '+(o?o.rank===5?'extra':(o.rank+1)+'/5':'nuevo'),desc:`Automático · ${p.intervalByRank[i]}s entre activaciones con blanco válido. ${o?.rank===5?p.extra.desc:o?'Mejora propia de este poder.':'Hasta tres; al cuarto eliges reemplazar o rechazar.'}`,apply:player=>applyCard({id},player)};}
- // Separate receipt, no rift victory, pity or random draw.
+ // Separate from the five boss profiles. Timers belong to the equipped instance.
+ const wardId='hambriento_resguardo',wardName='Resguardo voraz',cooldown=14,duration=2.5;
+ const protection=[8,10,12,14,16,18];
+ function ward(player){
+  if(!player?.fieldMode||player!==G.Game?.player||player.dead||!(player.hp>0))return;
+  return owned.find(o=>o.id===wardId);
+ }
+ function afterHit(player){
+  const o=ward(player);
+  if(o&&o.remaining===0){o.active=duration;o.remaining=cooldown;o.activations++;}
+ }
+ function guardBonus(player){
+  const o=ward(player);
+  return o?.active>0?protection[rankIndex(o)]/100:0;
+ }
+ // Immutable offers keep a stale UI callback from rewriting the allowed id.
+ function offer(id,choice){
+  pending=Object.freeze({id,cards:Object.freeze([Object.freeze(choice)])});
+  return pending;
+ }
  function supplyPower(key){
   const token='supply:'+key;
   if(pending||seen.has(token))return null;
-  const level=id=>owned.find(o=>o.id===id)?.rank||0;
-  const id=level('huesped')<6?'huesped':owned.find(o=>o.rank<6)?.id||catalog.find(p=>!level(p.id))?.id;
-  if(!id)return null;
-  const choice=card(id);
-  seen.add(token);pending={id:token,cards:[choice]};return choice;
+  const rank=owned.find(o=>o.id===wardId)?.rank||0;
+  const choice=rank>=6
+   ?{id:'supply_protection',title:'Apoyo táctico · Protección',desc:'+15 puntos de protección durante 15 s activos. Sustituye el apoyo anterior. Tope 70%.'}
+   :{id:wardId,title:wardName+' · '+(rank===5?'MAX':rank?(rank+1)+'/5':'nuevo'),
+     desc:'Tras sobrevivir a un golpe, +'+protection[rank]+' puntos de protección durante 2,5 s. Recarga de 14 s desde el golpe. Tope 70%.'};
+  seen.add(token);return offer(token,choice).cards[0];
  }
  function victory(id,player,{rng=Math.random,anomalyId}={}){
   if(seen.has(id)||pending)return null;const p=profile(anomalyId);if(!p)throw Error('Unknown anomaly compatibility');seen.add(id);wins++;
   if(!(wins===1||empty>=3||rng()<.25)){empty++;notices='Victoria · sin poder esta vez. Garantía tras tres victorias sin poder.';noticeRemaining=6;return{id,cards:[]};}
   empty=0;const choices=owned.some(o=>o.id===p.id&&o.rank>=6)?[]:[card(p.id)];
   if(!choices.length)choices.push({id:'saturation',title:'Apoyo táctico · Potencia',desc:'Apoyo táctico existente durante15s activos; sustituye el anterior.'});
-  pending={id,cards:choices};return pending;
+  return offer(id,choices[0]);
  }
  function removeEffects(id){cycles=cycles.filter(c=>c.id!==id);const list=G.Projectiles?.all?.()||[];for(let i=list.length-1;i>=0;i--)if(list[i].riftPower===id)list.splice(i,1);}
  function choose(id,player,{replaceId}={}){
   if(!pending?.cards.some(c=>c.id===id))return{accepted:false};
-  if(id==='saturation'){G.InfiniteProgression.grantTactical(player,'power');pending=null;return{accepted:true};}
+  if(id==='saturation'||id==='supply_protection'){
+   if(!G.InfiniteProgression.grantTactical(player,id==='saturation'?'power':'protection'))return{accepted:false};
+   pending=null;return{accepted:true};
+  }
   const old=owned.find(o=>o.id===id);
   if(old){if(old.rank>=6)return{accepted:false};old.rank++;}
-  else{if(owned.length>=3){const index=owned.findIndex(o=>o.id===replaceId);if(index<0)return{accepted:false,requiresReplacement:true};removeEffects(owned[index].id);owned.splice(index,1);}owned.push({id,rank:1,remaining:0,activations:0});}
-  pending=null;notices=profile(id).name+' · automático · preparado';noticeRemaining=6;return{accepted:true};
+  else{if(owned.length>=3){const index=owned.findIndex(o=>o.id===replaceId);if(index<0)return{accepted:false,requiresReplacement:true};removeEffects(owned[index].id);owned.splice(index,1);}owned.push({id,rank:1,remaining:0,activations:0,...(id===wardId?{active:0}:{})});}
+  pending=null;notices=(id===wardId?wardName:profile(id).name)+' · automático · preparado';noticeRemaining=6;return{accepted:true};
  }
  function reject(){if(!pending)return false;pending=null;notices='Poder rechazado · equipo conservado.';noticeRemaining=6;return true;}
- function applyCard(c){const o=owned.find(o=>o.id===c.id);if(!o||o.rank>=6)return false;o.rank++;return true;}
- function levelCards(){return owned.filter(o=>o.rank<6).map(o=>card(o.id));}
+ // Fail closed even for cached level cards from the old pool.
+ function applyCard(){return false;}
+ function levelCards(){return [];}
  function clearLine(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y);for(let n=4;n<d;n+=4)if(G.World?.projectileBlock?.(a.x+(b.x-a.x)*n/d,a.y+(b.y-a.y)*n/d,2))return false;return true;}
  function candidates(source,radius){return(G.EnemyMgr?.all?.()||[]).filter(e=>live(e)&&Math.hypot(e.x-source.x,e.y-source.y)<=radius&&clearLine(source,e)).sort((a,b)=>Math.hypot(a.x-source.x,a.y-source.y)-Math.hypot(b.x-source.x,b.y-source.y));}
  function begin(o,player){
@@ -73,10 +97,10 @@ G.RiftPowers=(()=>{
  function tick(dt,player){
   if(!Number.isFinite(dt)||dt<=0||!player||player.dead||player.hp<=0)return;
   noticeRemaining=Math.max(0,noticeRemaining-dt);
-  for(const o of owned){o.remaining=Math.max(0,o.remaining-dt);if(o.remaining===0)begin(o,player);}
+  for(const o of owned){o.remaining=Math.max(0,o.remaining-dt);if(o.id===wardId)o.active=Math.max(0,o.active-dt);else if(o.remaining===0)begin(o,player);}
   for(let i=cycles.length-1;i>=0;i--){const c=cycles[i];c.age+=dt;for(const event of c.events)if(!event.done&&c.age+1e-9>=event.at){event.done=true;impact(c,event,player);}if(c.age+1e-9>=c.duration)cycles.splice(i,1);}
  }
  function clear(){for(const o of owned)removeEffects(o.id);startRun();}
  function view(c){return{id:c.id,selectedId:c.selectedId,kind:c.kind,serial:c.serial,rank:c.rank,age:c.age,duration:c.duration,radius:c.radius,range:c.range,angle:c.angle,source:{...c.source},target:{...c.target},damage:c.damage};}
- return{catalog,startRun,supplyPower,victory,choose,reject,levelCards,applyCard,tick,clear,suspend(){const token=cycles;cycles=[];return token;},resume(token){cycles=token.filter(c=>owned.some(o=>o.id===c.id));},get state(){return{owned:owned.map(o=>({...o,name:profile(o.id).name,interval:profile(o.id).intervalByRank[rankIndex(o)]})),wins,empty,pending,cycles:cycles.map(view),pulses:cycles.map(view),notice:noticeRemaining>0?notices:''};}};
+ return{catalog,startRun,afterHit,guardBonus,supplyPower,victory,choose,reject,levelCards,applyCard,tick,clear,suspend(){const token=cycles;cycles=[];return token;},resume(token){cycles=token.filter(c=>owned.some(o=>o.id===c.id));},get state(){return{owned:owned.map(o=>({...o,name:o.id===wardId?wardName:profile(o.id).name,interval:o.id===wardId?cooldown:profile(o.id).intervalByRank[rankIndex(o)]})),wins,empty,pending,cycles:cycles.map(view),pulses:cycles.map(view),notice:noticeRemaining>0?notices:''};}};
 })();

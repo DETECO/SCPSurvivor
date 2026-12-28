@@ -61,7 +61,7 @@ test('R2 | warned bite, obstacle, capped hit, no repeated contact, movement and 
 });
 test('R2 | guarantee, accept once, pause guard, no pity or gold, rejection',()=>{
  for(const reject of [true,false]){
-  const {G,h,a,win,s}=setup();const token=win();assert.equal(token.card.id,'huesped');assert.equal(s.phase,'terminal');
+  const {G,h,a,win,s}=setup();const token=win();assert.equal(token.card.id,'hambriento_resguardo');assert.equal(s.phase,'terminal');
   G.Game.state='paused';assert(!h.resolve(token,'take'));G.Game.state='playing';
   assert(h.resolve(token,reject?'reject':'take'));assert(!h.resolve(token,'take'));assert.equal(s.phase,'combat');
   assert.equal(a.state.owned.length,reject?0:1);assert.equal(a.state.wins,0);assert.equal(a.state.empty,0);assert(!a.state.pending);
@@ -72,13 +72,13 @@ test('R2 | full portfolio, rank vs MAX, explicit replacement or rejection, pity 
  for(const ids of [['esporario','malla','larva'],['huesped','larva','malla'],['huesped']]){
   const {p,a,win,h}=setup();
   for(const id of ids){a.victory(id,p,{rng:()=>0,anomalyId:id});a.choose(id,p)}
-  if(ids.length>1)for(const id of ids)for(let i=0;i<5;i++)a.applyCard({id});
+  if(ids.length>1)for(const id of ids)for(let i=0;i<5;i++){a.victory(id+i,p,{rng:()=>0,anomalyId:id});assert(a.choose(id,p).accepted);}
   a.victory('empty',p,{rng:()=>1,anomalyId:'portador'});
   const token=win();
   if(ids.length===3){
    assert(!h.resolve(token,'take'));assert.equal(a.state.owned.length,3);
    assert(h.resolve(token,'take',ids[1]));assert.equal(a.state.owned.length,3);assert(!a.state.owned.some(o=>o.id===ids[1]));
-  }else{assert(h.resolve(token,'take'));assert.equal(a.state.owned[0].rank,2)}
-  assert.equal(a.state.empty,1);assert.equal(a.state.wins,ids.length+1);
+  }else{assert(h.resolve(token,'take'));assert.deepEqual(Array.from(a.state.owned,o=>o.id),['huesped','hambriento_resguardo']);assert.equal(a.state.owned[0].rank,1)}
+  assert.equal(a.state.empty,1);assert.equal(a.state.wins,ids.length*(ids.length>1?6:1)+1);
  }
 });

@@ -68,6 +68,10 @@
     const alive = livingMinions(e);
     const enemyCount = G.EnemyMgr && Number.isFinite(G.EnemyMgr.count) ? G.EnemyMgr.count : 0;
     const capacity = Math.max(0, Math.min(MAX_MINIONS - alive, (G.Expedition?.enemyCap ?? CAP) - enemyCount));
+    if (G.MapTrial?.directed && capacity === 0 && e.bossSummonWarn > 0) {
+      e.bossSummonWarn = 0;
+      e.bossSummonT = 0;
+    }
     if (e.bossSummonWarn > 0) {
       e.bossSummonWarn = Math.max(0, e.bossSummonWarn - dt);
       if (e.bossSummonWarn < 1e-8) {
@@ -79,7 +83,8 @@
       e.bossSummonT = (e.bossSummonT || 0) + dt;
       if (e.bossSummonT >= SUMMON_INTERVAL) {
         e.bossSummonT -= SUMMON_INTERVAL;
-        e.bossSummonWarn = SUMMON_WARN;
+        if (G.Expedition?.canWarnSummon?.(e) !== false) e.bossSummonWarn = SUMMON_WARN;
+        else e.bossSummonT = SUMMON_INTERVAL - 0.5; // bounded retry if all sites are blocked
       }
     }
 

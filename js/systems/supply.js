@@ -10,7 +10,7 @@ G.Supply=(()=>{
  function pool(player,state){
   const {elapsed,sector}=state;
   if(!Number.isFinite(elapsed)||!Number.isInteger(sector)||!Number.isInteger(player?.level))return [];
-  return bands.flatMap(([level,t,s,ids])=>player.level>=level&&elapsed>=t&&sector>=s?ids:[])
+  return bands.flatMap(([level,t,s,ids])=>player.level>=level&&elapsed>=(G.MapTrial?.directed?t*.6:t)&&sector>=s?ids:[])
    .filter(id=>G.FieldCatalog.models[id]&&G.PlayableArsenal.ids().includes(id)&&!player.fieldWeapons.some(w=>w.model===id));
  }
  function pick(player,id){

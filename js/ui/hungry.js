@@ -244,7 +244,8 @@ G.HungryArt=(()=>{
     add('p','¿Sustituir '+old.name+' (NV '+old.rank+')?');
     add('button','Volver',()=>show());add('button','Confirmar sustitución',()=>finish('take',old.id));
    }else{
-    if(owned.length===3&&!owned.some(o=>o.id===card.id)){
+    if(card.id==='supply_protection')add('button','Activar protección',()=>finish('take'));
+    else if(owned.length===3&&!owned.some(o=>o.id===card.id)){
      add('p','Tres poderes activos. Elige cuál sustituir.');
      for(const o of owned)add('button',o.name+' · NV '+o.rank,()=>show(o));
     }else add('button',owned.some(o=>o.id===card.id)?'Mejorar poder':'Adquirir poder',()=>finish('take'));
