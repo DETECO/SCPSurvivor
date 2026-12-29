@@ -180,7 +180,26 @@ G.EvacuationArt = (() => {
     wash.addColorStop(.38,'#64dde460');
     wash.addColorStop(1,'#2cd9eb00');
     fill(reflection,0,0,154,148,wash);
-    return {frame:frame.canvas,leaf:leaf.canvas,field:field.canvas,reflection:reflection.canvas};
+    const art={frame:frame.canvas,leaf:leaf.canvas,field:field.canvas,reflection:reflection.canvas};
+    art.aperture=new Path2D();
+    art.aperture.rect(-56,-104,112,105);
+    art.shutters=new Path2D();
+    art.shutters.rect(-59,-107,118,108);
+
+    // At rest the effect still moves, but the illuminated steel and the field do not.
+    const openUnderlay=surface(154,156),openForeground=surface(228,166);
+    openUnderlay.translate(77,104);
+    openForeground.translate(114,146);
+    drawWash(openUnderlay,art,0);
+    fill(openUnderlay,-58,-103,116,104,'#09141c');
+    openUnderlay.save();
+    openUnderlay.clip(art.aperture);
+    drawField(openUnderlay,art,1);
+    openUnderlay.restore();
+    drawStructure(openForeground,art,1,112,0);
+    art.openUnderlay=openUnderlay.canvas;
+    art.openForeground=openForeground.canvas;
+    return art;
   }
 
   function arc(ctx,time,band,alpha) {
@@ -197,38 +216,33 @@ G.EvacuationArt = (() => {
     ctx.stroke();
   }
 
-  function drawDoor(ctx,open,time,calm,age) {
-    portal ||= buildDoor();
-    const charge=calm?open:Math.max(0,Math.min(1,(age-.52)/.65));
-    const surge=calm?0:Math.max(0,1-Math.abs(age-1.33)/.78);
-    const gap=Math.round(open*112);
-    if (open>0) {
-      ctx.globalAlpha=.41+surge*.38;
-      ctx.drawImage(portal.reflection,-77,-16);
-      ctx.globalAlpha=1;
-    }
-    fill(ctx,-58,-103,116,104,'#09141c');
-    if (gap>0) {
-      ctx.save();
-      ctx.beginPath();ctx.rect(-gap/2,-104,gap,105);ctx.clip();
-      ctx.globalAlpha=.46+charge*.43;
-      ctx.drawImage(portal.field,-58,-101);
-      ctx.globalAlpha=1;
-      for(const edge of [-55,53])fill(ctx,edge,-100,2,100,'#91dce594');
-      if (!calm) {
-        arc(ctx,time,0,.30+surge*.43);
-        arc(ctx,time*.8,1,.24+surge*.47);
-      }
-      ctx.restore();
-    }
+  function drawWash(ctx,art,surge) {
+    ctx.globalAlpha=.41+surge*.38;
+    ctx.drawImage(art.reflection,-77,-16);
+    ctx.globalAlpha=1;
+  }
+
+  function drawField(ctx,art,charge) {
+    ctx.globalAlpha=.46+charge*.43;
+    ctx.drawImage(art.field,-58,-101);
+    ctx.globalAlpha=1;
+    fill(ctx,-55,-100,2,100,'#91dce594');
+    fill(ctx,53,-100,2,100,'#91dce594');
+  }
+
+  function drawArcs(ctx,time,surge) {
+    arc(ctx,time,0,.30+surge*.43);
+    arc(ctx,time*.8,1,.24+surge*.47);
+  }
+
+  function drawStructure(ctx,art,open,gap,release) {
     ctx.save();
-    ctx.beginPath();ctx.rect(-59,-107,118,108);ctx.clip();
-    const release=calm?0:Math.sin(Math.min(1,age/.43)*Math.PI)*2;
-    ctx.drawImage(portal.leaf,-61-gap/2-release,-96,62,96);
+    ctx.clip(art.shutters);
+    ctx.drawImage(art.leaf,-61-gap/2-release,-96,62,96);
     ctx.scale(-1,1);
-    ctx.drawImage(portal.leaf,-61-gap/2-release,-96,62,96);
+    ctx.drawImage(art.leaf,-61-gap/2-release,-96,62,96);
     ctx.restore();
-    ctx.drawImage(portal.frame,-114,-146);
+    ctx.drawImage(art.frame,-114,-146);
     for (const sign of [-1,1]) {
       const x=sign*72;
       fill(ctx,x-3,-101,6,19,'#101e24');
@@ -237,6 +251,35 @@ G.EvacuationArt = (() => {
       const piston=sign*(56+Math.round(open*10));
       fill(ctx,Math.min(x,piston),-67,Math.abs(x-piston)+1,7,'#293332');
       fill(ctx,Math.min(x,piston),-66,Math.abs(x-piston)+1,2,'#a9b8aa');
+    }
+  }
+
+  function drawDoor(ctx,open,time,calm,age) {
+    portal ||= buildDoor();
+    const charge=calm?open:Math.max(0,Math.min(1,(age-.52)/.65));
+    const surge=calm?0:Math.max(0,1-Math.abs(age-1.33)/.78);
+    if (open===1 && charge===1 && surge===0) {
+      ctx.drawImage(portal.openUnderlay,-77,-104);
+      if (!calm) {
+        ctx.save();
+        ctx.clip(portal.aperture);
+        drawArcs(ctx,time,0);
+        ctx.restore();
+      }
+      ctx.drawImage(portal.openForeground,-114,-146);
+    } else {
+      const gap=Math.round(open*112);
+      if (open>0) drawWash(ctx,portal,surge);
+      fill(ctx,-58,-103,116,104,'#09141c');
+      if (gap>0) {
+        ctx.save();
+        ctx.beginPath();ctx.rect(-gap/2,-104,gap,105);ctx.clip();
+        drawField(ctx,portal,charge);
+        if (!calm) drawArcs(ctx,time,surge);
+        ctx.restore();
+      }
+      const release=calm?0:Math.sin(Math.min(1,age/.43)*Math.PI)*2;
+      drawStructure(ctx,portal,open,gap,release);
     }
     if (!calm && open>.12) {
       if(surge>.03){
