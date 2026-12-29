@@ -123,6 +123,16 @@ G.MonstruosUmbralArt = (() => {
     'archivista-grapas':['step',24], 'valvula-respirante':['hop',30],
     'ascensor-sin-puertas':['slide',40], 'casillero-cazador':['step',40]
   };
+  const walkStep=(e,id)=>Math.floor((e.stride||0)*8/motion[id][1])%8;
+  const walkingPose=e=>e.anim?.cur==='Walk'&&(!e.monsterPhase||e.monsterPhase==='approach');
+  function stickerKey(e) {
+    if(e.dead||e.boss||e.flash>0||(e.monsterPhase&&e.monsterPhase!=='approach'))return null;
+    const id=monsterId(e);
+    if(!valid(id))return null;
+    const name=key(currentSize(),id);
+    if(!sheets.has(name))return null;
+    return name+':'+direction(e)+':'+visualHeight(e)+':'+(walkingPose(e)?walkStep(e,id):-1);
+  }
   function draw(ctx, enemy, x, y, opts = {}) {
     const id = monsterId(enemy);
     if (!valid(id)) return false;
@@ -138,9 +148,9 @@ G.MonstruosUmbralArt = (() => {
     // The actual mechanics live in Enemy, independent from the artwork.
 
     const progress = clamp(Number(enemy.monsterProgress) || 0, 0, 1);
-    const [kind,period]=motion[id],step=Math.floor((enemy.stride||0)*8/period)%8;
+    const kind=motion[id][0],step=walkStep(enemy,id);
     const beat=[0, .7,1,.7,0,-.7,-1,-.7][step];
-    const walking=enemy.anim?.cur==='Walk'&&(!enemy.monsterPhase||enemy.monsterPhase==='approach');
+    const walking=walkingPose(enemy);
     let lean=0;
     if (enemy.dead) {
       const fall=clamp((.9-enemy.fade)/.42,0,1);
@@ -196,5 +206,5 @@ G.MonstruosUmbralArt = (() => {
     return true;
   }
 
-  return { preload, draw, visualHeight };
+  return { preload, draw, visualHeight, stickerKey };
 })();

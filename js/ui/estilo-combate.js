@@ -4,6 +4,7 @@ G.CombatStyle=(()=>{
  let clock=0,remaining=0,lastPlayer,falls=new WeakMap(),saved=new WeakMap();
  function tick(dt,player){
   if(player!==lastPlayer){lastPlayer=player;clock=0;falls=new WeakMap();saved=new WeakMap();}
+  inserts=0;
   if(dt>0)clock+=dt;
   remaining=[3,6,10][G.Settings.fx]||3;
  }
@@ -23,6 +24,52 @@ G.CombatStyle=(()=>{
   const r=n>=192?3:2;
   ctx.drawImage(mask.canvas,x-r,y);ctx.drawImage(mask.canvas,x+r,y);
   ctx.drawImage(mask.canvas,x,y-r);ctx.drawImage(mask.canvas,x,y+r);
+ }
+ // Two bounded atlases (32 small + 72 medium cells, ~7.24 MiB RGBA).
+ // A 2px apron isolates neighbouring outlines. Recycle the least recent cell.
+ const atlases=new Map();
+ let inserts=0;
+ function cached(ctx,actor,layer,x,y,n,key){
+  let a=atlases.get(n);
+  if(!a){
+   a={pages:[],stride:n+4,limit:n===96?32:72,poses:new Map()};
+   atlases.set(n,a);
+  }
+  if(a.disabled)return false;
+  const {stride,poses}=a;
+  let slot=poses.get(key);
+  if(slot!==undefined)poses.delete(key);
+  else{
+   if(inserts>=6)return false;
+   inserts++;
+   layer.clearRect(0,0,n,n);
+   if(!G.MonstruosUmbralArt.draw(layer,actor,n/2,Math.floor(n*.72)))return false;
+   if(poses.size===a.limit){
+    const oldest=poses.keys().next().value;
+    slot=poses.get(oldest);poses.delete(oldest);
+   }else{
+    // Small pages avoid copying a multi-megabyte canvas when a queued
+    // draw references a page that receives a new pose in the same frame.
+    const i=poses.size,page=i>>3;
+    if(!a.pages[page]){
+     const surface=document.createElement('canvas');
+     surface.width=4*stride;surface.height=2*stride;
+     const g=surface.getContext('2d');
+     if(!g){a.disabled=true;return false;}
+     g.imageSmoothingEnabled=false;a.pages.push(g);
+    }
+    slot={g:a.pages[page],x:(i%4)*stride,y:((i>>2)%2)*stride};
+   }
+   const g=slot.g;
+   g.clearRect(slot.x,slot.y,stride,stride);
+   sticker(g,layer.canvas,slot.x+2,slot.y+2,n);
+   g.drawImage(layer.canvas,slot.x+2,slot.y+2);
+  }
+  poses.set(key,slot);
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(slot.g.canvas,slot.x,slot.y,stride,stride,x-2,y-2,stride,stride);
+  ctx.restore();
+  return true;
  }
  function breakApart(ctx,actor,src,x,y,n,h,human){
   let f=falls.get(actor);
@@ -71,6 +118,10 @@ G.CombatStyle=(()=>{
   if(!layer||layer.canvas.width!==n){
    layer=canvas(n);
    if(human&&gore)saved.set(actor,layer);else pool.set(n,layer);
+  }
+  if(outlined&&!human&&n<=144&&actor.def?.monsterId){
+   const key=G.MonstruosUmbralArt?.stickerKey?.(actor);
+   if(key&&cached(ctx,actor,layer,x,y,n,key))return true;
   }
   if(!frozen){
    layer.clearRect(0,0,n,n);layer.save();layer.translate(-x,-y);draw(layer);layer.restore();

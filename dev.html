@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="css/hungry.css?v=r2">
 <title>SCP Survivor · Umbral</title>
 <!-- dev.html: página fuente local de P02 -->
+<link rel="stylesheet" href="css/fin-expediente.css?v=1">
 </head>
 <body>
 <header><div class="brand">SCP SURVIVOR</div><span class="version">ALFA · 0.5 LOCAL</span></header>
@@ -61,7 +62,30 @@
 <section id="hungry-prize" hidden role="dialog" aria-modal="true" aria-label="Poder de expedición"></section>
 <section id="supply" hidden role="dialog" aria-modal="true" aria-labelledby="supply-title"></section>
 <section id="weapon-terminal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="terminal-title"><div class="panel"><p class="eyebrow">TERMINAL · PARTIDA DETENIDA</p><h2 id="terminal-title">Reemplazar un arma</h2><p>La nueva empieza sin sus ramas propias. Conservas la otra arma y las mejoras generales. No se añade una tercera ranura.</p><label for="terminal-slot">Arma que sale</label><select id="terminal-slot"></select><label for="terminal-model">Modelo que entra</label><select id="terminal-model"></select><p id="terminal-notice" role="status"></p><button id="btn-terminal-confirm" class="primary">Confirmar reemplazo</button><button id="btn-terminal-close">Cancelar y continuar</button></div></section>
-<section id="field-result" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="panel"><p class="eyebrow">FIN DE EXPEDICIÓN</p><h2 id="result-title"></h2><p id="result-info"></p><button id="btn-result-restart" class="primary">Nueva expedición</button><button id="btn-result-menu">Volver al menú</button></div></section>
+<section id="field-result" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="result-title">
+ <div class="panel result-file">
+  <header class="result-file-head"><div class="result-file-brand">SCP <b>SURVIVOR</b></div><div class="result-file-class">Expediente de incidente<br>clasificado</div></header>
+  <div class="result-file-body">
+   <div id="result-evidence" class="result-evidence" data-photo="none">
+    <figure class="result-photo-frame"><img id="result-photo" alt="" hidden decoding="async"><span id="result-photo-status" class="result-photo-status">Sin registro fotográfico del incidente</span><figcaption id="result-photo-caption" class="result-photo-caption" hidden>Ilustración de incidente · M01</figcaption></figure>
+    <h2 id="result-title" class="result-stamp" tabindex="-1"></h2><div class="result-finish-band">Fin de expedición</div>
+   </div>
+   <div class="result-file-data">
+    <div class="result-location"><span id="result-map">—</span><span id="result-sector">Sector —</span></div>
+    <div class="result-timebox"><span id="result-time-label">Tiempo de supervivencia</span><div aria-label="—"><strong id="result-time" aria-hidden="true">—</strong></div></div>
+    <dl id="result-info" class="result-stats">
+     <div class="result-stat"><dt data-mark="◎">Bajas</dt><dd><strong id="result-kills" aria-hidden="true">—</strong></dd></div>
+     <div class="result-stat"><dt data-mark="»">Nivel</dt><dd><strong id="result-level" aria-hidden="true">—</strong></dd></div>
+     <div class="result-stat"><dt data-mark="≋">Oleadas</dt><dd><strong id="result-waves" aria-hidden="true">—</strong></dd></div>
+     <div class="result-stat"><dt data-mark="⊕">Jefes vencidos</dt><dd><strong id="result-bosses" aria-hidden="true">—</strong></dd></div>
+     <div class="result-stat"><dt data-mark="↗">Jefes evadidos</dt><dd><strong id="result-evaded" aria-hidden="true">—</strong></dd></div>
+    </dl>
+    <p id="result-note">Esta prueba no concede recompensas persistentes.</p>
+   </div>
+  </div>
+  <footer class="result-file-actions"><button id="btn-result-restart" class="primary">Nueva expedición</button><button id="btn-result-menu">Volver al menú</button></footer>
+ </div>
+</section>
 <div id="field-controls" class="field-controls" hidden><div id="field-weapons" class="field-weapons"><button id="btn-field-weapon-0" class="field-weapon" aria-label="Cambiar al arma 1">1</button><button id="btn-field-weapon-1" class="field-weapon" aria-label="Cambiar al arma 2">2</button></div><button id="btn-terminal" hidden>Abrir terminal</button><button id="btn-ability">Sprint</button><button id="btn-mods" hidden>Modificar armas</button><button id="btn-field-ready" hidden>Listo</button><button id="btn-field-exit" hidden>Usar salida</button><button id="btn-field-extract" hidden>Extraer</button></div>
 <aside id="radar-wrap" hidden><canvas id="field-radar" width="112" height="112" aria-label="Radar circular con norte fijo; consulta la leyenda al pausar"></canvas><small>NORTE · 900 u</small></aside><div id="terminal-prompt" hidden></div><div id="tactical-status" hidden></div><div id="field-status" class="field-status" hidden></div>
 <div id="rift-locator" class="rift-locator" hidden aria-label="Ubicación de la grieta"></div>
@@ -199,6 +223,7 @@
 <script defer src="js/systems/dimensional-rifts.js"></script>
 <script defer src="js/systems/rift-director.js"></script>
 <script defer src="js/ui/dossiers.js"></script>
+<script defer src="js/ui/fin-expediente.js"></script>
 <script defer src="js/ui/technical-ui.js"></script>
 <script defer src="js/ui/gacha-chamber.js"></script>
 <script defer src="js/ui/gacha-trial-ui.js"></script>

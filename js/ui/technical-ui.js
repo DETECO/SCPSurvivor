@@ -9,6 +9,7 @@ G.TechnicalUI = (() => {
     G.Audio.unlock();
     const selected = options();
     if (!selected) return;
+    G.FinExpediente?.reset();
     // Generic expeditions choose a fresh seed; explicit QA seed remains in options.
     G.Game.startTechnical(G.ExpandedPractice.prepare(selected));
   }
@@ -190,6 +191,7 @@ G.TechnicalUI = (() => {
       el('map-locator').hidden=true;el('map-alert').hidden=true;
       el('chest-status').hidden=true;
       el('rift-alert').hidden=true;el('rift-locator').hidden=true;
+      G.FinExpediente?.reset();
       el('field-upgrades').hidden = true; el('field-result').hidden = true; el('armament-choice').hidden = true;
       el('btn-field-weapon-0').disabled = true; el('btn-field-weapon-1').disabled = true; el('btn-ability').disabled = true; el('btn-mods').disabled = true;
       closeEditor();
@@ -332,36 +334,9 @@ G.TechnicalUI = (() => {
       }
     } else if(!showArmament) armamentHost.dataset.reward='';
     G.ExpandedUI.tick(player,s,w);G.RiftUI?.tick(player,s);G.CornerHUD?.tick(player,s,w);
-    const resultPanel=el('field-result');
-    const showingDeath=resultPanel.hidden && s.phase==='finished' && s.result?.reason==='death';
-    resultPanel.hidden = s.phase !== 'finished';
-    if(showingDeath && G.Settings?.get('gore')===true && !G.Settings.get('calm') &&
-       !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-      resultPanel.animate?.([{opacity:0,transform:'translateY(100%)'},
-        {opacity:0,transform:'translateY(100%)',offset:.62},{opacity:1,transform:'translateY(0)'}],
-        {duration:570,easing:'linear'});
-    }
-    if (s.phase === 'finished') {
-      const r = s.result;
-      el('result-title').textContent = r.reason === 'extracted' ? 'Extracción completada' : 'Has caído';
-      const info = el('result-info');
-      const rows = [['Sector',r.sector],['Tiempo',G.U.mmss(r.elapsed)],['Bajas',r.kills],
-        ['Nivel',r.level],['Oleadas',r.wavesCompleted],['Jefes vencidos',r.bossesDefeated],['Jefes evadidos',r.bossesEvaded]];
-      const signature = JSON.stringify(rows);
-      if (info.dataset.signature !== signature) {
-        info.dataset.signature = signature;
-        info.replaceChildren();
-        for (const [title,value] of rows) {
-          const row = document.createElement('span'), count = document.createElement('strong');
-          count.textContent = value;
-          row.append(title+' ',count);
-          info.append(row);
-        }
-        const note = document.createElement('small');
-        note.textContent = 'Esta prueba no concede recompensas persistentes.';
-        info.append(note);
-      }
-      for (const id of ['field-controls', 'field-status', 'scene-hud']) el(id).hidden = true;
+    G.FinExpediente?.tick(player,s);
+    if(s.phase==='finished'){
+      for(const id of ['field-controls','field-status','scene-hud'])el(id).hidden=true;
     }
   }
   function fail(error) {

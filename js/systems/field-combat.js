@@ -69,22 +69,30 @@ G.FieldCombat = (() => {
     for (let d=8;d<len;d+=8) if (blocked(pl.x+dx*d/len,pl.y+dy*d/len)) return false;
     return blocked(target.x,target.y)===false;
   }
-  function priority(pl,e) { return distance(pl,e)<=80?0:e.boss?1:2; }
   function targetFor(pl, copy=active()) {
     if (!copy) return null;
     const oldTarget=infinite()?copy._aimTarget:aimTarget;
     const remember=target=>{if(infinite())copy._aimTarget=target;else aimTarget=target;return target;};
     const range=effective(pl,copy).range;
     const strict=G.FieldCatalog.models[copy.model]?.family==='melee';
-    const candidates=(G.EnemyMgr?.all?.()||[]).filter(e=>e&&!e.dead&&distance(pl,e)<=range&&visible(pl,e,strict));
-    candidates.sort((a,b)=>priority(pl,a)-priority(pl,b)||distance(pl,a)-distance(pl,b));
-    if (candidates.length) {
-      const best=candidates[0];
-      if (oldTarget&&!oldTarget.dead&&candidates.includes(oldTarget)) {
-        const oldp=priority(pl,oldTarget),newp=priority(pl,best);
-        if (oldp<newp||(oldp===newp&&distance(pl,best)>distance(pl,oldTarget)*.8)) return oldTarget;
-      }
-      return remember(best);
+    // Visibility is pure but expensive. Keep the stable order and the 20% aim lock.
+    const candidates=[];
+    let previous;
+    for(const e of G.EnemyMgr?.all?.()||[]){
+      if(!e||e.dead)continue;
+      const d=distance(pl,e);
+      if(!(d<=range))continue;
+      const item={e,d,rank:d<=80?0:e.boss?1:2};
+      if(e===oldTarget)previous=item;
+      candidates.push(item);
+    }
+    candidates.sort((a,b)=>a.rank-b.rank||a.d-b.d);
+    for(const item of candidates){
+      if(!visible(pl,item.e,strict))continue;
+      // Any earlier candidate, including a previously locked one, was obstructed.
+      if(previous&&previous!==item&&previous.rank===item.rank&&
+          previous.d>=item.d&&item.d>previous.d*.8&&visible(pl,previous.e,strict))return oldTarget;
+      return remember(item.e);
     }
     remember(null);
     if(effective(pl,copy).family==='melee')return null;

@@ -50,10 +50,27 @@ G.Game = (() => {
     requestAnimationFrame(loop);
   }
 
+  // Change only the canvas backing store. CSS, world extent, touch and the DOM HUD
+  // keep their original coordinates. Hysteresis avoids repeated reallocations.
+  let compact=false,slowFor=0,recoverFor=0;
+  function hordeResolution(real) {
+    const auto=G.MapTrial?.expanded&&G.Settings.get('quality')==='auto'&&(window.devicePixelRatio||1)>1;
+    const count=G.EnemyMgr.count;
+    const sample=real>0&&real<.15?real:0;
+    if(!compact){
+      slowFor=auto&&count>=32?Math.max(0,slowFor+(real>1/42?sample:-sample)):0;
+      if(slowFor<.55)return;
+    }else{
+      recoverFor=count<20||real<1/55?recoverFor+sample:0;
+      if(auto&&recoverFor<(count<20?2:8))return;
+    }
+    compact=!compact;slowFor=recoverFor=0;resize();
+  }
+
   function resize() {
     // Resolución interna como mucho ×1,5: en pantallas ×2 dibujar el doble de
     // píxeles era de lo que más costaba, y con el pixel art no se nota.
-    dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    dpr = Math.min(compact?1:1.5, window.devicePixelRatio || 1);
     w = cv.clientWidth; h = cv.clientHeight;
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
@@ -501,6 +518,7 @@ G.Game = (() => {
     if (technical) {
       if (state === 'error') { G.Audio?.scene?.({active:false});G.Input.endFrame(); return; }
       if (state === 'playing' && pl) {
+        hordeResolution(real);
         const e = G.Expedition.state;
         if (!e.dimension && !['finished','levelup','armament','terminal','riftReward','riftTransition'].includes(e.phase)) time += dt;
         G.CombatStyle?.tick((e.phase==='combat'||e.phase==='boss'||e.phase==='finished')?dt:0,pl);

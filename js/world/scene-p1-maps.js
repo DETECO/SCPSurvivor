@@ -109,12 +109,30 @@
  const point=(x,y)=>({x:(x+.5)*TS,y:(y+.5)*TS});
  function circleBox(x,y,r,b){const dx=x-Math.max(b.x,Math.min(x,b.x+b.w)),dy=y-Math.max(b.y,Math.min(y,b.y+b.h));return r===0?x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h:dx*dx+dy*dy<r*r;}
  function addBox(f,b){f.boxes.push(b);for(let y=Math.floor(b.y/BUCKET);y<=Math.floor((b.y+b.h)/BUCKET);y++)for(let x=Math.floor(b.x/BUCKET);x<=Math.floor((b.x+b.w)/BUCKET);x++){const k=x+','+y;(f.buckets[k]||(f.buckets[k]=[])).push(b);}}
- function nearby(f,x,y,r){const out=[];for(let yy=Math.floor((y-r)/BUCKET);yy<=Math.floor((y+r)/BUCKET);yy++)for(let xx=Math.floor((x-r)/BUCKET);xx<=Math.floor((x+r)/BUCKET);xx++)out.push(...(f.buckets[xx+','+yy]||[]));return out;}
- function blocked(f,x,y,r=12){return x-r<TS||y-r<TS||x+r>(W-1)*TS||y+r>(H-1)*TS||nearby(f,x,y,r).some(b=>circleBox(x,y,r,b));}
+ function nearby(f,x,y,r){
+  const x0=Math.floor((x-r)/BUCKET),x1=Math.floor((x+r)/BUCKET),y0=Math.floor((y-r)/BUCKET),y1=Math.floor((y+r)/BUCKET);
+  if(x0===x1&&y0===y1)return f.buckets[x0+','+y0]||[];
+  const out=[];
+  for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){
+   const boxes=f.buckets[xx+','+yy];if(boxes)out.push(...boxes);
+  }
+  return out;
+ }
+ // Hot path for movement, bisected wall contacts and line of sight. No temporary lists.
+ function blocked(f,x,y,r=12){
+  if(x-r<TS||y-r<TS||x+r>(W-1)*TS||y+r>(H-1)*TS)return true;
+  const x0=Math.floor((x-r)/BUCKET),x1=Math.floor((x+r)/BUCKET),y1=Math.floor((y+r)/BUCKET);
+  for(let yy=Math.floor((y-r)/BUCKET);yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){
+   const boxes=f.buckets[xx+','+yy];if(!boxes)continue;
+   for(let i=0;i<boxes.length;i++)if(circleBox(x,y,r,boxes[i]))return true;
+  }
+  return false;
+ }
  function collide(f,e){let hit=false;for(let pass=0;pass<4;pass++){
   const ox=e.x,oy=e.y;e.x=Math.max(TS+e.r,Math.min((W-1)*TS-e.r,e.x));e.y=Math.max(TS+e.r,Math.min((H-1)*TS-e.r,e.y));if(e.x!==ox||e.y!==oy)hit=true;
   for(const b of nearby(f,e.x,e.y,e.r)){if(!circleBox(e.x,e.y,e.r,b))continue;hit=true;const qx=Math.max(b.x,Math.min(e.x,b.x+b.w)),qy=Math.max(b.y,Math.min(e.y,b.y+b.h)),dx=e.x-qx,dy=e.y-qy,d=Math.hypot(dx,dy);
    if(d>1e-8){e.x+=dx/d*(e.r-d);e.y+=dy/d*(e.r-d);}else{const ds=[e.x-b.x,b.x+b.w-e.x,e.y-b.y,b.y+b.h-e.y],side=ds.indexOf(Math.min(...ds));if(side===0)e.x=b.x-e.r;else if(side===1)e.x=b.x+b.w+e.r;else if(side===2)e.y=b.y-e.r;else e.y=b.y+b.h+e.r;}}
+  if(e.x===ox&&e.y===oy)break;
  }return hit;}
  // Sweep feet rather than the opaque tall art. Resolve contact by bisection and
  // retain tangential movement; a single long frame cannot cross a thin island.
@@ -332,7 +350,7 @@
   const colors={m01:'255,205,112',m02:'169,221,229',m03:'221,218,149',m04:'255,224,164'},radius=160;
   for(const source of light.ambientLights(fixture,cam)){
    const lamp=reception?.district(fixture.p1full)?.sources.get(source)||source;
-   const edges=light.segmentsFor(fixture,lamp,radius),polygon=light.visibility(lamp,0,Math.PI,radius,edges);
+   const polygon=light.lampPolygon(fixture,lamp,radius);
    const rgb=lamp.rgb || (id==='m02'&&Math.floor(lamp.x/192)%3!==0?'245,185,104':colors[id]);
    ctx.save();if(lamp.phase!==undefined)ctx.globalAlpha=.63*reception.intensity(time,lamp.phase,root.G.Settings?.get('calm'));ctx.globalCompositeOperation='screen';ctx.beginPath();ctx.moveTo(lamp.x,lamp.y);for(const p of polygon)ctx.lineTo(p.x,p.y);ctx.closePath();ctx.clip();
    const glow=ctx.createRadialGradient(lamp.x,lamp.y,0,lamp.x,lamp.y,radius);glow.addColorStop(0,`rgba(${rgb},.50)`);glow.addColorStop(.42,`rgba(${rgb},.23)`);glow.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=glow;ctx.fillRect(lamp.x-radius,lamp.y-radius,radius*2,radius*2);ctx.restore();
