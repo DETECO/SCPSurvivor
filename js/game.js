@@ -538,6 +538,7 @@ G.Game = (() => {
       G.TechnicalUI.tick(pl, time);
       const phase = state === 'playing' && pl && G.Expedition.phase;
       G.BossReveal?.render(phase === 'combat' || phase === 'boss');
+      G.FieldGuides?.tick(pl, phase, G.Camera);
       G.Input.endFrame();
       return;
     }

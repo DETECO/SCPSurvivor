@@ -1,0 +1,16 @@
+.field-guide {
+  --guide: #ffe25c;
+  position:absolute; z-index:4; top:0; left:0; pointer-events:none;
+  display:grid; grid-template-columns:15px auto; align-items:center; gap:5px;
+  width:86px; padding:4px 5px; color:var(--guide); background:#101319ed;
+  border:1px solid var(--guide); border-radius:4px; box-shadow:0 2px 6px #000a;
+  font:700 10px/1.13 ui-monospace,monospace;
+}
+.field-guide[data-kind="rift"] { --guide:#e1a1ff; border-style:dashed; border-radius:7px; }
+.field-guide i {
+  display:block; width:15px; height:13px; background:var(--guide);
+  clip-path:polygon(0 36%,53% 36%,53% 3%,100% 50%,53% 97%,53% 64%,0 64%);
+}
+.field-guide small,.field-guide b { display:block; white-space:nowrap; }
+.field-guide small { font-size:9px; }
+.field-guide b { color:#fff5e8; font-variant-numeric:tabular-nums; }

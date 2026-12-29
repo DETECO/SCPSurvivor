@@ -180,5 +180,5 @@ G.RiftExpedition=(()=>{
  }
  function clear(){if(room){G.EnemyMgr.clear();G.Projectiles.clear();G.Pickups.clear();G.Combat.clearFields();G.FX.clear();G.Path.clear();}G.Camera.setRoomBounds(null);room=null;origin=null;portal=null;expiresAt=0;map=null;notice='';noticeTime=0;G.RiftCompanion?.clear();G.RiftPowers?.clear();}
  function state(){return{enabled:enabled(),practice,portal:portal?{...portal}:null,director:director?.getState(),notice:noticeTime>0?notice:'',technicalFailures:failures.map(f=>({...f})),active:!!room,...(room?{...room.session.state,darkness:room.darkness,loadingWait:room.loadingWait,tier:room.boss.profile.tier,anomalyId:room.boss.bioId,name:room.boss.name,roomName:room.geometry.name,bossHp:Math.max(0,room.boss.hp),bossMaxHp:room.boss.maxHp,exit:{...room.geometry.escape},reward:G.RiftPowers.state.pending,originFrozen:true}: {})};}
- return{startRun,startMap,updateOrigin,checkContact,updateRoom,drawGround,drawables,drawOverlay,drawTelegraph,drawScreen,chooseReward,rejectReward,leave,clear,practice,get active(){return !!room;},get state(){return state();}};
+ return{startRun,startMap,updateOrigin,checkContact,updateRoom,drawGround,drawables,drawOverlay,drawTelegraph,drawScreen,chooseReward,rejectReward,leave,clear,practice,get active(){return !!room;},get portal(){return portal?{...portal}:null;},get state(){return state();}};
 })();
