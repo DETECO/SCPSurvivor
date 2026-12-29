@@ -40,14 +40,14 @@ def start(page, url):
     return errors
 
 
-def capture(page, prefix, title, classification):
+def capture(page, prefix, title, classification, already_elapsed=0):
     reveal = page.locator(VIEW)
     expect(reveal).to_be_visible()
     expect(reveal.locator("strong")).to_have_text(title)
     expect(reveal.locator("small")).to_contain_text(classification)
     page.wait_for_function("() => document.querySelector('#boss-reveal img')?.naturalWidth >= 280")
     assert reveal.evaluate("(element) => getComputedStyle(element).pointerEvents === 'none'")
-    for name, advance in [("entrada", .42), ("aparicion", .58), ("rotulo", .72), ("titulo-sostenido", 1.28), ("salida", .31)]:
+    for name, advance in [("entrada", .42 - already_elapsed), ("aparicion", .58), ("rotulo", .72), ("titulo-sostenido", 1.28), ("salida", .31)]:
         page.evaluate("dt => {revealStep(dt);G.BossReveal.render(true);}", advance)
         assert page.locator("#btn-technical-pause").is_visible()
         assert page.locator("#field-weapons").is_visible()
@@ -80,20 +80,23 @@ def hungry(browser, base):
         return !!point&&h.wake(point,p);
     }""")
     page.wait_for_function("() => !document.querySelector('#boss-reveal').hidden")
-    page.evaluate("() => {revealStep(.05);G.BossReveal.render(true);}")
+    page.evaluate("() => {revealStep(.31);G.BossReveal.render(true);}")
+    assert page.locator('#game').evaluate("n => Number(getComputedStyle(n).scale) > 1")
     page.locator("#btn-technical-pause").click()
     expect(page.locator(VIEW)).to_be_hidden()
+    assert page.locator('#game').evaluate("n => getComputedStyle(n).scale === 'none'")
     page.evaluate("() => revealStep(2)")
     page.locator("#btn-technical-resume").click()
     expect(page.locator(VIEW)).to_be_visible()
     expect(page.locator(VIEW)).to_have_attribute("data-style","container")
-    capture(page, "movil-hambriento", "Hambriento", "Amenaza de suministros")
+    capture(page, "movil-hambriento", "Hambriento", "Amenaza de suministros", already_elapsed=.31)
     assert not errors, errors
     page.close()
 
 
-def dimensional(browser, base):
-    page = browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+def dimensional(browser, base, landscape=False):
+    viewport={"width":844,"height":390} if landscape else {"width":390,"height":844}
+    page = browser.new_page(viewport=viewport,has_touch=True,is_mobile=True)
     errors = start(page, base + "?prueba=combate-v2&ensayo=grietas&grado=D5&apoyo=no")
     page.evaluate("""() => {
         const { x,y }=G.RiftExpedition.state.portal;
@@ -109,7 +112,7 @@ def dimensional(browser, base):
         G.Expedition.update(1);
         return G.RiftExpedition.state.time===t&&G.Game.player.hp===h;
     }""")
-    capture(page, "movil-huesped", "Huésped de Cuarentena", "D5 · Brecha anómala")
+    capture(page, "horizontal-huesped" if landscape else "movil-huesped", "Huésped de Cuarentena", "D5 · Brecha anómala")
     assert page.evaluate(f"() => !G.BossReveal.holds(({enemy})())")
     assert not errors, errors
     page.close()
@@ -200,12 +203,13 @@ def main():
             browser = pw.chromium.launch(executable_path=os.environ.get("SCP_TEST_CHROMIUM"))
             hungry(browser, base)
             dimensional(browser, base)
+            dimensional(browser, base, landscape=True)
             reduced_motion(browser, base)
             sector_and_perimeter(browser, base)
             browser.close()
         server.shutdown()
     print(json.dumps({"status":"PASS","cases":["Hambriento, móvil y pausa",
-            "Huésped, móvil y protección de inicio","Custodio, horizontal y movimiento reducido", "Custodio y perímetro, móvil y cruce a M02"]},
+            "Huésped, vertical/horizontal y protección de inicio","Custodio, horizontal y movimiento reducido", "Custodio y perímetro, móvil y cruce a M02"]},
             ensure_ascii=False))
 
 

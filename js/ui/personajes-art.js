@@ -41,7 +41,7 @@ G.PersonajesArt=(()=>{
  function preload(){return enabled()?Promise.all([...['guardia','medico','apoyo',...(G.CompanionCharacters?.ids||[])].map(id=>asset(id)?.loaded),G.SoldadosS1?.preload?.()]):Promise.resolve();}
  function source(ctx,img,b,x,y,w=b.w,h=b.h,a=0){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(img,b.x,b.y,b.w,b.h,-w/2,-h/2,w,h);ctx.restore();}
  function pose(a,actor,anim){
-  const n=a.n,aim=actor.fieldWeapons?.[0]?aimFor(actor,actor.fieldWeapons[0]):Number.isFinite(actor.weaponAim)?actor.weaponAim:Number.isFinite(actor.aim)?actor.aim:0,dir=G.Sprites.dirFromAngle(aim),walking=actor.walking??anim.cur==='Walk',phase=(anim.frame||0)%4,move=Number.isFinite(actor.moveAngle)?G.Sprites.dirFromAngle(actor.moveAngle):anim.dir||dir;
+  const n=a.n,aim=actor.fieldWeapons?.[0]?aimFor(actor,actor.fieldWeapons[0]):Number.isFinite(actor.weaponAim)?actor.weaponAim:Number.isFinite(actor.aim)?actor.aim:0,dir=G.Sprites.dirFromAngle(aim),walking=actor.walking??anim.cur==='Walk',phase=actor.stride??(anim.frame||0)%4,move=Number.isFinite(actor.moveAngle)?G.Sprites.dirFromAngle(actor.moveAngle):anim.dir||dir;
   const torso=a.cat.parts[dir],leg=a.cat.parts[(walking?2+phase:1)*8+move],bob=walking&&(phase===1||phase===3)?-Math.max(1,n/32):0,top=n-1-leg.h-torso.h+1+bob;
   return{n,aim,dir,move,step:walking?phase+1:0,torso,leg,top,origin:{x:n/2,y:top+torso.h*.7},shoulderY:top+torso.h*(a.cat.rig?.shoulderRatio??.62)};
  }
@@ -134,14 +134,16 @@ G.PersonajesArt=(()=>{
   const lamp=lampPoint(w.model,g),s=56/a.n*(pl.anim.scale??1);
   return {x:pl.x+(lamp.x-a.n/2)*s,y:pl.y+(lamp.y-(a.n-1))*s,aim:g.wa};
  }
- function armed(ctx,a,p,img,w,angle,index,count,actor,gesture){
+ function armed(ctx,a,p,img,w,angle,index,count,actor,gesture,reach){
   const {origin,n,wa,hands,art,approved,pivot,scale,hand,fallbackLength,fallbackY}=weaponGeometry(a,p,w,angle,index,count);
   const particles=G.WeaponParticles;
   const nx=-Math.sin(p.aim),ny=Math.cos(p.aim),half=a.cat.rig?.shoulderHalf??.18,shoulders=[{x:n/2+nx*n*half,y:p.shoulderY+ny*n*.08},{x:n/2-nx*n*half,y:p.shoulderY-ny*n*.08}];
   if((w.model==='baton'||approved&&!approved.support)&&count===1)hands[1]={x:shoulders[1].x,y:p.top+p.torso.h+n*.12};
   if(actor)G.SoldadosS1?.shoulders(actor,p,shoulders);
-  if(gesture==='radio')hands[1]={x:shoulders[1].x-nx*n*.035,y:p.top+p.torso.h*.14};
-  if(gesture==='point')hands[1]={x:shoulders[1].x+Math.cos(wa)*n*.34,y:shoulders[1].y+Math.sin(wa)*n*.16};
+  const support=hands[1];
+  const cue=gesture==='radio'?{x:shoulders[1].x-nx*n*.035,y:p.top+p.torso.h*.14}:
+   gesture==='point'?{x:shoulders[1].x+Math.cos(wa)*n*.34,y:shoulders[1].y+Math.sin(wa)*n*.16}:null;
+  if(cue&&reach>0)hands[1]={x:support.x+(cue.x-support.x)*reach,y:support.y+(cue.y-support.y)*reach};
   const paintHand=h=>source(ctx,img,a.cat.parts[53],h.x,h.y,Math.max(2,Math.round(n*.1)),Math.max(2,Math.round(n*.1)),wa);
   const limbs=count===2?[index]:[1,0];for(const i of limbs){limb(ctx,a,img,shoulders[i],hands[count===2?0:i],i?-1:1,wa);if(i===1&&count===1)paintHand(hands[1]);}
   if(approved)art.draw(ctx,approved,particles&&origin?0:w.flash);
@@ -178,11 +180,21 @@ G.PersonajesArt=(()=>{
    return true;
   }
   if(ally.incapacitated){const b=a.cat.parts[56+G.Sprites.dirFromAngle(ally.aim||0)];at(ctx,a,ally.anim,ally.x,ally.y,{},img=>source(ctx,img,b,a.n/2,a.n-1-b.h/2));return true;}
-  const actor={aim:ally.aim,walking:ally.anim.cur==='Walk',moveAngle:Math.atan2(ally.ty-ally.y,ally.tx-ally.x)},p=pose(a,actor,ally.anim),w={model:ally.weapon?.model||'pistol',flash:ally.flash,reload:ally.reload};
+  const motion=ally.motion?.calm?null:ally.motion;
+  const walking=ally.anim.cur==='Walk';
+  const actor={aim:ally.aim,walking,moveAngle:Math.atan2(ally.ty-ally.y,ally.tx-ally.x),
+   stride:motion&&walking?Math.floor(motion.travel/11)%4:undefined};
+  const p=pose(a,actor,ally.anim),w={model:ally.weapon?.model||'pistol',flash:ally.flash,reload:ally.reload};
   at(ctx,a,ally.anim,ally.x,ally.y,{},img=>{
-   if(Math.sin(p.aim)<0)armed(ctx,a,p,img,w,p.aim,0,1,null,ally.gesture);
+   // A small shift about the contact with the floor leaves the boots planted.
+   if(motion){
+    const roll=motion.turn*.042+(walking?Math.sin(motion.travel*Math.PI/22)*.018:Math.sin(motion.elapsed*2.8)*.012);
+    ctx.translate(a.n/2,a.n-1);ctx.rotate(roll);ctx.translate(-a.n/2,-(a.n-1));
+   }
+   const reach=motion&&ally.flash<=0?motion.reach:0;
+   if(Math.sin(p.aim)<0)armed(ctx,a,p,img,w,p.aim,0,1,null,ally.gesture,reach);
    if(survivor)survivor(ctx,p,ally);else body(ctx,a,p,img);
-   if(Math.sin(p.aim)>=0)armed(ctx,a,p,img,w,p.aim,0,1,null,ally.gesture);
+   if(Math.sin(p.aim)>=0)armed(ctx,a,p,img,w,p.aim,0,1,null,ally.gesture,reach);
   });
   return true;
  }

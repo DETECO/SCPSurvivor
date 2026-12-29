@@ -140,3 +140,37 @@
   #boss-reveal { top: 73px; }
   .boss-reveal-image { height: 36dvh; }
 }
+
+/* The front layers move differently from the back wall and preserve the portrait scale. */
+.boss-reveal-depth { inset: 9% 2% 0; pointer-events: none; }
+[data-style="container"] .boss-reveal-depth {
+  background:
+    linear-gradient(108deg, transparent 34%, #fba6583d 45%, transparent 55%),
+    linear-gradient(72deg, transparent 48%, #ecd2a135 51%, transparent 67%);
+  transform-origin: 50% 80%;
+}
+[data-style="container"] .boss-reveal-leaf {
+  background:
+    radial-gradient(circle, #ccad8c 20%, #25211d 25% 32%, transparent 36%) 4px 6px / 30px 29px,
+    repeating-linear-gradient(110deg,#bda89030 0 1px,transparent 1px 7px,#1e191b40 7px 8px,transparent 8px 13px),
+    repeating-linear-gradient(0deg,#201c1a 0 3px,#8d7b66 3px 5px,#62594e 5px 17px,#4f4840 17px 24px);
+}
+[data-style="scan"] .boss-reveal-depth {
+  inset: 13% 5% 16%;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 9px,#9bf8ff38 9px 10px,transparent 10px 16px),
+    linear-gradient(180deg,transparent 28%,#187aa85c 49%,transparent 62%);
+  mask-image: linear-gradient(transparent,#000 25% 57%,transparent);
+}
+[data-style="scan"] .boss-reveal-scan { box-shadow: 0 5px 11px #51deed45; }
+[data-style="breach"] .boss-reveal-depth {
+  inset: 8% 9% 0;
+  background: radial-gradient(ellipse at 52% 53%,#91dfec60,transparent 58%);
+  clip-path: polygon(0 24%,61% 1%,68% 7%,0 31%,0 42%,85% 11%,96% 18%,0 53%,0 71%,98% 34%,100% 41%,0 83%,0 95%,100% 53%,100% 61%,8% 100%,0 100%);
+}
+[data-style="breach"] .boss-reveal-image i { background: #a9e7fa; }
+[data-style="breach"] .boss-reveal-image i:nth-of-type(2n) { background: #bc8bf0; }
+#boss-reveal[data-calm] .boss-reveal-depth { display:none; }
+@media (orientation: landscape) and (max-height: 550px) {
+  .boss-reveal-channel { top: 39px; left: 3%; transform: none; }
+}

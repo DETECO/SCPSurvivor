@@ -8,7 +8,7 @@ G.BossReveal = (() => {
   const pending = [];
   const seen = new WeakSet();
   const assets = new Map();
-  let current = null, view = null, shown = null, playing = [], renderedAt = -1;
+  let current = null, view = null, shown = null, playing = [], renderedAt = -1, cameraMotion = null;
 
   function preload() {
     for (const id of portraits) {
@@ -64,6 +64,7 @@ G.BossReveal = (() => {
     if (view) view.root.hidden = true;
     for (const animation of playing) animation.cancel();
     playing = [];
+    cameraMotion = null;
     shown = null;
     renderedAt = -1;
   }
@@ -71,9 +72,9 @@ G.BossReveal = (() => {
   function bind() {
     const root = document.getElementById('boss-reveal');
     const layer = name => root.querySelector('.boss-reveal-' + name);
-    view = { root, image: layer('image'), portrait: layer('portrait'), art: root.querySelector('img'),
+    view = { root, terrain: document.getElementById('game'), image: layer('image'), portrait: layer('portrait'), art: root.querySelector('img'),
       title: root.querySelector('strong'), classification: root.querySelector('small'),
-      light: layer('light'), channel: layer('channel'), scan: layer('scan'),
+      light: layer('light'), depth: layer('depth'), channel: layer('channel'), scan: layer('scan'),
       leaves: [...root.querySelectorAll('.boss-reveal-leaf')], banner: layer('banner'),
       pieces: [...root.querySelectorAll('i')] };
   }
@@ -83,38 +84,50 @@ G.BossReveal = (() => {
     const animation = element.animate(frames, { duration: duration * 1000, fill: 'both' });
     animation.pause();
     playing.push(animation);
+    return animation;
   }
 
-  function fragments() {
+  function fragments(breach) {
     view.pieces.forEach((piece, index) => {
-      const side = index % 2 ? 1 : -1, x = side * (35 + index * 8), y = -29 - index * 5;
+      const side = index % 2 ? 1 : -1;
+      const x = side * (35 + index * 8), y = -29 - index * 5;
+      const release = .195 + (index % 3) * .018;
       tween(piece, [
-        { opacity: 0, transform: 'translate(0,0)', offset: .19 },
-        { opacity: .84, offset: .25 },
-        { opacity: .5, transform: `translate(${x}px,${y}px) rotate(75deg)`, offset: .44 },
-        { opacity: 0, transform: `translate(${x * 1.85}px,${24 + index * 12}px) rotate(125deg)`, offset: .72 }
+        { opacity: 0, transform: 'translate(0,0)', offset: release },
+        { opacity: .78, offset: release + .07 },
+        { opacity: .53, transform: `translate(${x}px,${y}px) rotate(75deg)`, offset: .45 },
+        { opacity: 0, transform: `translate(${x * 1.8}px,${breach ? y * 2 : 24 + index * 12}px) rotate(125deg)`, offset: .73 }
       ]);
     });
   }
 
   function container() {
     tween(view.portrait, [
-      { transform: 'translateY(13%) scale(.87)', offset: .16 },
-      { transform: 'translateY(-2%) scale(1.06)', easing: 'ease-out', offset: .38 },
-      { transform: 'translateY(0) scale(1)', offset: .85 },
+      { transform: 'translateY(9%) scale(.88)', offset: .12 },
+      { transform: 'translateY(5%) scale(.94)', easing: 'cubic-bezier(.16,.8,.25,1)', offset: .21 },
+      { transform: 'translateY(-2%) scale(1.045)', easing: 'ease-out', offset: .39 },
+      { transform: 'translateY(0) scale(1)', offset: .63 },
+      { transform: 'translateY(-1%) scale(1.012)', offset: .85 },
       { transform: 'translateY(4%) scale(.91)' }
     ]);
     view.leaves.forEach((leaf, index) => {
       const direction = index ? 1 : -1;
       tween(leaf, [
         { transform: 'translateX(0)', offset: .13 },
-        { transform: `translateX(${direction * 3}%) rotate(${direction}deg)`, easing: 'ease-in', offset: .21 },
+        { transform: `translateX(${direction * -2}%) rotate(${-direction * 1.5}deg)`, easing: 'ease-in', offset: .19 },
+        { transform: `translateX(${direction * 9}%) rotate(${direction * 3}deg)`, easing: 'cubic-bezier(.13,.7,.21,1)', offset: .23 },
         { transform: `translateX(${direction * 77}%) rotate(${direction * 11}deg)`, easing: 'ease-out', offset: .36 },
         { transform: `translateX(${direction * 83}%) rotate(${direction * 14}deg)`, offset: .83 },
         { transform: `translate(${direction * 108}%,12%) rotate(${direction * 24}deg)` }
       ]);
     });
-    fragments();
+    tween(view.depth, [
+      { opacity: .15, transform: 'scaleX(.24)', offset: .11 },
+      { opacity: .8, transform: 'scaleX(.85)', offset: .23 },
+      { opacity: .35, transform: 'scaleX(1.2)', offset: .51 },
+      { opacity: 0, transform: 'scaleX(1.32)' }
+    ]);
+    fragments(false);
   }
 
   function scan() {
@@ -123,6 +136,20 @@ G.BossReveal = (() => {
       { clipPath: 'inset(0 0 0)', easing: 'ease-out', offset: .35 },
       { clipPath: 'inset(0 0 0)', offset: .85 },
       { clipPath: 'inset(49% 0 49%)' }
+    ]);
+    tween(view.depth, [
+      { opacity: 0, transform: 'translateY(-28%)', offset: .06 },
+      { opacity: .63, transform: 'translateY(-5%)', offset: .22 },
+      { opacity: .27, transform: 'translateY(19%)', offset: .39 },
+      { opacity: .13, transform: 'translateY(33%)', offset: .83 },
+      { opacity: .55, transform: 'translateY(-4%)', offset: .92 },
+      { opacity: 0, transform: 'translateY(20%)' }
+    ]);
+    tween(view.art, [
+      { transform: 'translateX(-2%) scale(.94)', offset: .11 },
+      { transform: 'translateX(.7%) scale(1.025)', easing: 'ease-out', offset: .34 },
+      { transform: 'translateX(0) scale(1)', offset: .76 },
+      { transform: 'translateX(1.3%) scale(.985)' }
     ]);
     tween(view.scan, [
       { opacity: 0, top: '10%', offset: .08 },
@@ -158,18 +185,29 @@ G.BossReveal = (() => {
         { opacity: 0, transform: 'translateX(0) scaleX(.1)' }
       ]);
     });
-    const terrain = document.getElementById('game');
-    tween(terrain, [
-      { translate: '0', offset: .09 },
-      { translate: '2px -1px', offset: .19 },
-      { translate: '-2px 1px', offset: .25 },
-      { translate: '0', offset: .34 },
-      { translate: '0' }
+    tween(view.depth, [
+      { opacity: 0, transform: 'skewY(-7deg) scaleX(.3)', offset: .08 },
+      { opacity: .77, transform: 'skewY(4deg) scaleX(1)', offset: .31 },
+      { opacity: .35, transform: 'skewY(-2deg) scaleX(.97)', offset: .72 },
+      { opacity: 0, transform: 'skewY(3deg) scaleX(.35)' }
     ]);
-    fragments();
+    fragments(true);
+  }
+
+  // Compositor-only camera movement. The simulation and HUD keep their own coordinates.
+  function camera(style) {
+    const drift = style === 'breach' ? -2 : style === 'container' ? 1 : 0;
+    cameraMotion = tween(view.terrain, [
+      { scale: 1, translate: '0 0', easing: 'ease-out' },
+      { scale: 1.012, translate: `${drift}px -1px`, easing: 'ease-in-out', offset: .26 },
+      { scale: 1.008, translate: '0 -1px', offset: .56 },
+      { scale: 1.005, translate: '0 0', easing: 'ease-in-out', offset: .83 },
+      { scale: 1, translate: '0 0' }
+    ]);
   }
 
   function animate(style) {
+    camera(style);
     tween(view.root, [
       { opacity: 0 }, { opacity: 1, offset: .075 }, { opacity: 1, offset: .85 }, { opacity: 0 }
     ]);
@@ -215,6 +253,8 @@ G.BossReveal = (() => {
     }
     if (!visible) {
       if (view) view.root.hidden = true;
+      if (renderedAt !== -1 && cameraMotion) cameraMotion.effect.target = null;
+      renderedAt = -1;
       return;
     }
     if (!view) bind();
@@ -224,6 +264,7 @@ G.BossReveal = (() => {
     }
     view.root.hidden = false;
     if (renderedAt !== current.elapsed) {
+      if (renderedAt === -1 && cameraMotion) cameraMotion.effect.target = view.terrain;
       renderedAt = current.elapsed;
       for (const animation of playing) animation.currentTime = renderedAt * 1000;
     }

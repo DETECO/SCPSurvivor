@@ -61,13 +61,19 @@ G.MapTrial=(()=>{
      ally.tx=post.x;ally.ty=post.y;ally.nextPost=1-ally.nextPost;
     }
    }
-   ally.gesture=ally.flash>0||evac.calm||i!==speaker?'':i===0?'radio':'point';
+   const motion=ally.motion;
+   motion.elapsed=evac.elapsed+i*.33;
+   const engaged=ally.flash<=0&&i===speaker;
+   if(engaged)ally.gesture=i===0?'radio':'point';
+   motion.reach+=((engaged?1:0)-motion.reach)*Math.min(1,dt*9);
+   if(!engaged&&motion.reach<.02)ally.gesture='';
    if(ally.flash>0)continue;
    const moving=Math.hypot(ally.tx-ally.x,ally.ty-ally.y)>2;
    const goal=moving?Math.atan2(ally.ty-ally.y,ally.tx-ally.x):distance<245?
     Math.atan2(player.y-ally.y,player.x-ally.x):evac.facing+Math.PI/2+Math.sin(evac.elapsed*.8+i)*.35;
    const change=Math.atan2(Math.sin(goal-ally.aim),Math.cos(goal-ally.aim));
    ally.aim+=evac.calm?change:change*Math.min(1,dt*7);
+   motion.turn+=(Math.max(-1,Math.min(1,change*2))-motion.turn)*Math.min(1,dt*8);
    if(ally.anim)ally.anim.dir=G.Sprites.dirFromAngle(ally.aim);
   }
  }
@@ -90,7 +96,7 @@ G.MapTrial=(()=>{
    const target=posts[0]||positions[i]||exit;
    const anim=G.Sprites?.Animator?new G.Sprites.Animator(G.TrialVisuals?.mode==='16'||G.TrialVisuals?.mode==='32'?'support01':G.Content.guard.dex,1,false):null;
    team.push({x:exit.x,y:exit.y,tx:target.x,ty:target.y,anim,wait:i*.15,flash:0,aim:-Math.PI/2,shot:null,
-    posts,nextPost:1,patrolAt:1.5+i*.42,gesture:''});
+    posts,nextPost:1,patrolAt:1.5+i*.42,gesture:'',motion:evac?{calm:evac.calm,travel:0,elapsed:0,reach:0,turn:0}:null});
   }
   G.Audio?.sfx('rift');
  }
@@ -106,7 +112,7 @@ G.MapTrial=(()=>{
    if(ally.hidden)continue;
    ally.flash=Math.max(0,ally.flash-dt);ally.wait=Math.max(0,ally.wait-dt);
    const dx=ally.tx-ally.x,dy=ally.ty-ally.y,distance=Math.hypot(dx,dy);
-   if(distance>1){const step=Math.min(distance,72*dt);ally.x+=dx/distance*step;ally.y+=dy/distance*step;}
+   if(distance>1){const step=Math.min(distance,72*dt);ally.x+=dx/distance*step;ally.y+=dy/distance*step;if(ally.motion)ally.motion.travel+=step;}
    if(ally.fleeing){if(distance<=1)ally.hidden=true;continue;}
    ally.anim?.update(dt);ally.anim?.loop(distance>1?'Walk':'Idle');
    if(ally.wait>0)continue;
