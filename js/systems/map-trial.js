@@ -18,13 +18,65 @@ G.MapTrial=(()=>{
  const quick=enabled&&!rewardRiftPractice&&(q.get('rapida')==='1'||rewardBossPractice);
  const chestPractice=enabled&&!rewardBossPractice&&!rewardRiftPractice&&q.get('cofres')==='prueba';
  const RANGE=440,INTERVAL=.65,DAMAGE=9;
- let geometry=null,team=[],arrived=false,alertTime=0;
+ let geometry=null,team=[],arrived=false,alertTime=0,evac=null;
+ const radioLines=['Guardia 01 · Balizas activas. Sigue el carril.',
+   'Guardia 02 · Perímetro despejado. ¡Muévete!'];
+ function freePost(exit,p) {
+  return G.World.isFree(p.x,p.y,12)&&clearLine(exit.x,exit.y,p.x,p.y)&&
+    (!G.Game?.player||!G.Path?.reachable||G.Path.reachable(p.x,p.y,G.Game.player));
+ }
+ function perimeter(exit) {
+  const directions=[0,Math.PI/2,-Math.PI/2,Math.PI];
+  const calm=!!(G.Settings?.get?.('calm')||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const layouts=directions.map(facing=>{
+   const c=Math.cos(facing),s=Math.sin(facing);
+   const point=(x,y)=>({x:exit.x+c*x-s*y,y:exit.y+s*x+c*y});
+   const routes=[[-1,1].map(side=>point(side*78,35)),[-1,1].map(side=>point(side*92,74))];
+   const lane=[point(0,54),point(0,103)];
+   return {facing,routes,score:routes.flat().filter(p=>freePost(exit,p)).length+2*lane.filter(p=>freePost(exit,p)).length};
+  });
+  const {facing,routes}=layouts.reduce((best,value)=>value.score>best.score?value:best);
+  return {facing,routes,calm,elapsed:0,gate:0,radioAt:null,radio:''};
+ }
+ function updatePerimeter(dt,player,unlocked) {
+  evac.elapsed+=dt;
+  const exit=geometry.exit;
+  const distance=Math.hypot(player.x-exit.x,player.y-exit.y);
+  if(unlocked && distance<=224 && clearLine(exit.x,exit.y,player.x,player.y) && evac.radioAt===null){
+   evac.radioAt=evac.elapsed;
+  }
+  const active=evac.radioAt===null?0:evac.elapsed-evac.radioAt;
+  const travel=Math.max(0,Math.min(1,(active-.26)/1.06));
+  if(unlocked && (evac.calm && evac.radioAt!==null || distance<69))evac.gate=1;
+  else if(unlocked)evac.gate=Math.max(evac.gate,travel*travel*(3-2*travel));
+  const speaker=evac.radioAt===null||distance>245||active>=4.6?-1:active<2.15?0:1;
+  evac.radio=speaker<0?'':radioLines[speaker];
+  for (let i=0;i<team.length;i++) {
+   const ally=team[i];
+   if(ally.hidden||ally.fleeing)continue;
+   if(!evac.calm && Math.hypot(ally.tx-ally.x,ally.ty-ally.y)<1 && evac.elapsed>=ally.patrolAt){
+    ally.patrolAt=evac.elapsed+2.5+i*.46;
+    const post=ally.posts[ally.nextPost];
+    if(post && clearLine(ally.x,ally.y,post.x,post.y)){
+     ally.tx=post.x;ally.ty=post.y;ally.nextPost=1-ally.nextPost;
+    }
+   }
+   ally.gesture=ally.flash>0||evac.calm||i!==speaker?'':i===0?'radio':'point';
+   if(ally.flash>0)continue;
+   const moving=Math.hypot(ally.tx-ally.x,ally.ty-ally.y)>2;
+   const goal=moving?Math.atan2(ally.ty-ally.y,ally.tx-ally.x):distance<245?
+    Math.atan2(player.y-ally.y,player.x-ally.x):evac.facing+Math.PI/2+Math.sin(evac.elapsed*.8+i)*.35;
+   const change=Math.atan2(Math.sin(goal-ally.aim),Math.cos(goal-ally.aim));
+   ally.aim+=evac.calm?change:change*Math.min(1,dt*7);
+   if(ally.anim)ally.anim.dir=G.Sprites.dirFromAngle(ally.aim);
+  }
+ }
  function clearLine(ax,ay,bx,by){
   const distance=Math.hypot(bx-ax,by-ay);
   for(let n=8;n<distance;n+=8)if(G.World.projectileBlock?.(ax+(bx-ax)*n/distance,ay+(by-ay)*n/distance,2))return false;
   return true;
  }
- function reset(map){geometry=map;team=[];arrived=false;alertTime=0;}
+ function reset(map){geometry=map;team=[];arrived=false;alertTime=0;evac=null;}
  function arrive(){
   if(!enabled||arrived||!geometry)return;
   arrived=true;alertTime=7;const exit=geometry.exit;
@@ -32,16 +84,20 @@ G.MapTrial=(()=>{
    .map(([dx,dy])=>({x:exit.x+dx,y:exit.y+dy}))
    .filter(p=>G.World.isFree(p.x,p.y,12)&&clearLine(exit.x,exit.y,p.x,p.y)&&
     (!G.Game?.player||!G.Path?.reachable||G.Path.reachable(p.x,p.y,G.Game.player)));
+  if(directed)evac=perimeter(exit);
   for(let i=0;i<2;i++){
-   const target=positions[i]||exit;
+   const posts=evac?.routes.map(row=>row[i]).filter(p=>freePost(exit,p))||[];
+   const target=posts[0]||positions[i]||exit;
    const anim=G.Sprites?.Animator?new G.Sprites.Animator(G.TrialVisuals?.mode==='16'||G.TrialVisuals?.mode==='32'?'support01':G.Content.guard.dex,1,false):null;
-   team.push({x:exit.x,y:exit.y,tx:target.x,ty:target.y,anim,wait:i*.15,flash:0,aim:-Math.PI/2,shot:null});
+   team.push({x:exit.x,y:exit.y,tx:target.x,ty:target.y,anim,wait:i*.15,flash:0,aim:-Math.PI/2,shot:null,
+    posts,nextPost:1,patrolAt:1.5+i*.42,gesture:''});
   }
   G.Audio?.sfx('rift');
  }
- function updateAllies(dt,player){
+ function updateAllies(dt,player,unlocked){
   if(!enabled||!arrived||!Number.isFinite(dt)||dt<=0)return;
   alertTime=Math.max(0,alertTime-dt);
+  if(evac)updatePerimeter(dt,player,unlocked);
   if(infinite&&team.length===2&&!team.some(a=>a.fleeing)){
    const boss=G.EnemyMgr.all().find(e=>e.boss&&!e.dimensional&&!e.dead);
    if(boss&&G.Camera?.sees?.(boss.x,boss.y,0)&&team.every(a=>clearLine(a.x,a.y,boss.x,boss.y))){team[1].fleeing=true;team[1].tx=geometry.exit.x;team[1].ty=geometry.exit.y;}
@@ -59,7 +115,7 @@ G.MapTrial=(()=>{
    if(!target||typeof target.hurt!=='function')continue;
    ally.aim=Math.atan2(target.y-ally.y,target.x-ally.x);
    if(ally.anim)ally.anim.dir=G.Sprites.dirFromAngle(ally.aim);
-   ally.shot={x:target.x,y:target.y};ally.wait=INTERVAL;ally.flash=.09;
+   ally.gesture='';ally.shot={x:target.x,y:target.y};ally.wait=INTERVAL;ally.flash=.09;
    G.Audio?.sfx('shot');
    const xp=target.xp;if(infinite)target.xp=0;
    target.hurt(infinite&&target.boss?Math.min(DAMAGE,target.hp-1):DAMAGE,'#e2f1e8',target.x-ally.x,target.y-ally.y,0);
@@ -70,6 +126,10 @@ G.MapTrial=(()=>{
  function draw(ctx,state){
   if(!enabled||!geometry||!state?.v2?.doorOpen)return;
   const {x,y}=geometry.exit,unlocked=state.v2.bossDefeated;
+  if(evac){
+   if(G.Camera?.sees?.(x,y,177)!==false)G.EvacuationArt.draw(ctx,x,y,evac.facing,evac.gate,evac.elapsed,evac.calm,unlocked);
+   return;
+  }
   ctx.save();ctx.strokeStyle=unlocked?'#dbece4':'#ec5361';ctx.fillStyle='#080d13aa';ctx.lineWidth=3;
   ctx.beginPath();ctx.ellipse(x,y,42,48,0,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.fillStyle='#172125';ctx.fillRect(x-24,y-36,48,66);ctx.strokeRect(x-24,y-36,48,66);
@@ -93,5 +153,5 @@ G.MapTrial=(()=>{
  const directed=expanded&&!practice&&!quick&&!elitePractice&&!chestPractice&&!rewardRiftPractice;
  return{directed,enabled,publicDemo,infinite,expanded,practice,elitePractice,quick,chestPractice,rewardBossPractice,rewardRiftPractice,legacyRiftAlias,duration:directed?180:300,bossAt:directed?180:240,startTime:quick?270:0,reset,arrive,updateAllies,draw,
   drawables:()=>enabled&&arrived?team.filter(a=>!a.hidden).map(a=>({x:a.x,y:a.y,draw:ctx=>drawAlly(ctx,a)})):[],
-  get allies(){return team.map(a=>({x:a.x,y:a.y,...(['16','32'].includes(G.TrialVisuals?.mode)?{dex:a.anim?.dex}:{}),...(infinite?{fleeing:!!a.fleeing,hidden:!!a.hidden}:{})}));},get alertTime(){return alertTime;}};
+  get allies(){return team.map(a=>({x:a.x,y:a.y,...(['16','32'].includes(G.TrialVisuals?.mode)?{dex:a.anim?.dex}:{}),...(infinite?{fleeing:!!a.fleeing,hidden:!!a.hidden}:{})}));},get alertTime(){return alertTime;},get radio(){return evac?.radio||'';}};
 })();

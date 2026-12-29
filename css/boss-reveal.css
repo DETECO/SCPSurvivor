@@ -1,71 +1,142 @@
-/* Safe screen margin, separate from the canvas and the input layers. */
+/* The reveal occupies the center lane, between the corner HUD and weapon controls. */
 #boss-reveal {
-  --rim: #ffc580;
-  --deep: #923e18;
-  --halo: #df722d85;
+  --rim: #ffca8a;
+  --deep: #673815;
+  --halo: #d97536af;
   position: absolute;
   z-index: 6;
-  top: max(130px, 21%);
+  top: clamp(128px, 20%, 190px);
   left: 50%;
   transform: translateX(-50%);
-  width: min(80vw, 580px);
+  width: min(87%, 590px);
   pointer-events: none;
   isolation: isolate;
 }
 #boss-reveal[hidden] { display: none; }
-#boss-reveal[data-kind="rift"] { --rim: #88e7f6; --deep: #522b91; --halo: #a650ef89; }
-#boss-reveal[data-kind="sector"] { --rim: #ffe0a4; --deep: #564532; --halo: #d8894d68; }
-.boss-reveal-image { position: relative; height: clamp(120px, 35vh, 390px); }
-.boss-reveal-image img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: contain; image-rendering: pixelated;
+#boss-reveal[data-style="scan"] { --rim: #a3eeff; --deep: #143749; --halo: #43bbd373; }
+#boss-reveal[data-style="breach"] { --rim: #e6bdff; --deep: #492a73; --halo: #a65beb9c; }
+.boss-reveal-image {
+  position: relative;
+  height: clamp(154px, 34dvh, 374px);
+  overflow: hidden;
 }
-.boss-reveal-light {
-  position: absolute; inset: -6% -12%;
-  background: radial-gradient(ellipse, var(--halo), transparent 67%);
+.boss-reveal-image > div { position: absolute; }
+.boss-reveal-back {
+  inset: 7% 2% 1%;
+  background: radial-gradient(ellipse at 50% 68%, var(--deep), #070f17e8 66%, #060a0fbd);
 }
-.boss-reveal-left, .boss-reveal-right {
-  position: absolute; inset: 2% 1% 0;
-  background: linear-gradient(107deg, transparent 8%, var(--deep) 39%, var(--rim) 51%, var(--deep) 64%, transparent 89%);
+.boss-reveal-light { inset: 7% 6% -10%; background: radial-gradient(ellipse, var(--halo), transparent 70%); }
+.boss-reveal-portrait { inset: 10% 5% 0; }
+.boss-reveal-portrait img {
+  display: block; width: 100%; height: 100%;
+  object-fit: contain; object-position: center 54%;
 }
-.boss-reveal-left {
-  clip-path: polygon(50% 0, 56% 18%, 46% 36%, 51% 54%, 38% 67%, 48% 88%, 42% 100%, 30% 87%, 34% 69%, 19% 53%, 31% 38%, 27% 23%);
+.boss-reveal-channel {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  padding: 4px 8px 3px; width: max-content; max-width: 98%;
+  background: #060e17f0; border-left: 3px solid var(--rim); color: var(--rim);
+  font: 700 clamp(9px, 1.26vw, 12px)/1.2 ui-monospace, monospace;
+  letter-spacing: .07em; white-space: nowrap;
 }
-.boss-reveal-right {
-  clip-path: polygon(50% 0, 66% 17%, 70% 32%, 84% 45%, 72% 66%, 80% 79%, 42% 100%, 52% 85%, 51% 71%, 64% 51%, 53% 37%, 61% 20%);
+.boss-reveal-frame { inset: 8% 2% 1%; }
+.boss-reveal-leaf, .boss-reveal-scan { display: none; }
+
+/* Container: thick plated shutters, broken seams and belt markings. */
+[data-style="container"] .boss-reveal-frame {
+  border: solid #65615a; border-width: 4px 8px 6px;
+  box-shadow: inset 0 0 0 2px #2b2927, inset 0 2px 0 2px #b3a17e;
+  background: repeating-linear-gradient(135deg,#191819 0 6px,#a07142 6px 12px) top / 100% 5px no-repeat;
 }
-#boss-reveal[data-kind="hungry"] .boss-reveal-left {
-  clip-path: polygon(7% 58%, 48% 42%, 51% 49%, 43% 61%, 57% 66%, 46% 75%, 13% 70%);
+[data-style="container"] .boss-reveal-leaf {
+  display: block; top: 10%; bottom: 3%; width: 47%;
+  background:
+    radial-gradient(circle, #c3a180 23%, transparent 29%) 4px 6px / 28px 28px,
+    repeating-linear-gradient(0deg, #211e1b 0 3px, #817264 3px 5px, #5e564d 5px 21px, #4f4740 21px 24px);
+  box-shadow: inset 0 0 0 7px #302a25, inset 0 0 0 8px #7a6957;
 }
-#boss-reveal[data-kind="hungry"] .boss-reveal-right {
-  clip-path: polygon(46% 44%, 96% 57%, 89% 70%, 52% 75%, 58% 65%, 42% 58%, 53% 54%);
+.boss-reveal-leaf.left {
+  left: 3%; transform-origin: left center;
+  clip-path: polygon(0 0,97% 0,100% 15%,94% 27%,100% 40%,95% 59%,99% 73%,95% 85%,98% 100%,0 100%);
 }
+.boss-reveal-leaf.right {
+  right: 3%; transform-origin: right center;
+  clip-path: polygon(3% 0,100% 0,100% 100%,2% 100%,0 84%,6% 71%,1% 56%,5% 39%,0 25%,5% 14%);
+}
+
+/* Custodio: receiver frame with a grid and moving scan head. */
+[data-style="scan"] .boss-reveal-back {
+  background:
+    repeating-linear-gradient(0deg,transparent 0 20px,#47849635 20px 21px),
+    repeating-linear-gradient(90deg,transparent 0 20px,#47849635 20px 21px),
+    radial-gradient(ellipse,#153d51f0,#071420e8);
+  clip-path: polygon(6% 0,94% 0,100% 9%,100% 87%,94% 100%,6% 100%,0 91%,0 11%);
+}
+[data-style="scan"] .boss-reveal-frame {
+  background:
+    linear-gradient(var(--rim),var(--rim)) 13px 9px / 18px 2px no-repeat,
+    linear-gradient(var(--rim),var(--rim)) 13px 9px / 2px 18px no-repeat,
+    linear-gradient(var(--rim),var(--rim)) calc(100% - 13px) calc(100% - 9px) / 18px 2px no-repeat,
+    linear-gradient(var(--rim),var(--rim)) calc(100% - 13px) calc(100% - 9px) / 2px 18px no-repeat;
+  border-block: 1px solid #78bed7ba;
+}
+[data-style="scan"] .boss-reveal-scan {
+  display: block; inset: 9% 6% auto; height: 3%;
+  border-bottom: 2px solid #b9f9f9;
+  background: linear-gradient(transparent,#71e5f070);
+}
+[data-style="scan"] .boss-reveal-portrait { inset-block: 13% 4%; }
+
+/* Rift: offset contour layers, violet volume and cyan fracture edges. */
+[data-style="breach"] {
+  --cut: polygon(47% 0,60% 8%,64% 22%,81% 30%,88% 45%,100% 58%,88% 74%,79% 90%,53% 100%,37% 91%,28% 77%,9% 64%,0 47%,15% 34%,26% 25%,32% 13%);
+}
+[data-style="breach"] .boss-reveal-back {
+  inset: 5% 9% 1%; clip-path: var(--cut);
+  background: radial-gradient(ellipse at 54% 57%,#3d436c,#27163f 44%,#77dbe0 93%);
+}
+[data-style="breach"] .boss-reveal-frame {
+  inset: 5% 7% 0%; clip-path: var(--cut);
+  background: linear-gradient(117deg,#7cf2e9 0 1%,transparent 16% 86%,#ba72e9 96%);
+}
+[data-style="breach"] .boss-reveal-portrait { inset: 11% 5% 1%; }
+[data-style="breach"] .boss-reveal-leaf {
+  display: block; top: 20%; width: 40%; height: 63%; opacity: .74;
+  background: linear-gradient(135deg,transparent,#8adce8 40%,#754bc8 70%,transparent);
+}
+[data-style="breach"] .boss-reveal-leaf.left { clip-path: polygon(68% 0,75% 22%,40% 31%,32% 62%,4% 74%,25% 60%,31% 28%); }
+[data-style="breach"] .boss-reveal-leaf.right { clip-path: polygon(60% 26%,74% 49%,94% 57%,78% 64%,60% 49%,52% 21%,12% 4%); }
 .boss-reveal-image i {
-  position: absolute; top: 54%; left: 49%;
-  height: 3px; width: 6px; transform: rotate(34deg);
-  background: var(--rim); box-shadow: 0 0 6px var(--halo);
+  position: absolute; top: 50%; left: 49%; width: 6px; height: 3px;
+  background: var(--rim); opacity: 0;
 }
 .boss-reveal-image i:nth-of-type(2n) { width: 4px; height: 5px; background: var(--deep); }
 .boss-reveal-banner {
-  padding: 10px 10px 9px; border-bottom: 2px solid var(--rim);
-  background: linear-gradient(104deg, #100e16fa, #1d1425f5 86%, #211722d9);
-  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 7px);
+  position: relative;
+  width: min(100%, 500px); margin: -1% auto 0;
+  padding: 11px 12px 9px;
+  background: linear-gradient(105deg,#070e17fc,#111824fa 86%,#11121af0);
+  border-block: 1px solid var(--rim);
+  clip-path: polygon(9px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 9px);
   text-align: center;
 }
 .boss-reveal-banner small {
-  display: block; margin-bottom: 4px; color: var(--rim);
-  font: 700 clamp(9px, 1.5vw, 13px)/1.18 ui-monospace, monospace; text-transform: uppercase;
-  letter-spacing: .05em;
+  display: block; margin-top: 5px; color: var(--rim);
+  font: 700 clamp(10px,1.55vw,14px)/1.2 ui-monospace,monospace;
+  text-transform: uppercase; letter-spacing: .08em;
 }
 .boss-reveal-banner strong {
-  display: block; color: #fff3dc;
-  font-size: clamp(25px, 7vw, 58px); line-height: 1.04; text-wrap: balance;
+  display: block; color: #fff5e4;
+  font: 900 clamp(30px,8.5vw,62px)/.99 system-ui,sans-serif;
+  letter-spacing: -.026em; text-transform: uppercase; text-wrap: balance;
 }
-#boss-reveal[data-calm] :is(.boss-reveal-light,.boss-reveal-left,.boss-reveal-right,i) { display: none; }
-#boss-reveal[data-calm] .boss-reveal-image { height: min(22vh, 190px); }
+#boss-reveal[data-calm] :is(.boss-reveal-leaf,.boss-reveal-scan,i) { display: none; }
 @media (orientation: landscape) and (max-height: 550px) {
-  #boss-reveal { top: max(83px, 23%); width: min(62vw, 500px); }
-  .boss-reveal-image { height: clamp(80px, 33vh, 175px); }
-  .boss-reveal-banner { padding: 7px 10px; }
-  .boss-reveal-banner strong { font-size: clamp(22px, 4.5vh, 34px); }
+  #boss-reveal { top: clamp(91px,24%,118px); width: min(58%,460px); }
+  .boss-reveal-image { height: clamp(100px,35dvh,178px); }
+  .boss-reveal-banner { padding: 7px 8px 6px; }
+  .boss-reveal-banner strong { font-size: clamp(23px,7dvh,38px); }
+}
+@media (max-height: 350px) {
+  #boss-reveal { top: 73px; }
+  .boss-reveal-image { height: 36dvh; }
 }

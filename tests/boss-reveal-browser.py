@@ -47,12 +47,20 @@ def capture(page, prefix, title, classification):
     expect(reveal.locator("small")).to_contain_text(classification)
     page.wait_for_function("() => document.querySelector('#boss-reveal img')?.naturalWidth >= 280")
     assert reveal.evaluate("(element) => getComputedStyle(element).pointerEvents === 'none'")
-    for name, advance in [("entrada", .20), ("aparicion", .63), ("rotulo", .95), ("salida", 1.26)]:
+    for name, advance in [("entrada", .42), ("aparicion", .58), ("rotulo", .72), ("titulo-sostenido", 1.28), ("salida", .31)]:
         page.evaluate("dt => {revealStep(dt);G.BossReveal.render(true);}", advance)
         assert page.locator("#btn-technical-pause").is_visible()
         assert page.locator("#field-weapons").is_visible()
+        if name in ("rotulo","titulo-sostenido"):
+            assert reveal.locator(".boss-reveal-banner").evaluate("n=>Number(getComputedStyle(n).opacity)") == 1
+            assert reveal.evaluate("""n=>{
+                const title=n.querySelector('strong').getBoundingClientRect();
+                const controls=document.querySelector('#field-weapons').getBoundingClientRect();
+                const pause=document.querySelector('#btn-technical-pause').getBoundingClientRect();
+                return title.top>pause.bottom&&title.bottom<controls.top;
+            }""")
         page.screenshot(path=str(OUT / f"{prefix}-{name}.png"), scale="device")
-    page.evaluate("() => {revealStep(.30);G.BossReveal.render(true);}")
+    page.evaluate("() => {revealStep(.40);G.BossReveal.render(true);}")
     expect(reveal).to_be_hidden()
 
 
@@ -78,13 +86,14 @@ def hungry(browser, base):
     page.evaluate("() => revealStep(2)")
     page.locator("#btn-technical-resume").click()
     expect(page.locator(VIEW)).to_be_visible()
+    expect(page.locator(VIEW)).to_have_attribute("data-style","container")
     capture(page, "movil-hambriento", "Hambriento", "Amenaza de suministros")
     assert not errors, errors
     page.close()
 
 
 def dimensional(browser, base):
-    page = browser.new_page(viewport={"width":1440,"height":900})
+    page = browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
     errors = start(page, base + "?prueba=combate-v2&ensayo=grietas&grado=D5&apoyo=no")
     page.evaluate("""() => {
         const { x,y }=G.RiftExpedition.state.portal;
@@ -94,7 +103,13 @@ def dimensional(browser, base):
     page.wait_for_function("() => G.RiftExpedition.state.status === 'combat'")
     enemy = "() => G.EnemyMgr.all().find(e=>e.dimensional)"
     assert page.evaluate(f"() => {{const boss=({enemy})();return G.BossReveal.holds(boss)&&boss.pt===1;}}")
-    capture(page, "escritorio-huesped", "Huésped de Cuarentena", "D5 · Brecha anómala")
+    expect(page.locator(VIEW)).to_have_attribute("data-style","breach")
+    assert page.evaluate("""() => {
+        const t=G.RiftExpedition.state.time,h=G.Game.player.hp;
+        G.Expedition.update(1);
+        return G.RiftExpedition.state.time===t&&G.Game.player.hp===h;
+    }""")
+    capture(page, "movil-huesped", "Huésped de Cuarentena", "D5 · Brecha anómala")
     assert page.evaluate(f"() => !G.BossReveal.holds(({enemy})())")
     assert not errors, errors
     page.close()
@@ -114,9 +129,65 @@ def reduced_motion(browser, base):
     boss = page.evaluate("() => ({cap:G.Expedition.enemyCap, time:G.Expedition.state.v2.mapTime})")
     assert boss == {"cap":80,"time":180}, boss
     page.screenshot(path=str(OUT / "horizontal-custodio-movimiento-reducido.png"))
-    page.evaluate("() => revealStep(3.3)")
+    page.evaluate("() => revealStep(3.65)")
     expect(reveal).to_be_hidden()
     assert not errors, errors
+    page.close()
+
+
+def sector_and_perimeter(browser, base):
+    page = browser.new_page(viewport={"width":390,"height":844},has_touch=True,is_mobile=True)
+    errors = start(page,base)
+    page.evaluate("() => G.Expedition.update(180 - G.Expedition.state.v2.mapTime)")
+    reveal=page.locator(VIEW)
+    expect(reveal).to_have_attribute("data-style","scan")
+    assert page.evaluate("""() => {
+        const e=G.Expedition,p=G.Game.player;
+        const t=e.state.v2.mapTime,x=p.x,y=p.y;
+        G.Expedition.update(.8);
+        return e.state.v2.mapTime===t&&p.x===x&&p.y===y&&e.enemyCap===80&&!e.state.v2.doorOpen;
+    }""")
+    capture(page,"movil-custodio","Custodio","Jefe de sector")
+    page.evaluate("""() => {
+        const e=G.Expedition, boss=G.EnemyMgr.all().find(enemy=>enemy.boss);
+        boss.hurt(99999);
+        e.update(.016);
+        G.EnemyMgr.clear();
+    }""")
+    assert page.evaluate("()=>G.Expedition.state.v2.doorOpen&&G.MapTrial.allies.length===2&&!G.MapTrial.radio")
+    page.evaluate("""() => {
+        const {exit}=G.Expedition.state,p=G.Game.player;
+        const point=[[0,145],[145,0],[-145,0],[0,-145],[0,90],[90,0],[-90,0],[0,-90]]
+          .map(([dx,dy])=>({x:exit.x+dx,y:exit.y+dy}))
+          .find(p=>G.World.isFree(p.x,p.y,18)&&G.Path.reachable(p.x,p.y,G.Game.player));
+        if(!point)throw Error('No accessible perimeter approach');
+        Object.assign(p,point,{_px:point.x,_py:point.y});
+        Object.assign(G.Camera,point);
+    }""")
+    expect(page.locator('#map-alert')).to_contain_text('Balizas activas')
+    page.screenshot(path=str(OUT / "movil-perimetro-llegada.png"))
+    first=page.evaluate("()=>G.MapTrial.allies")
+    page.wait_for_timeout(1020)
+    second=page.evaluate("()=>G.MapTrial.allies")
+    assert first!=second, (first,second)
+    page.screenshot(path=str(OUT / "movil-perimetro-apertura.png"))
+    expect(page.locator('#map-alert')).to_contain_text('Perímetro despejado')
+    page.screenshot(path=str(OUT / "movil-perimetro-paso.png"))
+    page.evaluate("""() => {
+        const {exit}=G.Expedition.state,p=G.Game.player;
+        Object.assign(p,exit,{_px:exit.x,_py:exit.y});
+    }""")
+    assert page.evaluate("""() => {
+        const expedition=G.Expedition;
+        for(let i=0;i<12 && expedition.state.sector===1;i++){
+            if(expedition.phase==='armament')G.ArmamentRewards.choose(G.ArmamentRewards.state.pending.models[0]);
+            else if(expedition.phase==='levelup')expedition.choose(0);
+            else expedition.update(1/60);
+        }
+        return expedition.state.sector===2;
+    }"""), page.evaluate("()=>({phase:G.Expedition.phase,sector:G.Expedition.state.sector})")
+    assert page.evaluate("()=>G.MapTrial.allies.length===0&&!G.MapTrial.radio")
+    assert not errors,errors
     page.close()
 
 
@@ -130,10 +201,11 @@ def main():
             hungry(browser, base)
             dimensional(browser, base)
             reduced_motion(browser, base)
+            sector_and_perimeter(browser, base)
             browser.close()
         server.shutdown()
     print(json.dumps({"status":"PASS","cases":["Hambriento, móvil y pausa",
-            "Huésped, escritorio y protección de inicio","Custodio, horizontal y movimiento reducido"]},
+            "Huésped, móvil y protección de inicio","Custodio, horizontal y movimiento reducido", "Custodio y perímetro, móvil y cruce a M02"]},
             ensure_ascii=False))
 
 

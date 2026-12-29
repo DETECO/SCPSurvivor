@@ -390,7 +390,7 @@ G.Expedition = (() => {
       while(spawnClock>=1){if(!spawnOne()){spawnClock=0;break;}spawnClock--;}
     }
     G.Path.update(dt,[pl]);G.EnemyMgr.update(dt,[pl]);G.Projectiles.update(dt,pl,G.EnemyMgr.all());
-    G.Combat.resolve(dt,pl,elapsed);G.RiftCompanion?.update(dt,pl);G.RiftCompanion?.receiveDamage?.();G.MapTrial.updateAllies?.(dt,pl);G.Pickups.update(dt,pl,collect);
+    G.Combat.resolve(dt,pl,elapsed);G.RiftCompanion?.update(dt,pl);G.RiftCompanion?.receiveDamage?.();G.MapTrial.updateAllies?.(dt,pl,bossDefeated);G.Pickups.update(dt,pl,collect);
     if(pl.dead||pl.hp<=0){finish('death');return;}
     trialVictory();trialRiftVictory();eliteVictory();promptUpgrade();if(phase==='levelup')return;
     G.ExplorationChests?.tick(dt,mapTime,pl);

@@ -134,12 +134,14 @@ G.PersonajesArt=(()=>{
   const lamp=lampPoint(w.model,g),s=56/a.n*(pl.anim.scale??1);
   return {x:pl.x+(lamp.x-a.n/2)*s,y:pl.y+(lamp.y-(a.n-1))*s,aim:g.wa};
  }
- function armed(ctx,a,p,img,w,angle,index,count,actor){
+ function armed(ctx,a,p,img,w,angle,index,count,actor,gesture){
   const {origin,n,wa,hands,art,approved,pivot,scale,hand,fallbackLength,fallbackY}=weaponGeometry(a,p,w,angle,index,count);
   const particles=G.WeaponParticles;
   const nx=-Math.sin(p.aim),ny=Math.cos(p.aim),half=a.cat.rig?.shoulderHalf??.18,shoulders=[{x:n/2+nx*n*half,y:p.shoulderY+ny*n*.08},{x:n/2-nx*n*half,y:p.shoulderY-ny*n*.08}];
   if((w.model==='baton'||approved&&!approved.support)&&count===1)hands[1]={x:shoulders[1].x,y:p.top+p.torso.h+n*.12};
   if(actor)G.SoldadosS1?.shoulders(actor,p,shoulders);
+  if(gesture==='radio')hands[1]={x:shoulders[1].x-nx*n*.035,y:p.top+p.torso.h*.14};
+  if(gesture==='point')hands[1]={x:shoulders[1].x+Math.cos(wa)*n*.34,y:shoulders[1].y+Math.sin(wa)*n*.16};
   const paintHand=h=>source(ctx,img,a.cat.parts[53],h.x,h.y,Math.max(2,Math.round(n*.1)),Math.max(2,Math.round(n*.1)),wa);
   const limbs=count===2?[index]:[1,0];for(const i of limbs){limb(ctx,a,img,shoulders[i],hands[count===2?0:i],i?-1:1,wa);if(i===1&&count===1)paintHand(hands[1]);}
   if(approved)art.draw(ctx,approved,particles&&origin?0:w.flash);
@@ -178,9 +180,9 @@ G.PersonajesArt=(()=>{
   if(ally.incapacitated){const b=a.cat.parts[56+G.Sprites.dirFromAngle(ally.aim||0)];at(ctx,a,ally.anim,ally.x,ally.y,{},img=>source(ctx,img,b,a.n/2,a.n-1-b.h/2));return true;}
   const actor={aim:ally.aim,walking:ally.anim.cur==='Walk',moveAngle:Math.atan2(ally.ty-ally.y,ally.tx-ally.x)},p=pose(a,actor,ally.anim),w={model:ally.weapon?.model||'pistol',flash:ally.flash,reload:ally.reload};
   at(ctx,a,ally.anim,ally.x,ally.y,{},img=>{
-   if(Math.sin(p.aim)<0)armed(ctx,a,p,img,w,p.aim,0,1);
+   if(Math.sin(p.aim)<0)armed(ctx,a,p,img,w,p.aim,0,1,null,ally.gesture);
    if(survivor)survivor(ctx,p,ally);else body(ctx,a,p,img);
-   if(Math.sin(p.aim)>=0)armed(ctx,a,p,img,w,p.aim,0,1);
+   if(Math.sin(p.aim)>=0)armed(ctx,a,p,img,w,p.aim,0,1,null,ally.gesture);
   });
   return true;
  }

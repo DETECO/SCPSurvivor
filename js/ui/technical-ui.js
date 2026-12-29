@@ -234,8 +234,10 @@ G.TechnicalUI = (() => {
       if(eliteTarget) goal='ÉLITE DE PRÁCTICA · derrótalo para obtener un cofre de armamento';
       el('map-locator').hidden=!canShow;
       text('map-locator', goal+(target?` · ${arrow} ${Math.ceil(Math.hypot(tx,ty))} u`:''));
-      el('map-alert').hidden=!canShow||!(G.MapTrial.alertTime>0);
-      text('map-alert', '¡Equipo de la Fundación! «¡Por aquí, te cubrimos!» · '+(v.bossDefeated?'Cruza la puerta.':'Termina con el jefe para avanzar.'));
+      const radio=G.MapTrial.directed?G.MapTrial.radio:G.MapTrial.alertTime>0?
+        '¡Equipo de la Fundación! «¡Por aquí, te cubrimos!» · '+(v.bossDefeated?'Cruza la puerta.':'Termina con el jefe para avanzar.'):'';
+      el('map-alert').hidden=!canShow||!radio;
+      text('map-alert',radio);
       text('field-status', `Mapa ${s.sector} · Vida ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)} · Nivel ${player.level} · XP ${Math.floor(player.xp)}/${player.xpNext}${s.pending?` · ${s.pending} por mejorar`:''}${s.phase==='levelup'?' · '+captions.levelup:s.phase==='armament'?' · '+captions.armament:''}`);
       const chests=G.ExplorationChests?.state;
       el('chest-status').hidden=!canShow||!chests;
