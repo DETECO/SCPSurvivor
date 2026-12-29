@@ -35,7 +35,7 @@ G.ArsenalAttacks = (() => {
     return end;
   }
   function explode(p) {
-    if(p._exploded)return;p._exploded=true;
+    if(p._exploded)return;p._exploded=true;G.Audio?.sfx?.('explosion');
     const origin={x:p.x,y:p.y},list=targets(origin,p.blastRadius).slice(0,p.maxTargets);
     for(const enemy of list)damage(p.owner,enemy,p.dmg,p.color);
     damageProps(origin,p.blastRadius,p.dmg,p.color);
@@ -95,9 +95,9 @@ G.ArsenalAttacks = (() => {
         if(!p)throw Error('Projectile spawn failed');
       }
     }
-    if(!e.ammoFree){copy.ammo--;if(copy.ammo<=0){copy.reload=e.reloadTime;copy.reloadTime=e.reloadTime;}}
+    if(!e.ammoFree){copy.ammo--;if(copy.ammo<=0){copy.reload=e.reloadTime;copy.reloadTime=e.reloadTime;G.Audio?.sfx?.('reload');}}
     G.FX?.px?.(muzzle?.x??pl.x+Math.cos(aim)*12,muzzle?.y??worldY+Math.sin(aim)*12,G.PlayableArsenal.tiers[e.tier],{life:.1,size:1});
-    finish(copy,e);G.Audio?.sfx?.('shot',{kind:e.attack==='melee'?'melee':'projectile',type:'normal'});return true;
+    finish(copy,e);G.Audio?.sfx?.('shot',{kind:e.attack==='melee'?'melee':'projectile',type:'normal',model:copy.model});return true;
   }
   function tick(copy,dt,pl,e) {
     for(const key of ['pendingProjection','pendingExtra']){
@@ -111,7 +111,7 @@ G.ArsenalAttacks = (() => {
         visualBeam(pl,G.PersonajesArt?.muzzle?.(pl,copy,event.aim),event.aim,beamLength(pl,event.aim,event.range,list.at(-1)),3,e.color,{pal:'ice',life:.12});
       }else {
         copy._shotAim=event.aim;copy.flash=.16;pl.attackFace=.25;
-        G.Audio?.sfx?.('shot',{kind:'projectile',type:'normal'});
+        G.Audio?.sfx?.('shot',{kind:'projectile',type:'normal',model:copy.model});
         G.Projectiles.spawn({visualMuzzle:G.PersonajesArt?.muzzle?.(pl,copy,event.aim),visualRange:e.range,x:pl.x,y:pl.y,vx:Math.cos(event.aim)*e.speed,vy:Math.sin(event.aim)*e.speed,dmg:event.damage,r:2,life:e.range/e.speed,pierce:0,hits:new Set(),friendly:true,fieldWeapon:true,color:e.color,owner:pl,arsenalKind:'bullet',arsenalTier:e.tier,arsenalLevel:e.level});
       }
     }

@@ -54,7 +54,7 @@ function uiFixture(){
  const f=fixture(),all=[],navigations=[];
  class Node {
   constructor(tag){this.tagName=tag.toUpperCase();this.children=[];this.attributes={};this.listeners={};this.style={setProperty(){}};this.classList={toggle(){}};this.textContent='';this.value='';this.disabled=false;this.hidden=false;all.push(this);}
-  append(...kids){this.children.push(...kids);}
+  append(...kids){for(const kid of kids){if(kid.parent)kid.parent.children=kid.parent.children.filter(x=>x!==kid);kid.parent=this;this.children.push(kid);}}
   replaceChildren(...kids){this.children=kids;}
   get lastChild(){return this.children.at(-1);}
   setAttribute(k,v){this.attributes[k]=v;}
@@ -69,14 +69,19 @@ function uiFixture(){
   click(){if(!this.disabled)this.onclick?.();}
  }
  const root=new Node('section'),panel=new Node('div');panel.className='operations-settings-display';root.append(panel);
- f.context.document={createElement:t=>new Node(t)};
+ const paused=new Node('section'),pausePanel=new Node('div'),mount=new Node('div'),pauseTarget=new Node('div'),pauseButton=new Node('button');
+ pausePanel.className='panel';pauseTarget.className='operations-settings-display';mount.hidden=true;
+ paused.append(pausePanel,mount);mount.append(pauseTarget);
+ const ids={'technical-pause':paused,'f1-pause-host':mount,'btn-technical-settings':pauseButton};
+ f.context.document={createElement:t=>new Node(t),getElementById:id=>ids[id]};
+ f.G.Game={state:'paused'};
  f.context.URL=URL;f.context.window={location:{href:'https://example.invalid/?prueba=combate-v2',assign:u=>navigations.push(u)},addEventListener(){}};
  f.G.TrialVisuals={mode:'32'};
  f.G.ArchivoLive={preview(){}};
  f.G.OperationsMenu={showScreen(){}};
  run('ui/archivo-settings',f.context);f.G.ArchivoSettings.init(root);f.G.ArchivoSettings.open();
  const find=sel=>root.querySelector(sel),btn=text=>{function walk(n){return n.tagName==='BUTTON'&&n.textContent===text?n:n.children.map(walk).find(Boolean)}return walk(root);};
- return {...f,root,find,btn,navigations,dialog:find('.f1-dialog')};
+ return {...f,root,find,btn,navigations,paused,pausePanel,mount,pauseTarget,pauseButton,dialog:find('.f1-dialog')};
 }
 test('terminal UI: dirty exit warning, stay/escape, discard, save and restoration on reopen',()=>{
  const f=uiFixture(),ui=f.G.ArchivoSettings;let exited=0;
@@ -97,4 +102,29 @@ test('terminal UI: audio is previewed and canceled, resolution reload cannot pre
  f.find('#f1-tab-graphics').click();const resolution=f.find('#f1-resolution');resolution.value='16';resolution.fire('change');assert.equal(f.navigations.length,0);
  f.storage.fail=true;f.btn('Guardar cambios').click();assert.equal(f.navigations.length,0);assert.match(f.find('.f1-status').textContent,/No se pudo guardar/);
  f.storage.fail=false;f.btn('Guardar cambios').click();assert.equal(f.navigations.length,1);assert.match(f.navigations[0],/graficos=16/);assert.equal(f.G.Preferences.snapshot().resolution,'16');
+});
+
+test('pause uses same Terminal, no reload, shared values and explicit return without resume',()=>{
+ const f=uiFixture(),ui=f.G.ArchivoSettings,shell=f.find('.f1-terminal');
+ f.G.TrialVisuals.mode='16';
+ assert.equal(ui.openPause(),true);assert.equal(f.pauseTarget.querySelector('.f1-terminal'),shell);
+ assert.equal(f.find('.f1-terminal'),null);assert.equal(f.pausePanel.hidden,true);assert.equal(f.mount.hidden,false);
+ const resolution=f.pauseTarget.querySelector('#f1-resolution');assert.equal(resolution.disabled,true);
+ resolution.value='32';resolution.fire('change');
+ const findText=(n,t)=>n.tagName==='BUTTON'&&n.textContent===t?n:n.children.map(c=>findText(c,t)).find(Boolean);
+ findText(shell,'Restablecer').click();
+ assert.equal(f.pauseTarget.querySelector('#f1-resolution').value,'16');
+ const sticker=f.pauseTarget.querySelector('#f1-sticker');sticker.checked=true;sticker.fire('change');
+ findText(shell,'Guardar cambios').click();assert.equal(f.G.Settings.get('sticker'),true);assert.equal(f.navigations.length,0);
+ assert.equal(ui.requestPauseExit(),true);assert.equal(f.G.Game.state,'paused');assert.equal(f.mount.hidden,true);assert.equal(f.pausePanel.hidden,false);
+ assert.equal(f.find('.f1-terminal'),shell);ui.open();assert.equal(f.find('#f1-sticker').checked,true);
+});
+test('pause dirty exit confirms, forced state change abandons audio preview and restores shell',()=>{
+ const f=uiFixture(),ui=f.G.ArchivoSettings,shell=f.find('.f1-terminal');
+ assert.equal(ui.openPause(),true);f.pauseTarget.querySelector('#f1-tab-sound').click();
+ const music=f.pauseTarget.querySelector('#f1-music');music.value=5;music.fire('input');assert.equal(f.G.Audio.settings.music,.05);
+ assert.equal(ui.requestPauseExit(),true);assert.equal(f.dialog.open,true);assert.equal(f.mount.hidden,false);assert.equal(f.G.Game.state,'paused');
+ ui.pauseState('playing');assert.equal(f.dialog.open,false);assert.equal(f.G.Audio.settings.music,.55);assert.equal(f.writes.length,0);
+ assert.equal(f.find('.f1-terminal'),shell);assert.equal(f.mount.hidden,true);
+ f.G.Game.state='playing';assert.equal(ui.openPause(),false);
 });

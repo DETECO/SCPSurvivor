@@ -146,6 +146,7 @@ G.TechnicalUI = (() => {
     el('btn-technical-start').onclick = start;
     el('btn-technical-pause').onclick = () => G.Game.togglePause();
     el('btn-technical-resume').onclick = () => G.Game.togglePause();
+    el('btn-technical-settings').onclick = () => G.ArchivoSettings?.openPause();
     el('btn-technical-menu').onclick = () => G.Game.toUI();
     el('btn-ability').onclick = ability;
     el('btn-field-weapon-0').onclick = () => switchWeapon(0);
@@ -177,6 +178,7 @@ G.TechnicalUI = (() => {
       if(value==='ui')G.Audio?.music('village');
       else if(value==='playing'&&G.Audio&&(!G.Audio.track||G.Audio.track==='village'))G.Audio.music(null);
     }
+    G.ArchivoSettings?.pauseState?.(value);
     document.body.dataset.technicalState = value;G.RiftUI?.hide();
     if(el('art-resource-status'))el('art-resource-status').hidden=true;
     G.ExpandedUI.state(value);G.CornerHUD?.state(value);

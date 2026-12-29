@@ -13,7 +13,8 @@ G.Audio = (() => {
   const KEY = 'scp-survivor.audio';
   const MENU_TRACK = 'village';
   const MENU_TRACK_URL = 'assets/audio/menu/presencia-en-la-oscuridad-loop-60s-v1.wav';
-  let ctx = null, master, outNode, musicBus, sfxBus, reverb, wet;
+  const MENU_PACK_URL = MENU_TRACK_URL.replace('.wav','.scpd');
+  let ctx = null, master, outNode, musicBus, sfxBus, reverb, wet, field;
   let settings = { music: 0.55, sfx: 0.7, muted: false };
   try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* nada */ }
   function adopt(values){for(const k of ['music','sfx','muted'])if(k in values)settings[k]=values[k];}
@@ -37,6 +38,7 @@ G.Audio = (() => {
 
     musicBus = ctx.createGain(); sfxBus = ctx.createGain();
     musicBus.connect(master); sfxBus.connect(master);
+    field=G.AudioField?.create(ctx,sfxBus);
 
     // Reverb: respuesta al impulso generada (ruido que se apaga en 1,8 s).
     // Se rellena un momento después, a trozos: hacerlo de golpe bloqueaba la
@@ -64,6 +66,7 @@ G.Audio = (() => {
 
   function unlock() {
     if (!init()) return;
+    field?.warm?.(()=>!settings.muted&&settings.sfx>0&&(!G.Game||G.Game.state==='ui'));
     // 'suspended' o 'interrupted' (iPhone al volver de otra app): se reanuda.
     if (ctx.state !== 'running') ctx.resume().catch(() => {});
     if (wanted === MENU_TRACK) startMenuTrack();
@@ -99,7 +102,9 @@ G.Audio = (() => {
   }
   function archiveCue(id){
     if(!ctx||!buttons||settings.muted)return;
-    const bus=['click','select'].includes(id)?buttons:ambience;
+    const isUI=['click','select','back','confirm','error','gachaScan','gachaOpen','gachaCommon','gachaRare','gachaEpic'].includes(id);
+    const bus=isUI?buttons:ambience;
+    try{if((isUI||id==='radio')&&field?.play(id,{bus,volume:.29}))return;}catch(e){/* preserve legacy cues */}
     function burst(freq,dur,vol,delay=0,q=1){
       const t=ctx.currentTime+delay;
       noise(t,dur,filt('bandpass',freq,q,gainEnv(bus,t,.005,vol,dur*.37,dur*.55)));
@@ -125,6 +130,7 @@ G.Audio = (() => {
     musicBus.gain.setTargetAtTime(settings.muted ? 0 : settings.music * 0.7, t, 0.05);
     // Los efectos se generan bajitos: ×2,4 los pone a la par de la música (medido).
     sfxBus.gain.setTargetAtTime(settings.muted ? 0 : settings.sfx * 2.4, t, 0.05);
+    if (wanted === MENU_TRACK && !current && !settings.muted && settings.music > 0) startMenuTrack();
   }
 
   function previewPreferences(values){adopt(values);applyVolumes();}
@@ -377,14 +383,16 @@ G.Audio = (() => {
     // Shared in-flight promise and decoded PCM survive navigation. Retry if
     // network/decode fails. The native WebAudio loop needs no JS timer or seek.
     if (!menuLoopPromise) {
-      menuLoopPromise = fetch(MENU_TRACK_URL).then(response => {
+      const fetchBytes = url => fetch(url).then(response => {
         if (!response.ok) throw new Error('Menu audio unavailable');
         return response.arrayBuffer();
-      }).then(data => new Promise((resolve, reject) => {
-        // Support Safari implementations that use callbacks.
-        const pending = ctx.decodeAudioData(data, resolve, reject);
-        pending?.then(resolve, reject);
-      })).then(prepareMenuLoop).catch(error => {
+      });
+      const wav = () => fetchBytes(MENU_TRACK_URL).then(data => new Promise((resolve,reject) => {
+        const pending = ctx.decodeAudioData(data,resolve,reject);
+        pending?.then(resolve,reject);
+      }));
+      const packed = G.AudioPack?.supported?.() ? fetchBytes(MENU_PACK_URL).then(data => G.AudioPack.decode(ctx,data)).catch(wav) : wav();
+      menuLoopPromise = packed.then(prepareMenuLoop).catch(error => {
         menuLoopPromise = null;
         throw error;
       });
@@ -418,7 +426,7 @@ G.Audio = (() => {
   }
 
   function startMenuTrack() {
-    if (!ctx || current?.kind === 'menu') return;
+    if (!ctx || current?.kind === 'menu' || settings.muted || settings.music <= 0) return;
     if (current) stopCurrent(true);
     const state = current = { name: MENU_TRACK, kind: 'menu', source: null };
     ensureMenuLoop().then(loop => {
@@ -612,6 +620,7 @@ G.Audio = (() => {
 
   function sfx(name, opts) {
     if (!ctx || settings.muted || settings.sfx <= 0 || ctx.state !== 'running') return;
+    try { if(field?.play(name,opts||{})) return; } catch(e) { /* fall back to the known legacy effect */ }
     const fn = SFX[name];
     if (!fn) return;
     const now = performance.now();
@@ -657,8 +666,12 @@ G.Audio = (() => {
     return d.stream;
   }
 
+  function scene(options){
+    if(!field)return;
+    try{field.scene({...options,active:options.active&&!settings.muted&&settings.sfx>0});}catch(e){/* sound cannot interrupt gameplay */}
+  }
   return {
-    archiveMix, archiveRain, archiveCue, music, sfx, setVolume, toggleMute, previewPreferences, unlock, debugMeter, debugStream,
+    archiveMix, archiveRain, archiveCue, music, sfx, scene, setVolume, toggleMute, previewPreferences, unlock, debugMeter, debugStream,
     /** ¿Ya puede sonar? (el navegador sólo deja tras tocar algo, salvo excepciones) */
     canPlay() { return !!ctx && ctx.state === 'running'; },
     get settings() { return settings; },

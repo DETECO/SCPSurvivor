@@ -5,7 +5,8 @@ const css = fs.readFileSync('css/archivo-paneles.css','utf8');
 const base = fs.readFileSync('css/technical.css','utf8');
 const hotfix = css.slice(css.indexOf('/* F1 responsive hotfix'));
 const block = selector => {
-  const start = hotfix.indexOf(selector + ' {');
+  let start = hotfix.indexOf(selector + ' {');
+  if(start<0) start=hotfix.indexOf(selector.replace('#operations-menu',':is(#operations-menu,#technical-pause)')+' {');
   assert.ok(start >= 0, selector);
   return hotfix.slice(start, hotfix.indexOf('}', start));
 };
@@ -47,7 +48,9 @@ test('conservative geometry budget: portrait and landscape, safe area and Safari
     console.log(`budget ${v.w}x${v.h}: tab ${tabWidth}px, scroll body >= ${bodyBudget}px (estimated)`);
   }
 });
-test('source and built HTML invalidate old stylesheet cache without changing script bundle', () => {
-  for (const name of ['dev.html','index.html']) assert.match(fs.readFileSync(name,'utf8'),/archivo-paneles\.css\?v=6/);
-  assert.match(fs.readFileSync('index.html','utf8'),/app\.min\.js\?v=ff9ea47f97/);
+test('source and built HTML invalidate old stylesheet cache and identify the compiled bundle', () => {
+  for (const name of ['dev.html','index.html']) assert.match(fs.readFileSync(name,'utf8'),/archivo-paneles\.css\?v=7/);
+  assert.match(fs.readFileSync('index.html','utf8'),/app\.min\.js\?v=[0-9a-f]{10}/);
 });
+
+test('pause uses the same scroll contract in the existing safe-area viewport',()=>{assert.match(hotfix,/#f1-pause-host \.f1-terminal[^}]+grid-template-rows:max-content max-content minmax\(0,1fr\) max-content/);assert.match(hotfix,/:is\(#operations-menu,#technical-pause\) \.f1-terminal \.f1-header/);});

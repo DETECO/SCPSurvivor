@@ -102,7 +102,7 @@ G.FieldCombat = (() => {
     if (e.pellets>1) { const n=Math.max(1,e.pellets|0),fan=spread*Math.PI/180; return Array.from({length:n},(_,i)=>aim+(n===1?0:(i/(n-1)-.5)*fan)); }
     return [aim+(Math.random()-.5)*spread*Math.PI/180];
   }
-  function beginReload(pl,copy,e) { if (copy.reload<=0&&copy.ammo<e.capacity) { copy.reload=e.reloadTime; copy.reloadTime=e.reloadTime; } }
+  function beginReload(pl,copy,e) { if (copy.reload<=0&&copy.ammo<e.capacity) { copy.reload=e.reloadTime; copy.reloadTime=e.reloadTime; G.Audio?.sfx?.('reload'); } }
   function fire(pl,copy,e,target) {
     const aim=Math.atan2(target.y-pl.y,target.x-pl.x); pl.weaponAim=aim; pl.attackFace=.25;copy._shotAim=aim;copy.flash=.09;
     const trajectories=angles(aim,e,copy),visualMuzzle=G.PersonajesArt?.muzzle?.(pl,copy,aim);
@@ -115,7 +115,7 @@ G.FieldCombat = (() => {
     }
     copy.ammo--; shots++; if(infinite())copy.shotWait=e.interval;else shotWait=e.interval; copy.flash=.09;
     if(G.WeaponRevisionTrial?.active())G.WeaponRevisionTrial.onMainShot(copy,target,trajectories[0]??aim);
-    if (G.Audio) G.Audio.sfx('shot',{kind:'projectile',type:'normal'});
+    if (G.Audio) G.Audio.sfx('shot',{kind:'projectile',type:'normal',model:copy.model});
     if (copy.ammo<=0) beginReload(pl,copy,e);
   }
   function fireExtra(pl,copy,e,extra) {
@@ -125,7 +125,7 @@ G.FieldCombat = (() => {
       dmg:extra.damage,r:e.pellets>1?2:3,life:e.range/e.speed,pierce:e.pierce||0,hits:new Set(),friendly:true,
       mtype:null,fieldWeapon:true,color:'#e8cf9b',owner:pl});
     shots++;copy.flash=.09;
-    G.Audio?.sfx('shot',{kind:'projectile',type:'normal'});
+    G.Audio?.sfx('shot',{kind:'projectile',type:'normal',model:copy.model});
   }
   function canFireRevisionExtra(pl,fireAllowed) {
     const phase=G.Expedition?.state?.phase;
@@ -141,7 +141,7 @@ G.FieldCombat = (() => {
     for(const enemy of list)enemy.hurt(e.damage,'#eee4e7',enemy.x-pl.x,enemy.y-pl.y,0);
     copy.shotWait=e.interval;copy.flash=.09;shots++;
     G.FX?.slash?.(pl.x,pl.y,aim,e.range,e.arc,'#eee4e7',{melee:'impact',pal:'normal'});
-    G.Audio?.sfx('shot',{kind:'melee',type:'normal'});
+    G.Audio?.sfx('shot',{kind:'melee',type:'normal',model:copy.model});
   }
   function tick(dt,pl,fireAllowed) {
     dt=Math.max(0,dt||0);
@@ -155,7 +155,7 @@ G.FieldCombat = (() => {
       if (w.reload>0) {
         w.reload=Math.max(0,w.reload-timerDt);
         if (w.reload===0) {
-          w.ammo=e.capacity;
+          w.ammo=e.capacity;G.Audio?.sfx?.('reloadDone');
           if(G.PlayableArsenal?.active())w.reloadExtraReady=true;
           if(G.WeaponRevisionTrial?.active())G.WeaponRevisionTrial.completeReload(w.id);
         }

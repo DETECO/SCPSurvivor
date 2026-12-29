@@ -24,7 +24,7 @@ function mockBuffer() {
   return audioBuffer([Float32Array.from({length:n}, (_, i) => .2 * Math.cos(i / 20)), Float32Array.from({length:n}, (_, i) => .2 * Math.sin(i / 20))], rate);
 }
 
-function loadAudio({ rejectFirstFetch = false, holdFetch = null, decodedBuffer = null } = {}) {
+function loadAudio({ rejectFirstFetch = false, holdFetch = null, decodedBuffer = null, fieldBank = false, packed = null } = {}) {
   const connections = [], sources = [], contexts = [], requests = [];
   let decodeAttempts = 0;
   function makeNode(kind) {
@@ -65,7 +65,7 @@ function loadAudio({ rejectFirstFetch = false, holdFetch = null, decodedBuffer =
     createBuffer(channels, length, rate) { return audioBuffer(Array.from({length:channels},()=>new Float32Array(length)), rate); }
     createBufferSource() {
       const n = makeNode('buffer-source');
-      n.started = []; n.stopped = [];
+      n.started = []; n.stopped = []; n.playbackRate={value:1};
       n.start = (...args) => n.started.push(args);
       n.stop = time => n.stopped.push(time);
       sources.push(n);
@@ -97,6 +97,8 @@ function loadAudio({ rejectFirstFetch = false, holdFetch = null, decodedBuffer =
     addEventListener(){}, setTimeout(){return 1}, setInterval(){return 1},
     performance: {now:() => 1000}, Math, Float32Array,
   };
+  if(fieldBank)vm.runInNewContext(fs.readFileSync(path.join(root,'js/core/audio-field.js'),'utf8'),context);
+  if(packed)G.AudioPack={supported:()=>true,decode:async()=>{if(packed==='reject')throw Error('invalid pack');return decodedBuffer||mockBuffer();}};
   vm.runInNewContext(fs.readFileSync(sourcePath, 'utf8'), context, {filename:sourcePath});
   return {audio:G.Audio, connections, sources, contexts, requests, get decodeAttempts(){return decodeAttempts}};
 }
@@ -204,4 +206,27 @@ test('el empalme PCM real continua la forma de onda original sin paso por silenc
       assert.ok(Math.sqrt(sum/w)>.035,'sin silencio en ventanas de 125 ms');
     }
   }
+});
+
+
+test('F2 prefers the compact audio and preserves a single loop; WAV remains a functional fallback',async()=>{
+ const a=loadAudio({packed:'ok'});a.audio.music('village');a.audio.unlock();await settled();
+ assert.deepEqual(a.requests,[approvedTrack.replace('.wav','.scpd')]);assert.equal(a.sources.length,1);assert.equal(a.decodeAttempts,0);assert.equal(a.audio.track,'village');
+ const b=loadAudio({packed:'reject'});b.audio.music('village');b.audio.unlock();await settled();await settled();
+ assert.deepEqual(b.requests,[approvedTrack.replace('.wav','.scpd'),approvedTrack]);assert.equal(b.sources.length,1);assert.equal(b.decodeAttempts,1);assert.equal(b.audio.track,'village');
+});
+test('F2 real field bank follows separate volume routes and stops the room in pause or mute',()=>{
+ const {audio,contexts,sources,connections}=loadAudio({fieldBank:true});audio.unlock();audio.archiveMix(.5,.4);
+ const ctx=contexts[0];audio.sfx('shot',{model:'pistol'});audio.archiveCue('gachaEpic');
+ assert.equal(sources.length,2);
+ const route=s=>connections.find(([from])=>from===connections.find(([n])=>n===s)[1])[1];
+ const weapons=route(sources[0]),ui=route(sources[1]);assert.notEqual(weapons,ui);assert.equal(ui.gain.value,.4);
+ audio.setVolume('sfx',0);ctx.currentTime=2;audio.sfx('shot',{model:'smg'});assert.equal(sources.length,2);assert.equal(weapons.gain.value,0);
+ audio.archiveCue('click');assert.equal(sources.length,3);
+ audio.setVolume('sfx',.5);audio.scene({active:true,map:1,sector:1,player:{x:0,y:0},enemies:[],dt:1/60});const room=sources.at(-1);assert.equal(room.loop,true);
+ audio.scene({active:true,map:1,sector:1,player:{x:0,y:0},enemies:[],dt:1/60});assert.equal(sources.at(-1),room);
+ audio.scene({active:false});assert.equal(room.stopped.length,1);
+ audio.scene({active:true,map:1,sector:1,player:{x:0,y:0},enemies:[],dt:1/60});const room2=sources.at(-1);assert.notEqual(room2,room);
+ audio.toggleMute();audio.scene({active:true,map:1,sector:1,player:{x:0,y:0},enemies:[],dt:1/60});assert.equal(room2.stopped.length,1);assert.equal(ui.gain.value,0);assert.equal(weapons.gain.value,0);
+ const n=sources.length;ctx.currentTime=3;audio.archiveCue('gachaRare');audio.sfx('shot',{model:'AN09'});assert.equal(sources.length,n);
 });

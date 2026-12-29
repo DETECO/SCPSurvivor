@@ -133,7 +133,7 @@ G.Expedition = (() => {
     if(!point)return;
     boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,point.x,point.y,scale(1+Math.floor(mapTime/60)),true));
     G.SpawnSeam?.open(boss,elapsed);
-    bossSpawned=true;phase='boss';G.Spawner.say(G.MapTrial.directed?'Custodio · derrótalo para abrir la puerta':'Custodio · derrótalo para cruzar la puerta a los 5:00',5,true);
+    bossSpawned=true;phase='boss';G.Audio?.sfx?.('boss');G.Spawner.say(G.MapTrial.directed?'Custodio · derrótalo para abrir la puerta':'Custodio · derrótalo para cruzar la puerta a los 5:00',5,true);
   }
   function beginMapTrial(){
     if(G.MapTrial.directed)G.WaveDirector.reset(mapSeed);
@@ -212,7 +212,7 @@ G.Expedition = (() => {
     if(!pending||phase==='levelup')return;
     cards=G.FieldUpgrades.offer(pl);
     if(!cards.length)return; // D214: a saturated build must not block preparation.
-    resumePhase=phase;phase='levelup';G.Touch.reset();G.Input.reset();
+    resumePhase=phase;phase='levelup';G.Audio?.sfx?.('levelup');G.Touch.reset();G.Input.reset();
   }
   function processXp(){
     if(pending||pendingXp<=0)return;
@@ -225,7 +225,7 @@ G.Expedition = (() => {
   function collect(item){
     if(item.kind==='xp'||item.kind==='xpBig'){
       // Credit the learning bonus once, at collection; choices cannot rescale leftover XP.
-      pendingXp+=item.value*pl.xpMul;processXp();
+      pendingXp+=item.value*pl.xpMul;G.Audio?.sfx?.('xp');processXp();
     }
   }
   function gather(){for(const item of [...G.Pickups.all()])if(item.kind==='xp'||item.kind==='xpBig'){collect(item);G.Pickups.removeId(item.id);}}
@@ -236,7 +236,7 @@ G.Expedition = (() => {
     if(phase!=='levelup'||pending!==1||!cards[index])return false;
     const applied=cards[index].apply(pl);
     if(G.MapTrial?.infinite&&applied===false){cards=G.FieldUpgrades.offer(pl);return false;}
-    pending=0;upgradesApplied++;cards=[];phase=resumePhase;
+    pending=0;upgradesApplied++;cards=[];phase=resumePhase;G.Audio?.sfx?.('confirm');
     G.Input.reset();G.Touch.reset();processXp();
     if(phase==='preparation')ready();
     return true;

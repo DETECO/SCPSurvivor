@@ -20,7 +20,7 @@ G.RiftCompanion=(()=>{
   if(text.includes('{arma_jugador}')&&!name)return'';
   text=text.replaceAll('{nombre_npc}',npc.name).replaceAll('{arma_npc}',npc.weapon.name).replaceAll('{arma_jugador}',name||'').replaceAll('{nombre_jugador}',player?.alias||'');return text.includes('{')?'':text;
  }
- function speak(code,player){if(!npc||npc.used.has(code))return false;const text=line(code,player);if(!text)return false;npc.used.add(code);npc.bubble=text;npc.bubbleTime=5;npc.lastCode=code;return true;}
+ function speak(code,player){if(!npc||npc.used.has(code))return false;const text=line(code,player);if(!text)return false;npc.used.add(code);npc.bubble=text;npc.bubbleTime=5;npc.lastCode=code;G.Audio?.sfx?.('radio',{volume:.12});return true;}
  const femaleNames=['Valeria','Camila','Elena','Paula','Antonia','Daniela','Sofía','Lucía','Martina','Renata','Natalia','Emilia','Julia','Inés','Laura','Andrea','Beatriz','Clara','Isabel','Teresa'];
  function create({tier,rng=Math.random,geometry,player,appearance}){
   npc=null;if(rng()>=(tier==='D5'?.1:.33))return null;
@@ -42,19 +42,20 @@ G.RiftCompanion=(()=>{
   if(!boss)boss=(G.EnemyMgr?.all?.()||[]).filter(e=>!e.dead&&e.hp>0&&Math.hypot(e.x-npc.x,e.y-npc.y)<=npc.weapon.range&&clearLine(npc.x,npc.y,e.x,e.y)).sort((a,b)=>Math.hypot(a.x-npc.x,a.y-npc.y)-Math.hypot(b.x-npc.x,b.y-npc.y))[0];
   npc.age+=dt;npc.bubbleTime=Math.max(0,npc.bubbleTime-dt);npc.wait=Math.max(0,npc.wait-dt);npc.invuln=Math.max(0,npc.invuln-dt);npc.flash=Math.max(0,npc.flash-dt);
   if(npc.incapacitated)return;
-  if(npc.reload>0){npc.reload=Math.max(0,npc.reload-dt);if(npc.reload===0){npc.ammo=npc.capacity;npc.reloads++;}}
+  if(npc.reload>0){npc.reload=Math.max(0,npc.reload-dt);if(npc.reload===0){npc.ammo=npc.capacity;npc.reloads++;G.Audio?.sfx?.('reloadDone',{volume:.12});}}
   const dx=player.x-48-npc.x,dy=player.y-npc.y,d=Math.hypot(dx,dy);npc.tx=player.x-48;npc.ty=player.y;
   if(d>60){const route=G.Path?.dirFor?.(npc,player)||[dx/d,dy/d];npc.x+=route[0]*95*dt;npc.y+=route[1]*95*dt;G.World.collide(npc);}
   npc.anim?.update?.(dt);npc.anim?.loop?.(d>60?'Walk':'Idle');
   if(boss&&!boss.dead&&npc.reload===0&&npc.ammo>0&&npc.wait<=0&&Math.hypot(boss.x-npc.x,boss.y-npc.y)<=npc.weapon.range&&clearLine(npc.x,npc.y,boss.x,boss.y)){
    npc.aim=Math.atan2(boss.y-npc.y,boss.x-npc.x);npc.shot={x:boss.x,y:boss.y};npc.wait=npc.weapon.interval;npc.flash=.09;npc.ammo--;npc.shots++;
    const w=npc.weapon,fan=w.spread*Math.PI/180;
+   G.Audio?.sfx?.('shot',{model:w.model,kind:'projectile',volume:.18,pan:(npc.x-player.x)/180});
    for(let i=0;i<w.pellets;i++){
     const angle=npc.aim+(w.pellets>1?(i/(w.pellets-1)-.5)*fan:(Math.random()-.5)*fan);
     G.Projectiles.spawn({x:npc.x,y:npc.y,vx:Math.cos(angle)*w.speed,vy:Math.sin(angle)*w.speed,dmg:w.damage,r:w.pellets>1?2:3,life:w.range/w.speed,
      hits:new Set(),friendly:true,fieldWeapon:true,allySupport:true,color:'#f0df8e'});
    }
-   if(npc.ammo===0)npc.reload=w.reloadTime;
+   if(npc.ammo===0){npc.reload=w.reloadTime;G.Audio?.sfx?.('reload',{volume:.12});}
   }
   const priority=escapeSoon||['windup','attack'].includes(boss?.phase);
   if(priority)return;

@@ -1,0 +1,5 @@
+# F1 - Ajustes durante expedición (candidato local)
+Base pública 77c5d6a633085e15b8bedd0db3af8aec92f45320, árbol 6fd9f7ac2fe15a14a2802519e8182e7dc3cca814.
+Pausa técnica incorpora Ajustes junto a Continuar y Volver al menú. Se mueve la instancia única del Terminal aprobado, no se duplica el DOM ni el almacenamiento. Misma apariencia y estilos responsive; acciones siempre alcanzables, scroll interior y safe area heredada.
+Salir o Esc/P vuelve a Pausa, no a la partida ni al menú principal; cambios pendientes requieren confirmación. Abandono externo restaura preescucha, desmonta el Terminal de Pausa y restaura el host anterior. Guardar aplica preferencias sin recargar; resolución deshabilitada durante expedición porque necesita recarga y Restablecer preserva la resolución activa. Ajustes no cambian inventario, reloj ni estado de combate. Flujo de cuenta/guardado existente permanece.
+17/17 pruebas funcionales, incluidas dos nuevas de montaje, salida, persistencia y cancelación; 5/5 contratos responsive. Build cd1d6f898f. No prueba en navegador ni iPhone físico ni medición de FPS; pendiente probar en vertical y horizontal. F2 aislado. No publicar sin autorización.

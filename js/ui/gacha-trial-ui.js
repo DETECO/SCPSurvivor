@@ -2,8 +2,9 @@
 G.GachaTrialUI=(()=>{
   const C=G.GachaChamber,trial=G.GachaTrial;
   let root,frame,stage,live,launcher,back,paused,media,quiet,raf,last,box,scene,nodes;
-  let details=false,section='weapons',fixture=0,t=0,elapsed=-1,rail=null,guard=0,meshTime=-1,meshBudget=.016,meshCost=3;
+  let details=false,section='weapons',fixture=0,t=0,elapsed=-1,rail=null,guard=0,meshTime=-1,meshBudget=.016,meshCost=3,revealPlayed=false;
   const cue=id=>{if(!G.Audio?.settings?.muted)G.Audio?.archiveCue?.(id)};
+  const revealCue=()=>{if(revealPlayed)return;revealPlayed=true;const results=trial.state.results;cue(results.some(r=>r.rarity==='exceptional')?'gachaEpic':results.some(r=>r.rarity==='rare')?'gachaRare':'gachaCommon');};
   const focus=id=>stage.querySelector('#gacha-trial-'+id)?.focus({preventScroll:true});
   function render(message='',target){
     const state=trial.state;
@@ -66,7 +67,7 @@ G.GachaTrialUI=(()=>{
     }
     const next=C.phase(elapsed);
     if(scene.stage!==next){
-      cue(({unlock:'draw',open:'kit',reveal:'select',result:'click'})[next]);
+      if(next==='reveal'||next==='result')revealCue();else{const effect=({unlock:'gachaScan',open:'gachaOpen'})[next];if(effect)cue(effect);}
       render('',next==='result'?'release':'skip');
     }else paint();
     schedule();
@@ -91,7 +92,7 @@ G.GachaTrialUI=(()=>{
     const now=performance.now();
     if(now<guard)return;
     if(trial.state.busy){
-      if(id==='skip'&&elapsed<3){elapsed=4;guard=now+350;cue('select');render('','release')}
+      if(id==='skip'&&elapsed<3){elapsed=4;guard=now+350;revealCue();render('','release')}
       else if(id==='release'&&elapsed>=3){
         trial.release();elapsed=-1;guard=now+350;cue('click');render('',section);
       }
@@ -113,15 +114,15 @@ G.GachaTrialUI=(()=>{
     }else if(['gray','gray5','gold'].includes(id)){
       details=false;const r=trial.pull(section,id);
       if(!r.ok){render('Tirada no disponible. Saldo sin cambios.',id);return}
-      guard=now+350;elapsed=quiet?4:0;last=now;
-      cue(quiet?'select':'kit');render('',quiet?'release':'skip');
+      guard=now+350;elapsed=quiet?4:0;last=now;revealPlayed=false;
+      if(quiet)revealCue();else cue('gachaScan');render('',quiet?'release':'skip');
     }
   }
   function open(){
     if(!root||!root.hidden||!trial.enabled)return false;
     back=document.activeElement===document.body?launcher:document.activeElement;
     paused=G.Game.state==='playing';if(paused)G.Game.togglePause();
-    elapsed=trial.state.busy?4:-1;
+    elapsed=trial.state.busy?4:-1;revealPlayed=trial.state.busy;
     root.hidden=false;launcher.hidden=true;resize();focus('close');return true;
   }
   function close(){

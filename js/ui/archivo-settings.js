@@ -21,7 +21,8 @@ G.ArchivoSettings = (() => {
       ['reduce','Reducir movimiento','Animaciones y destellos del menú','bool']]]
   ];
   let root,panel,session,category=0,status,save,cancel,tablist,content,preview,heading,detail,canvas,joystick,dialog,leave;
-  let resolutionSelector,previewKey='',source,mask,closing=false;
+  let resolutionSelector,previewKey='',source,mask,shell,exitButton;
+  let pauseContext=null;
   const node=(tag,cls,txt)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;};
   function button(text,cls,fn){const b=node('button',cls,text);b.type='button';b.onclick=fn;return b;}
   function restorePreview(){
@@ -66,13 +67,15 @@ G.ArchivoSettings = (() => {
   }
   function makeRow([k,title,help,kind,opts]){
     const row=node('div','f1-setting');const label=node('label','',title);
-    label.htmlFor='f1-'+k;if(help)label.append(node('small','',help));
+    label.htmlFor='f1-'+k;if(help)label.append(node('small','',pauseContext&&k==='resolution'?'Disponible desde el menú principal (requiere recarga).':help));
     const el=node(kind==='select'?'select':'input');el.id='f1-'+k;el.name=k;
     const val=session.draft[k];let output;
+    if(pauseContext&&k==='resolution')el.disabled=true;
     if(kind==='select'){for(const [v,t] of opts){const opt=node('option','',t);opt.value=String(v);el.append(opt);}el.value=String(val);}
     else if(kind==='bool'){el.type='checkbox';el.checked=val;}
     else{el.type='range';el.min='0';el.max='100';el.step='1';el.value=Math.round(val*100);output=node('output','',''+el.value+'%');output.htmlFor=el.id;}
     const input=()=>{
+      if(pauseContext&&k==='resolution')return;
       session.set(k,kind==='bool'?el.checked:kind==='range'?Number(el.value)/100:opts.find(a=>String(a[0])===el.value)?.[0]);
       if(output)output.value=el.value+'%';
       if(category===1)syncAudio();setStatus();refresh();
@@ -109,6 +112,7 @@ G.ArchivoSettings = (() => {
   }
   function persist(){
     if(!session?.dirty)return;
+    if(pauseContext)session.set('resolution',session.saved.resolution);
     const changeResolution=session.draft.resolution!==session.saved.resolution;
     if(!session.save()){setStatus('No se pudo guardar. Comprueba el almacenamiento e inténtalo de nuevo.');return;}
     restorePreview();setStatus('Guardado en este dispositivo');
@@ -124,11 +128,12 @@ G.ArchivoSettings = (() => {
     resolutionSelector=panel.querySelector('#character-resolution');
     const oldGraphics=panel.querySelector('#character-graphics');
     if(oldGraphics)oldGraphics.hidden=true;
-    const shell=node('div','f1-terminal');
+    shell=node('div','f1-terminal');
     const header=node('header','f1-header');
     const title=node('div','f1-title');const logo=node('img');logo.src='assets/brand/apple-touch-icon-ambar.png';logo.alt='';
     const words=node('div');words.append(node('small','','ARCHIVO CLASIFICADO'),node('h2','','Terminal de contención'));words.lastChild.id='f1-terminal-title';
-    title.append(logo,words,button('Salir','f1-exit',()=>G.OperationsMenu.showScreen('home')));
+    exitButton=button('Salir','f1-exit',()=>pauseContext?requestPauseExit():G.OperationsMenu.showScreen('home'));
+    title.append(logo,words,exitButton);
     status=node('output','f1-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');header.append(title,status);
     tablist=node('div','f1-tabs');tablist.setAttribute('role','tablist');tablist.setAttribute('aria-label','Categorías de ajustes');
     cats.forEach(([id,label,icon],i)=>{
@@ -150,7 +155,7 @@ G.ArchivoSettings = (() => {
     const footer=node('footer','f1-footer'),actions=node('div','f1-actions');
     save=button('Guardar cambios','f1-primary',persist);
     cancel=button('Cancelar','',()=>{session.cancel();restorePreview();render();setStatus('Cambios descartados');});
-    actions.append(button('Restablecer','',()=>{session.reset();syncAudio();render();setStatus(session.dirty?'Valores iniciales preparados · guarda para confirmar':'Ya estás en valores iniciales');}),cancel,save);
+    actions.append(button('Restablecer','',()=>{session.reset();if(pauseContext)session.set('resolution',session.saved.resolution);syncAudio();render();setStatus(session.dirty?'Valores iniciales preparados · guarda para confirmar':'Ya estás en valores iniciales');}),cancel,save);
     footer.append(actions,node('small','','Preferencias de este dispositivo · sin afectar a tu progreso'));
     dialog=node('dialog','f1-dialog');dialog.setAttribute('aria-labelledby','f1-dialog-title');
     const dh=node('h3','','Cambios sin guardar');dh.id='f1-dialog-title';
@@ -162,5 +167,35 @@ G.ArchivoSettings = (() => {
     panel.closest('[data-screen=settings]').setAttribute('aria-labelledby','f1-terminal-title');
     window.addEventListener('beforeunload',e=>{if(session?.dirty){e.preventDefault();e.returnValue='';}});
   }
-  return {init,open,canLeave,abandon};
+  // Move the one existing Terminal, rather than creating duplicate IDs or stores.
+  function openPause(){
+    if(pauseContext||G.Game?.state!=='paused')return false;
+    const host=document.getElementById('f1-pause-host'),menu=document.getElementById('technical-pause');
+    const target=host?.querySelector('.operations-settings-display'),previous=menu?.querySelector('.panel');
+    if(!target||!previous)return false;
+    if(!shell)init(host);
+    if(!shell)return false;
+    abandon();
+    pauseContext={host,previous,returnPanel:panel};
+    target.append(shell);previous.hidden=true;host.hidden=false;
+    menu.setAttribute('aria-label','Ajustes de expedición');
+    exitButton.setAttribute('aria-label','Volver a pausa');
+    open();exitButton.focus();return true;
+  }
+  function closePause(restoreFocus=true){
+    if(!pauseContext)return;
+    const ctx=pauseContext;
+    abandon();pauseContext=null;
+    ctx.returnPanel.append(shell);ctx.host.hidden=true;ctx.previous.hidden=false;
+    document.getElementById('technical-pause')?.setAttribute('aria-label','Pausa');
+    exitButton.setAttribute('aria-label','Salir');
+    if(restoreFocus)document.getElementById('btn-technical-settings')?.focus();
+  }
+  function requestPauseExit(){
+    if(!pauseContext)return false;
+    if(canLeave(()=>closePause()))closePause();
+    return true;
+  }
+  function pauseState(value){if(value!=='paused'&&pauseContext)closePause(false);}
+  return {init,open,canLeave,abandon,openPause,requestPauseExit,pauseState};
 })();

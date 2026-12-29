@@ -53,7 +53,7 @@ test('Cambio por riel, rotación y suspensión durante la apertura',()=>{
   advance(1200);document.hidden=true;events.visibilitychange();advance(9000);document.hidden=false;events.visibilitychange();advance(0);events.rotate();assert.equal(stage.style.width,"844px");assert.match(stage.html,/Retirando seguros/);
   advance(700);assert.match(stage.html,/Abriendo/);advance(800);advance(400);
   assert.match(stage.html,/Personaje normal/i);assert.equal(trial.state.wallet.gray,0);
-  assert.ok(cues.includes('select'));click('release');advance(400);
+  assert.equal(cues.filter(x=>x==='gachaCommon').length,1);assert.ok(cues.includes('gachaOpen'));click('release');advance(400);
   click('ultimates');advance(500);assert.match(stage.html,/NÚCLEO/);
   events.keydown({key:'Escape',preventDefault(){},stopPropagation(){}});assert.ok(!animating());
 });
@@ -235,4 +235,10 @@ test('F1B Gacha consumes persisted Sticker and reduced-motion preferences withou
  assert.ok(!animating());click('characters');assert.match(stage.html,/cg-sticker/);
  click('add-gray');click('gray');assert.equal(trial.state.wallet.gray,0);assert.match(stage.html,/Personaje normal/i);
  assert.ok(!animating());advance(400);click('release');assert.equal(trial.state.busy,false);
+});
+
+test('F2 sound follows actual exceptional reward once even without animation',()=>{
+  const {click,trial,cues,ui,advance}=harness({quiet:true,rng:()=>.99});
+  click('add-gray');click('gray');assert.equal(trial.state.results[0].rarity,'exceptional');
+  assert.equal(cues.filter(x=>x==='gachaEpic').length,1);ui.close();ui.open();advance(400);assert.equal(cues.filter(x=>x==='gachaEpic').length,1);
 });
