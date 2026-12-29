@@ -1,5 +1,7 @@
 {
   "ownAccountsEnabled": false,
   "projectId": "scp-survivor",
-  "region": "us-central1"
+  "region": "us-central1",
+  "backend": "worker",
+  "accountEndpoint": "https://scp-survivor-accounts.ivan-vivanco-t.workers.dev/accountCommand"
 }

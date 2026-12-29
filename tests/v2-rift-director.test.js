@@ -19,6 +19,40 @@ function openMap(number = 2, rng = () => 0.75) {
   return director;
 }
 
+test('F3 garantiza una sola introducción a los 75 s y conserva el sorteo de tier', () => {
+  const draws = sequenceRng([0.90]);
+  const director = RiftDirector.create({ shortMap: true, rng: draws.rng });
+  director.startMap('introduction', 1);
+  assert.deepEqual(director.advanceTo(74.999), []);
+  const [result] = director.advanceTo(75);
+  assert.equal(result.request.tier, 'D4');
+  assert.ok(director.confirmAppearance(result.id).ok);
+  assert.deepEqual(director.advanceTo(180), []);
+  assert.equal(draws.calls, 1);
+});
+
+test('F3 aplica los cuatro umbrales exactos y no sortea ventanas excluidas ni después del cupo', () => {
+  const windows = [28, 56, 84, 112];
+  for (const [index, chance] of [0.25, 0.45, 0.65, 0.9].entries()) {
+    for (const accepted of [false, true]) {
+      const draws = sequenceRng(accepted ? [chance - 1e-6, 0] : [chance]);
+      const director = RiftDirector.create({ shortMap: true, rng: draws.rng });
+      director.startMap('second', 2);
+      const results = director.advanceTo(windows[index], time => time === windows[index]);
+      assert.ok(results.slice(0, -1).every(result => result.reason === 'ineligible'));
+      assert.equal(results.at(-1).outcome, accepted ? 'request' : 'no');
+      assert.equal(draws.calls, accepted ? 2 : 1);
+      assert.deepEqual(director.advanceTo(windows[index]), []);
+    }
+  }
+  const draws = sequenceRng([0, 0, 0, 0]);
+  const capped = RiftDirector.create({ shortMap: true, rng: draws.rng });
+  capped.startMap('third', 3);
+  for (const time of windows.slice(0, 2)) assert.ok(capped.confirmAppearance(capped.advanceTo(time)[0].id).ok);
+  assert.deepEqual(capped.advanceTo(180).map(result => result.reason), ['map_cap', 'map_cap']);
+  assert.equal(draws.calls, 4);
+});
+
 test('excluye el mapa 1 y resuelve una sola vez los cuatro cruces de 60 a 240 s', () => {
   const draws = sequenceRng(Array(4).fill(0.75));
   const director = RiftDirector.create({ rng: draws.rng });

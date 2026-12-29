@@ -4,32 +4,42 @@ G.RiftExpedition=(()=>{
  const practice=enabled()&&q.get('ensayo')==='grietas';
  const forcedTier=practice&&/^D[1-5]$/.test(q.get('grado')||'')?q.get('grado'):null;
  const shortMap=!!G.MapTrial?.directed&&!practice;
- // At most two confirmed + pending. Even the last pair fits: 84 + 45 + 45 = 174.
- let queued=null,expiresAt=0;
+ const entrySeconds=shortMap?20:45;
+ const bossAt=()=>G.MapTrial.bossAt??180;
+ let expiresAt=0;
  let practiceChoice=null;
  let director=null,rng=Math.random,darknessRng=Math.random,portal=null,room=null,origin=null,map=null,mapNumber=1,serial=0,notice='',noticeTime=0,failures=[];
  const services=['World','Path','EnemyMgr','Projectiles','Pickups','Combat','FX','Spawner','RiftPowers'];
  function seeded(seed){let n=seed>>>0;return()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);}
- function startRun(seed){if(practice)practiceChoice=G.RiftPractice.next();clear();failures=[];rng=practice?seeded(seed^0x5fac194b):Math.random;darknessRng=seeded(seed^0x2936ab17);director=G.RiftDirector.create({rng,shortMap});G.RiftPowers.startRun();G.RiftCompanion.startRun();serial=0;}
+ function startRun(seed){if(practice)practiceChoice=G.RiftPractice.next();clear();failures=[];rng=practice?seeded(seed^0x5fac194b):Math.random;darknessRng=seeded(seed^0x2936ab17);director=G.RiftDirector.create({rng:shortMap?seeded(seed^0x5fac194b):rng,shortMap});G.RiftPowers.startRun();G.RiftCompanion.startRun();serial=0;}
  function announce(text){notice=text;noticeTime=6;G.Audio?.sfx('riftOpen');}
- function locate(player){
+ function locate(player,introduction){
   const terminal=G.WeaponTerminal?.state?.point,chests=G.ExplorationChests?.state?.chests||[];
-  const points=(map.spawnPoints||[]).filter(p=>Math.hypot(p.x-player.x,p.y-player.y)>=140&&Math.hypot(p.x-player.x,p.y-player.y)<=900&&Math.hypot(p.x-map.exit.x,p.y-map.exit.y)>110&&(!terminal||Math.hypot(p.x-terminal.x,p.y-terminal.y)>100)&&chests.every(c=>Math.hypot(p.x-c.x,p.y-c.y)>100)&&G.World.isFree(p.x,p.y,36)&&G.Path.reachable(p.x,p.y,player));
-  return points.length?points[Math.min(points.length-1,Math.floor(rng()*points.length))]:null;
+  const valid=p=>Math.hypot(p.x-map.exit.x,p.y-map.exit.y)>110&&(!terminal||Math.hypot(p.x-terminal.x,p.y-terminal.y)>100)&&chests.every(c=>Math.hypot(p.x-c.x,p.y-c.y)>100)&&G.World.isFree(p.x,p.y,36)&&G.Path.reachable(p.x,p.y,player);
+  const distance=p=>Math.hypot(p.x-player.x,p.y-player.y);
+  const points=(map.spawnPoints||[]).filter(p=>distance(p)>=140&&distance(p)<=900&&valid(p));
+  if(points.length)return introduction?points.reduce((closest,p)=>distance(p)<distance(closest)?p:closest):points[Math.floor(rng()*points.length)];
+  if(!introduction)return null;
+  // Irregular room edges can leave no authored spawn point within range.
+  for(const radius of [96,144,208,288,384,576,768])for(let i=0;i<16;i++){
+   const angle=i*Math.PI/8,p={x:player.x+Math.cos(angle)*radius,y:player.y+Math.sin(angle)*radius};
+   if(valid(p))return p;
+  }
+  return null;
  }
- function open(request,player,mapTime,start=request.atSeconds){
-  if(shortMap&&(mapTime>=180||mapTime>=start+45)){director.failAppearance(request.id,{reason:'window_elapsed'});return false;}
-  const point=locate(player);if(!point){director.failAppearance(request.id,{reason:'no_reachable_location'});return false;}
+ function open(request,player,mapTime){
+  const introduction=shortMap&&mapNumber===1;
+  const point=locate(player,introduction);if(!point){director.failAppearance(request.id,{reason:'no_reachable_location'});return false;}
   if(!director.confirmAppearance(request.id).ok)return false;
   const tier=practice?(forcedTier||practiceChoice.tier):request.tier;
   const rolledStyle=practice?practiceChoice.style:1+Math.floor(rng()*6),style=practice&&/^[1-6]$/.test(q.get('estilo')||'')?Number(q.get('estilo')):rolledStyle;
-  expiresAt=start+45;
-  portal={id:request.id,status:'open',tier,x:point.x,y:point.y,remaining:Math.max(0,expiresAt-mapTime),style,sector:mapNumber,label:`${tier} · GRIETA · 45 s`};
+  expiresAt=shortMap?Math.min(mapTime+entrySeconds,bossAt()):0;
+  portal={id:request.id,status:'open',tier,x:point.x,y:point.y,remaining:entrySeconds,style,sector:mapNumber,label:`${tier} · GRIETA · ${entrySeconds} s`};
   const bioId=G.RiftAnomalies.catalog.find(c=>c.tier===tier)?.id;if(bioId)G.RiftRooms.preloadById(bioId);
-  announce(`${practice?'PRÁCTICA · ':''}${tier} · Grieta dimensional abierta. Entra caminando · 45s.`);return true;
+  announce(`${practice?'PRÁCTICA · ':''}${tier} · ${introduction?'Primera grieta anómala':'Grieta dimensional'} abierta. Entra caminando · ${entrySeconds} s.`);return true;
  }
  function startMap(geometry,number,seed,player){
-  if(!enabled())return;map=geometry;mapNumber=number;portal=null;queued=null;expiresAt=0;notice='';noticeTime=0;
+  if(!enabled())return;map=geometry;mapNumber=number;portal=null;expiresAt=0;notice='';noticeTime=0;
   director.startMap(`${seed}:${number}`,number);
   if(practice&&number===2){
    // Explicit practice only: a separate deterministic director to guarantee the exercise.
@@ -57,21 +67,35 @@ G.RiftExpedition=(()=>{
  }
  function updateOrigin(dt,mapTime,player){
   if(!enabled()||room||!director)return false;noticeTime=Math.max(0,noticeTime-dt);
-  if(portal?.status==='open'){portal.remaining=Math.max(0,shortMap?expiresAt-mapTime:portal.remaining-dt);portal.label=`${portal.tier} · GRIETA · ${Math.ceil(portal.remaining)} s`;if(portal.remaining<=0)portal.status='expired';}
-  if(shortMap&&queued&&portal?.status!=='open'){
-   const next=queued;queued=null;
-   open(next,player,mapTime,expiresAt);
+  if(portal?.status==='open'){
+   portal.remaining=Math.max(0,shortMap?expiresAt-mapTime:portal.remaining-dt);
+   portal.label=`${portal.tier} · GRIETA · ${Math.ceil(portal.remaining)} s`;
+   if(portal.remaining<=0){
+    portal.status='expired';
+    if(shortMap){notice='Grieta cerrada · continúa la expedición.';noticeTime=3;}
+   }
   }
-  if(mapTime>=director.getState().activeSeconds)for(const o of director.advanceTo(mapTime)){
-   if(o.outcome!=='request')continue;
-   if(shortMap&&portal?.status==='open')queued=o.request;
-   else open(o.request,player,mapTime);
+  if(!player||player.dead||player.hp<=0)return false;
+  if(mapTime>=director.activeSeconds){
+   const eligible=at=>!shortMap||(portal?.status!=='open'&&mapTime<bossAt()&&mapTime<at+entrySeconds);
+   for(const opportunity of director.advanceTo(mapTime,eligible)){
+    if(opportunity.outcome==='request')open(opportunity.request,player,mapTime);
+   }
   }
-  if(portal?.status==='open'&&Math.hypot(player.x-portal.x,player.y-portal.y)<=22+player.r){if(shortMap)expiresAt=mapTime;return enter(player);}
+  if(touchesPortal(player))return enter(player);
   return false;
  }
+ function touchesPortal(player){
+  if(portal?.status!=='open'||!player||player.dead)return false;
+  const dx=portal.x-player.x,dy=portal.y-player.y,distance=Math.hypot(dx,dy);
+  if(distance>22+player.r)return false;
+  if(shortMap)for(let d=4;d<distance;d+=4){
+   if(G.World.projectileBlock(player.x+dx*d/distance,player.y+dy*d/distance,2))return false;
+  }
+  return true;
+ }
  function checkContact(dt,mapTime,player){
-  if(!enabled()||room||portal?.status!=='open'||portal.remaining<=dt||Math.hypot(player.x-portal.x,player.y-portal.y)>22+player.r)return false;
+  if(!enabled()||room||!touchesPortal(player)||(shortMap?mapTime>=expiresAt:portal.remaining<=dt))return false;
   return updateOrigin(dt,mapTime,player);
  }
  function chooseReward(id,replaceId){if(!room||room.session.state.status!=='victory')return{accepted:false};const result=G.RiftPowers.choose(id,G.Game.player,{replaceId});if(result.accepted){room.session.claim();room.reward=null;}return result;}
@@ -146,7 +170,7 @@ G.RiftExpedition=(()=>{
   const s=room.session.state;ctx.save();ctx.fillStyle='rgba(5,5,11,.87)';ctx.fillRect(0,0,w,h);ctx.translate(w/2,h/2);ctx.scale(2.2,2.2);
   drawPortal(ctx,{x:0,y:0,status:'active',label:'CRUCE DIMENSIONAL'},.5-s.transition,room.style,'all');ctx.restore();
  }
- function clear(){if(room){G.EnemyMgr.clear();G.Projectiles.clear();G.Pickups.clear();G.Combat.clearFields();G.FX.clear();G.Path.clear();}G.Camera.setRoomBounds(null);room=null;origin=null;portal=null;queued=null;expiresAt=0;map=null;notice='';noticeTime=0;G.RiftCompanion?.clear();G.RiftPowers?.clear();}
+ function clear(){if(room){G.EnemyMgr.clear();G.Projectiles.clear();G.Pickups.clear();G.Combat.clearFields();G.FX.clear();G.Path.clear();}G.Camera.setRoomBounds(null);room=null;origin=null;portal=null;expiresAt=0;map=null;notice='';noticeTime=0;G.RiftCompanion?.clear();G.RiftPowers?.clear();}
  function state(){return{enabled:enabled(),practice,portal:portal?{...portal}:null,director:director?.getState(),notice:noticeTime>0?notice:'',technicalFailures:failures.map(f=>({...f})),active:!!room,...(room?{...room.session.state,darkness:room.darkness,loadingWait:room.loadingWait,tier:room.boss.profile.tier,anomalyId:room.boss.bioId,name:room.boss.name,roomName:room.geometry.name,bossHp:Math.max(0,room.boss.hp),bossMaxHp:room.boss.maxHp,exit:{...room.geometry.escape},reward:G.RiftPowers.state.pending,originFrozen:true}: {})};}
  return{startRun,startMap,updateOrigin,checkContact,updateRoom,drawGround,drawables,drawOverlay,drawTelegraph,drawScreen,chooseReward,rejectReward,leave,clear,practice,get state(){return state();}};
 })();

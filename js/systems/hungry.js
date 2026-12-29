@@ -1,6 +1,7 @@
 // Optional supplies only. One draw per supply ID, never touches expedition RNG.
 G.Hungry=(()=>{
- let safe=false,key='',seed=0,sector=0,trap=false,age=0,actor=null,receipt=null,nearSound=-5;
+ let safe=false,key='',seed=0,sector=0,failed=0,encounterSector=0,trap=false,age=0,actor=null,receipt=null,nearSound=-5;
+ const chances=[.10,.15,.25,.40];
  const active=()=>G.Game.state==='playing'&&!G.RiftExpedition?.state.active;
  const quiet=()=>G.Settings?.get?.('calm')||G.Settings?.fx===0||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  function roll(run,id){
@@ -13,10 +14,13 @@ G.Hungry=(()=>{
   if(receipt?.waiting)G.RiftPowers.reject();
   actor=null;receipt=null;trap=false;age=0;nearSound=-5;
  }
- function start(run){reset();seed=run;safe=false;key='';}
+ function start(run){reset();seed=run;safe=false;key='';failed=0;encounterSector=0;}
  function map(id,n){
   if(key===id)return;
-  reset();key=id;sector=n;trap=safe&&roll(seed,key)<.1;
+  reset();key=id;sector=n;
+  if(!safe||encounterSector===sector)return;
+  trap=roll(seed,key)<chances[Math.min(3,Math.floor(failed/3))];
+  if(!trap)failed++;
  }
  function consumed(){safe=true;}
  function hint(dt,near){
@@ -86,11 +90,11 @@ G.Hungry=(()=>{
    hp:96+16*lv+35*(n-1),spd:Math.min(86,53+n*4),dmg:8+n,xp:0};
   const e=new G.Enemy(def,point.x,point.y,{hp:1,spd:1,dmg:1});
   Object.assign(e,{name:def.name,bodyH:56,age:0,vx:0,vy:0,stride:0,wind:0,cool:0,reach:66,face:1,update,
-   die(){if(this.dead)return;this.dead=true;this.fade=.55;G.Audio.sfx('hungryDown');},
+   die(){if(this.dead)return;this.dead=true;this.fade=.55;failed=0;G.Audio.sfx('hungryDown');},
    draw(ctx){const paintBody=surface=>{G.HungryArt.sprite(surface,this,quiet());};
       if(!G.CombatStyle?.paint(ctx,this,paintBody,68))paintBody(ctx);}});
   Object.defineProperty(e,'visualBodyH',{value:56});
-  actor=G.EnemyMgr.add(e);trap=false;G.Audio.sfx('hungryOpen');return true;
+  actor=G.EnemyMgr.add(e);encounterSector=sector;trap=false;G.Audio.sfx('hungryOpen');return true;
  }
  function settle(player,dt=0){
   if(actor?.dead&&active())actor.wait=(actor.wait||0)+dt;

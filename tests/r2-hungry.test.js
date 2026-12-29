@@ -39,6 +39,32 @@ test('R2 | seed distribution, replay, skipped maps and cancel protect first cons
  assert(t.open());assert(t.discard());map(5,seedFor(5));assert(h.trap);
  h.start(73);map(5,seedFor(5));assert(!h.trap);
 });
+test('F3 | failed eligible boxes climb four bands, exclude a second encounter per map and reset on defeat',()=>{
+ const {G,h,p}=setup();
+ let serial=0;
+ function box(sector,lower,upper){
+  let key,value;
+  do{key='f3:'+ ++serial;value=h.roll(73,key);}while(value<lower||value>=upper);
+  h.map(key,sector);
+  return key;
+ }
+ for(let i=0;i<12;i++){box(1,0,.1);assert(!h.trap);}
+ h.consumed();
+ const expected=[.10,.15,.25,.40];
+ for(let failures=0;failures<expected.length*3;failures++){
+  const chance=expected[Math.floor(failures/3)];
+  // Choose a roll just above the current band. It must not prematurely use the next band.
+  const key=box(2,chance,chance+.005);assert(!h.trap);
+  h.map(key,2);assert(!h.trap);
+ }
+ box(2,.26,.39);assert(h.trap);
+ assert(h.wake(p,p));
+ const actor=G.EnemyMgr.all()[0];
+ actor.hurt(1e6);assert(actor.dead);assert.equal(actor.xp,0);
+ box(2,0,.09);assert(!h.trap);
+ box(3,.105,.14);assert(!h.trap);
+ box(3,0,.09);assert(h.trap);
+});
 test('R2 | cap and no reroll on opening, real enemy manager, freeze, rift and dodge',()=>{
  const {G,h,t,p,map,seedFor}=setup();map(1,4);t.open();t.discard();map(2,seedFor(2));
  G.Expedition.enemyCap=0;assert(!t.open());assert(h.trap);G.Expedition.enemyCap=80;assert(t.open());assert(!t.open());

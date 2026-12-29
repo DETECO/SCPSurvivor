@@ -32,7 +32,8 @@ G.WeaponTerminal=(()=>{
   }
   if(!pending||clock<retry)return;
   retry=clock+1;
-  const avoid=[exitPoint,...G.EnemyMgr.all(),...(G.ExplorationChests?.state?.chests||[])].filter(Boolean);
+  const portal=G.RiftExpedition?.state?.portal;
+  const avoid=[exitPoint,portal?.status==='open'?portal:null,...G.EnemyMgr.all(),...(G.ExplorationChests?.state?.chests||[])].filter(Boolean);
   const offset=drawRoll(id,4)*Math.PI*2;
   for(let i=0;i<48;i++){
    const a=offset+i*2.399963,r=152+80*Math.floor(i/16);
@@ -46,18 +47,19 @@ G.WeaponTerminal=(()=>{
  function reset(geometry,{player,sector=1,seed=0}={}){
   locked=null;point=null;owner=player||null;near=false;opened=false;slots=[];notice='';serial=0;key=`${seed>>>0}:${sector}`;
   base=key;stage=sector;exitPoint=geometry?.exit;ordinal=clock=attempt=retry=0;pending=false;
-  if(G.Supply?.active())G.Hungry?.map(key,sector);
+  if(G.Supply?.active())G.Hungry?.reset?.();
   if(!enabled()||!geometry?.entry||!owner)return;
   const entry=geometry.entry,exit=geometry.exit;
   const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&G.World.isFree(p.x,p.y,18)&&G.Path.reachable(p.x,p.y,owner)&&(!exit||Math.hypot(p.x-exit.x,p.y-exit.y)>100);
   if(G.PlayableArsenal?.fusionPractice()){
    const p=[[40,0],[0,40],[-40,0],[0,-40]].map(([x,y])=>({x:owner.x+x,y:owner.y+y})).find(valid);
-   if(p){point=p;near=true;return;}
+   if(p){point=p;near=true;if(G.Supply?.active())G.Hungry?.map(key,sector);return;}
   }
   const candidates=(geometry.spawnPoints||[]).filter(p=>valid(p)&&Math.hypot(p.x-entry.x,p.y-entry.y)>=100&&Math.hypot(p.x-entry.x,p.y-entry.y)<=900)
    .sort((a,b)=>Math.hypot(a.x-entry.x,a.y-entry.y)-Math.hypot(b.x-entry.x,b.y-entry.y));
   const fallback=[{x:entry.x+96,y:entry.y},{x:entry.x,y:entry.y+96},{x:entry.x-96,y:entry.y},{x:entry.x,y:entry.y-96}].find(valid);
-  const p=candidates[0]||fallback;if(p)point={x:p.x,y:p.y};
+  const p=candidates[0]||fallback;
+  if(p){point={x:p.x,y:p.y};if(G.Supply?.active())G.Hungry?.map(key,sector);}
  }
  function tick(dt,p){if(p===owner){if(G.MapTrial.directed&&G.Supply?.active())step(dt,p);near=enabled()&&inRange();G.Hungry?.hint(dt,near);}}
  function canOpen(reachable=near){return !!(enabled()&&!opened&&reachable&&(!G.Hungry?.trap||G.EnemyMgr.count<G.Expedition.enemyCap)&&G.Game?.state==='playing'&&!G.RiftExpedition?.state?.active&&['combat','boss'].includes(G.Expedition.state.phase)&&!G.Expedition.state.pending&&!G.ArmamentRewards?.state.pending&&owner?.fieldWeapons?.length);}

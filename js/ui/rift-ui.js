@@ -24,9 +24,10 @@ G.RiftUI=(()=>{
    if(r.status==='entering'||r.reward)for(const id of ['btn-field-weapon-0','btn-field-weapon-1','btn-ability','btn-mods'])el(id).disabled=true;
   }else{
    health.hidden=true;const p=r.portal,open=p?.status==='open';el('rift-locator').hidden=!open;
-   if(open)el('rift-locator').textContent=`${p.tier} · GRIETA ${arrow(player,p)} · ${Math.ceil(p.remaining)}s · entra caminando`;
+   if(open)el('rift-locator').textContent=`${p.tier} · GRIETA ${arrow(player,p)} · ${Math.ceil(p.remaining)} s · entra caminando`;
   }
-  el('rift-alert').hidden=!r.notice;if(r.notice)el('rift-alert').textContent=r.notice;
+  const alert=el('rift-alert');alert.hidden=!r.notice;
+  if(r.notice&&alert.textContent!==r.notice)alert.textContent=r.notice;
   const offer=r.reward;panel.hidden=!offer;
   if(offer){
    const key=offer.id+':'+(replacement||'');if(key!==signature){signature=key;const host=el('rift-power-options');host.replaceChildren();

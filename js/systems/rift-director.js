@@ -5,6 +5,9 @@
     opportunities: Object.freeze([60, 120, 180, 240]),
     maxAppearances: 2,
     appearanceChance: 0.5,
+    shortIntroduction: 75,
+    shortOpportunities: Object.freeze([28, 56, 84, 112]),
+    shortChances: Object.freeze([0.25, 0.45, 0.65, 0.90]),
     tiers: Object.freeze([
       Object.freeze({ tier: 'D1', weight: 50 }),
       Object.freeze({ tier: 'D2', weight: 32 }),
@@ -36,9 +39,11 @@
   }
 
   function create({ rng = Math.random, shortMap = false } = {}) {
-    const windows = shortMap ? [28, 56, 84, 112] : CONFIG.opportunities;
     if (typeof rng !== 'function') throw new TypeError('RNG debe ser una función.');
     let state = freshState();
+    const windowsFor = number => number === 1
+      ? (shortMap ? [CONFIG.shortIntroduction] : [])
+      : (shortMap ? CONFIG.shortOpportunities : CONFIG.opportunities);
 
     function rollUnit() {
       const value = rng();
@@ -81,7 +86,7 @@
       return getState();
     }
 
-    function resolveOpportunity(atSeconds) {
+    function resolveOpportunity(atSeconds, chance, eligible) {
       const base = {
         id: `map:${state.mapNumber}:${typeof state.mapId}:${String(state.mapId)}:rift:${atSeconds}`,
         mapId: state.mapId,
@@ -97,7 +102,8 @@
         return { ...base, outcome: 'skipped', reason: 'capacity_reserved' };
       }
 
-      if (rollUnit() >= CONFIG.appearanceChance) return { ...base, outcome: 'no' };
+      if (!eligible(atSeconds)) return { ...base, outcome: 'skipped', reason: 'ineligible' };
+      if (chance < 1 && rollUnit() >= chance) return { ...base, outcome: 'no' };
 
       const request = {
         id: base.id,
@@ -111,7 +117,7 @@
       return { ...base, outcome: 'request', request: copy(request) };
     }
 
-    function advanceTo(activeSeconds) {
+    function advanceTo(activeSeconds, eligible = () => true) {
       if (!Number.isFinite(activeSeconds) || activeSeconds < 0) {
         throw new RangeError('activeSeconds debe ser finito y no negativo.');
       }
@@ -121,13 +127,13 @@
       }
 
       state.activeSeconds = activeSeconds;
-      if (state.mapNumber === 1) return [];
-
+      const windows = windowsFor(state.mapNumber);
       const resolved = [];
-      for (const atSeconds of windows) {
+      for (const [index, atSeconds] of windows.entries()) {
         const consumed = state.opportunities.some(opportunity => opportunity.atSeconds === atSeconds);
         if (consumed || activeSeconds < atSeconds) continue;
-        const result = resolveOpportunity(atSeconds);
+        const chance = !shortMap ? CONFIG.appearanceChance : state.mapNumber === 1 ? 1 : CONFIG.shortChances[index];
+        const result = resolveOpportunity(atSeconds, chance, eligible);
         state.opportunities.push(copy(result));
         resolved.push(copy(result));
       }
@@ -181,7 +187,7 @@
       const opportunities = copy(snapshot.opportunities);
       const seen = new Set();
       for (const opportunity of opportunities) {
-        if (!windows.includes(opportunity.atSeconds) || seen.has(opportunity.atSeconds)) {
+        if (!windowsFor(snapshot.mapNumber).includes(opportunity.atSeconds) || seen.has(opportunity.atSeconds)) {
           throw new TypeError('Las oportunidades del estado de ensayo son inválidas.');
         }
         seen.add(opportunity.atSeconds);
@@ -197,7 +203,8 @@
       return getState();
     }
 
-    return { startMap, advanceTo, confirmAppearance, failAppearance, getState, restoreForTest };
+    return { startMap, advanceTo, confirmAppearance, failAppearance, getState, restoreForTest,
+      get activeSeconds() { return state.activeSeconds; } };
   }
 
   const api = { config: CONFIG, create };
