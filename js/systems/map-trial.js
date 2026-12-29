@@ -19,8 +19,9 @@ G.MapTrial=(()=>{
  const chestPractice=enabled&&!rewardBossPractice&&!rewardRiftPractice&&q.get('cofres')==='prueba';
  const RANGE=440,INTERVAL=.65,DAMAGE=9;
  let geometry=null,team=[],arrived=false,alertTime=0,evac=null;
- const radioLines=['Guardia 01 · Balizas activas. Sigue el carril.',
-   'Guardia 02 · Perímetro despejado. ¡Muévete!'];
+ const radioLines=['Guardia 01 · ¡Operador, por aquí!',
+   'Guardia 02 · Perímetro seguro. Abriendo esclusa.',
+   'Guardia 01 · Cruza. Mantenemos la posición.'];
  function freePost(exit,p) {
   return G.World.isFree(p.x,p.y,12)&&clearLine(exit.x,exit.y,p.x,p.y)&&
     (!G.Game?.player||!G.Path?.reachable||G.Path.reachable(p.x,p.y,G.Game.player));
@@ -36,21 +37,26 @@ G.MapTrial=(()=>{
    return {facing,routes,score:routes.flat().filter(p=>freePost(exit,p)).length+2*lane.filter(p=>freePost(exit,p)).length};
   });
   const {facing,routes}=layouts.reduce((best,value)=>value.score>best.score?value:best);
-  return {facing,routes,calm,elapsed:0,gate:0,radioAt:null,radio:''};
+  return {facing,routes,calm,elapsed:0,gate:0,openingAt:null,openingAge:0,radio:''};
  }
  function updatePerimeter(dt,player,unlocked) {
   evac.elapsed+=dt;
   const exit=geometry.exit;
   const distance=Math.hypot(player.x-exit.x,player.y-exit.y);
-  if(unlocked && distance<=224 && clearLine(exit.x,exit.y,player.x,player.y) && evac.radioAt===null){
-   evac.radioAt=evac.elapsed;
+  if(unlocked && evac.openingAt===null &&
+    (distance<69 || evac.elapsed>=1.85 && distance<=224 && clearLine(exit.x,exit.y,player.x,player.y))){
+   evac.openingAt=evac.elapsed;
   }
-  const active=evac.radioAt===null?0:evac.elapsed-evac.radioAt;
-  const travel=Math.max(0,Math.min(1,(active-.26)/1.06));
-  if(unlocked && (evac.calm && evac.radioAt!==null || distance<69))evac.gate=1;
-  else if(unlocked)evac.gate=Math.max(evac.gate,travel*travel*(3-2*travel));
-  const speaker=evac.radioAt===null||distance>245||active>=4.6?-1:active<2.15?0:1;
-  evac.radio=speaker<0?'':radioLines[speaker];
+  const opening=evac.openingAt!==null;
+  const age=opening?evac.elapsed-evac.openingAt:0;
+  evac.openingAge=age;
+  const travel=Math.max(0,Math.min(1,(age-.46)/1.28));
+  // Visual travel cannot block the existing distance-based sector crossing.
+  if(unlocked && (opening && evac.calm || distance<69))evac.gate=1;
+  else if(opening)evac.gate=Math.max(evac.gate,travel*travel*(3-2*travel));
+  const cue=!unlocked?-1:evac.elapsed<1.85?0:!opening?-1:age<1.83?1:age<4.5?2:-1;
+  const speaker=cue<0?-1:cue===1?1:0;
+  evac.radio=cue<0?'':radioLines[cue];
   for (let i=0;i<team.length;i++) {
    const ally=team[i];
    if(ally.hidden||ally.fleeing)continue;
@@ -63,7 +69,7 @@ G.MapTrial=(()=>{
    }
    const motion=ally.motion;
    const engaged=ally.flash<=0&&i===speaker;
-   if(engaged)ally.gesture=i===0?'radio':'point';
+   if(engaged)ally.gesture=cue===1?'radio':'point';
    motion.reach+=((engaged?1:0)-motion.reach)*Math.min(1,dt*9);
    if(!engaged&&motion.reach<.02)ally.gesture='';
    if(ally.flash>0)continue;
@@ -131,7 +137,7 @@ G.MapTrial=(()=>{
   if(!enabled||!geometry||!state?.v2?.doorOpen)return;
   const {x,y}=geometry.exit,unlocked=state.v2.bossDefeated;
   if(evac){
-   if(G.Camera?.sees?.(x,y,177)!==false)G.EvacuationArt.draw(ctx,x,y,evac.facing,evac.gate,evac.elapsed,evac.calm,unlocked);
+   if(G.Camera?.sees?.(x,y,177)!==false)G.EvacuationArt.draw(ctx,x,y,evac.facing,evac.gate,evac.elapsed,evac.calm,unlocked,evac.openingAge);
    return;
   }
   ctx.save();ctx.strokeStyle=unlocked?'#dbece4':'#ec5361';ctx.fillStyle='#080d13aa';ctx.lineWidth=3;
@@ -157,5 +163,6 @@ G.MapTrial=(()=>{
  const directed=expanded&&!practice&&!quick&&!elitePractice&&!chestPractice&&!rewardRiftPractice;
  return{directed,enabled,publicDemo,infinite,expanded,practice,elitePractice,quick,chestPractice,rewardBossPractice,rewardRiftPractice,legacyRiftAlias,duration:directed?180:300,bossAt:directed?180:240,startTime:quick?270:0,reset,arrive,updateAllies,draw,
   drawables:()=>enabled&&arrived?team.filter(a=>!a.hidden).map(a=>({x:a.x,y:a.y,draw:ctx=>drawAlly(ctx,a)})):[],
-  get allies(){return team.map(a=>({x:a.x,y:a.y,...(['16','32'].includes(G.TrialVisuals?.mode)?{dex:a.anim?.dex}:{}),...(infinite?{fleeing:!!a.fleeing,hidden:!!a.hidden}:{})}));},get alertTime(){return alertTime;},get radio(){return evac?.radio||'';}};
+  get allies(){return team.map(a=>({x:a.x,y:a.y,...(['16','32'].includes(G.TrialVisuals?.mode)?{dex:a.anim?.dex}:{}),...(infinite?{fleeing:!!a.fleeing,hidden:!!a.hidden}:{})}));},get alertTime(){return alertTime;},get radio(){return evac?.radio||'';},
+  get exitCue(){return !evac?'':evac.gate>=1?'':evac.openingAt===null?'ESCLUSA · sigue a los guardias':'ESCLUSA ABRIENDO';}};
 })();

@@ -3,7 +3,7 @@ G.EvacuationArt = (() => {
   'use strict';
 
   const terrain = new Map();
-  let mist, gate;
+  let mist, portal;
   const lights = [[-39,-39],[43,-24],[-54,23],[57,39],[-73,80],[75,98]];
 
   function fill(ctx, x, y, w, h, color) {
@@ -81,8 +81,7 @@ G.EvacuationArt = (() => {
       fill(ctx,x-2,y-16,5,4,unlocked ? '#84efed' : '#f7bc6b');
       fill(ctx,x-1,y-15,3,1,unlocked ? '#d1ffff' : '#ffe9be');
     }
-    cover(ctx,-55,34,13,20);
-    cover(ctx,46,34,13,20);
+
     return surface;
   }
 
@@ -111,46 +110,158 @@ G.EvacuationArt = (() => {
     return surface;
   }
 
-  function buildGate() {
-    const surface=document.createElement('canvas');
-    surface.width=98; surface.height=16;
-    const ctx=surface.getContext('2d');
-    fill(ctx,0,4,96,9,'#141b20');
-    fill(ctx,1,2,94,7,'#716447');
-    fill(ctx,2,2,92,1,'#b7a373');
-    for (let i=4;i<88;i+=12) {
-      poly(ctx,[[i,3],[i+5,3],[i+8,8],[i+3,8]],'#cfac69');
-      fill(ctx,i+2,5,2,1,'#efe0a3');
-      fill(ctx,i+6,9,3,1,'#394142');
+  function surface(w,h) {
+    const canvas=document.createElement('canvas');
+    canvas.width=w;
+    canvas.height=h;
+    return canvas.getContext('2d');
+  }
+
+  function buildDoor() {
+    const frame=surface(228,166), leaf=surface(62,96), field=surface(116,100), reflection=surface(154,68);
+    frame.translate(114,146);
+    const outline=[[-108,9],[-108,-104],[-83,-142],[83,-142],[108,-104],[108,9],
+      [61,9],[61,-94],[48,-111],[-48,-111],[-61,-94],[-61,9]];
+    poly(frame,[[-108,-104],[-83,-142],[83,-142],[109,-104],[113,11],[59,13],[57,-87],[-56,-87],[-59,13],[-112,11]],'#0b1218');
+    poly(frame,outline,'#313c40');
+    poly(frame,[[-103,-107],[-81,-139],[80,-139],[103,-107],[74,-108],[62,-123],[-63,-123],[-74,-108]],'#697779');
+    poly(frame,[[-82,-135],[82,-135],[94,-117],[-94,-117]],'#414e52');
+    poly(frame,[[-101,7],[-101,-103],[-71,-103],[-69,3]],'#4f5e62');
+    poly(frame,[[101,7],[101,-103],[71,-103],[69,3]],'#4f5e62');
+    cover(frame,-110,-29,39,28);
+    cover(frame,71,-29,39,28);
+    for (const x of [-101,74]) {
+      fill(frame,x,-85,27,41,'#16252a');
+      fill(frame,x+3,-81,20,29,'#26383b');
+      for (let y=-76;y<=-58;y+=6) fill(frame,x+4,y,18,2,'#818c80');
+      fill(frame,x+4,-48,18,3,'#0a1318');
+      fill(frame,x,-34,23,4,'#7a8986');
+      for (const y of [-101,-90,-33,-5]) {
+        fill(frame,x+1,y,4,3,'#9da7a2');
+        fill(frame,x+21,y,3,4,'#142228');
+      }
     }
-    fill(ctx,89,3,6,8,'#454d49');
-    fill(ctx,92,4,2,2,'#eac782');
-    return surface;
+    fill(frame,-67,-114,134,5,'#0a1419');
+    fill(frame,-66,-113,132,1,'#a6b6a7');
+    fill(frame,-60,-136,120,15,'#152529');
+    fill(frame,-58,-134,116,1,'#8c9e91');
+    frame.fillStyle='#c4dbd0';frame.font='bold 11px monospace';frame.textAlign='center';
+    frame.fillText('FUNDACIÓN  /  SALIDA',0,-125);
+    fill(frame,-70,1,140,11,'#172327');
+    fill(frame,-65,2,130,2,'#8fa194');
+    for (let x=-63;x<63;x+=12) poly(frame,[[x,5],[x+6,5],[x+10,10],[x+4,10]],'#d5aa61');
+    for (let i=0;i<36;i++) {
+      const x=-99+(i*17)%173,y=-137+(i*29)%134;
+      if(y<-117||Math.abs(x)>73)fill(frame,x,y,2+i%4,1,'#9aa9a154');
+    }
+
+    poly(leaf,[[0,2],[53,2],[61,10],[57,26],[61,42],[55,54],[61,71],[56,94],[0,94]],'#141f25');
+    poly(leaf,[[2,4],[53,4],[58,11],[54,27],[58,42],[52,54],[58,71],[53,91],[2,91]],'#58696e');
+    for (let i=6;i<85;i+=16) {
+      fill(leaf,4,i,47,2,'#9ba99f');
+      fill(leaf,4,i+2,47,11,'#3e4d53');
+      fill(leaf,6,i+4,39,1,'#646f6b');
+      fill(leaf,8,i+8,10,1,'#b5a58788');
+    }
+    fill(leaf,1,5,4,86,'#263337');
+
+    const charge=field.createRadialGradient(58,54,8,58,54,70);
+    charge.addColorStop(0,'#88f6eddc');
+    charge.addColorStop(.44,'#245965e0');
+    charge.addColorStop(1,'#0c1924');
+    fill(field,0,0,116,100,charge);
+    for(let y=6;y<96;y+=6)fill(field,0,y,116,1,y%3?'#b7ffff25':'#77eceb25');
+    poly(field,[[12,100],[40,0],[52,0],[35,100]],'#c0ffff16');
+    poly(field,[[57,100],[68,0],[77,0],[82,100]],'#aaffff16');
+
+    reflection.scale(1,.46);
+    const wash=reflection.createRadialGradient(77,73,7,77,73,73);
+    wash.addColorStop(0,'#b6fffc81');
+    wash.addColorStop(.38,'#64dde460');
+    wash.addColorStop(1,'#2cd9eb00');
+    fill(reflection,0,0,154,148,wash);
+    return {frame:frame.canvas,leaf:leaf.canvas,field:field.canvas,reflection:reflection.canvas};
   }
 
-  function drawGate(ctx, open, calm) {
-    gate ||= buildGate();
-    const release=Math.max(0,(open-.10)/.90);
-    const settle=calm?0:Math.sin(release*Math.PI)*Math.sin(release*7)*.04;
-    const angle=-release*Math.PI*.49+settle;
-    const latch=calm?0:Math.sin(Math.min(1,open*5)*Math.PI)*3;
-    ctx.save();
-    ctx.translate(-48,45);
-    ctx.save();
-    ctx.translate(4,6);
-    ctx.rotate(angle);
-    fill(ctx,2,-2,96,10,'#080e14a0');
-    ctx.restore();
-    ctx.rotate(angle);
-    ctx.drawImage(gate,latch,-7);
-    ctx.restore();
-    fill(ctx,-54,41,12,11,'#142226');
-    fill(ctx,-53,40,10,7,'#505d57');
-    fill(ctx,-51,41,5,2,'#91a098');
-    fill(ctx,-50,45,4,3,'#252c29');
+  function arc(ctx,time,band,alpha) {
+    ctx.globalAlpha=alpha;
+    ctx.strokeStyle=band===0?'#7de3eb':'#d0ffff';
+    ctx.lineWidth=band===0?2:1;
+    ctx.beginPath();
+    for(let step=0;step<=8;step++){
+      const x=step*14-56;
+      const y=-57+band*22+Math.sin(step*2.8+time*6.2)*9+Math.cos(step*.8-time*3.1)*6;
+      if(step===0)ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
   }
 
-  function draw(ctx, x, y, facing, open, time, calm, unlocked) {
+  function drawDoor(ctx,open,time,calm,age) {
+    portal ||= buildDoor();
+    const charge=calm?open:Math.max(0,Math.min(1,(age-.52)/.65));
+    const surge=calm?0:Math.max(0,1-Math.abs(age-1.33)/.78);
+    const gap=Math.round(open*112);
+    if (open>0) {
+      ctx.globalAlpha=.41+surge*.38;
+      ctx.drawImage(portal.reflection,-77,-16);
+      ctx.globalAlpha=1;
+    }
+    fill(ctx,-58,-103,116,104,'#09141c');
+    if (gap>0) {
+      ctx.save();
+      ctx.beginPath();ctx.rect(-gap/2,-104,gap,105);ctx.clip();
+      ctx.globalAlpha=.46+charge*.43;
+      ctx.drawImage(portal.field,-58,-101);
+      ctx.globalAlpha=1;
+      for(const edge of [-55,53])fill(ctx,edge,-100,2,100,'#91dce594');
+      if (!calm) {
+        arc(ctx,time,0,.30+surge*.43);
+        arc(ctx,time*.8,1,.24+surge*.47);
+      }
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.beginPath();ctx.rect(-59,-107,118,108);ctx.clip();
+    const release=calm?0:Math.sin(Math.min(1,age/.43)*Math.PI)*2;
+    ctx.drawImage(portal.leaf,-61-gap/2-release,-96,62,96);
+    ctx.scale(-1,1);
+    ctx.drawImage(portal.leaf,-61-gap/2-release,-96,62,96);
+    ctx.restore();
+    ctx.drawImage(portal.frame,-114,-146);
+    for (const sign of [-1,1]) {
+      const x=sign*72;
+      fill(ctx,x-3,-101,6,19,'#101e24');
+      fill(ctx,x-2,-99,4,15,open>.85?'#7ff5ed':'#edab56');
+      fill(ctx,x-1,-98,2,12,open>.85?'#d2ffff':'#fce0a0');
+      const piston=sign*(56+Math.round(open*10));
+      fill(ctx,Math.min(x,piston),-67,Math.abs(x-piston)+1,7,'#293332');
+      fill(ctx,Math.min(x,piston),-66,Math.abs(x-piston)+1,2,'#a9b8aa');
+    }
+    if (!calm && open>.12) {
+      if(surge>.03){
+        ctx.globalAlpha=surge*.42;
+        ctx.strokeStyle='#99ecf3';ctx.lineWidth=1;
+        ctx.beginPath();
+        for(const sign of [-1,1]){
+          ctx.moveTo(sign*42,-76);
+          ctx.lineTo(sign*(49+open*7),-48);
+          ctx.lineTo(sign*(61+open*18),-27);
+        }
+        ctx.stroke();
+      }
+      for(let i=0;i<8;i++){
+        const p=(time*(.48+(i%3)*.08)+i*.131)%1;
+        ctx.globalAlpha=(.35+surge*.44)*4*p*(1-p);
+        const x=(i%2?1:-1)*(8+(i*19)%43+p*(12+i%4*6));
+        const y=-49+(i*23)%44-p*(18+i%3*9);
+        fill(ctx,Math.round(x),Math.round(y),1+i%3,1+i%2,i%3?'#91f7ff':'#ffcf80');
+      }
+      ctx.globalAlpha=1;
+    }
+  }
+
+  function draw(ctx, x, y, facing, open, time, calm, unlocked, age) {
     if (!terrain.has(unlocked)) terrain.set(unlocked,buildGround(unlocked));
     ctx.save();
     ctx.translate(Math.round(x),Math.round(y));
@@ -162,7 +273,6 @@ G.EvacuationArt = (() => {
       fill(ctx,bx-2,by-17,5,5,'#e0ffff');
       ctx.globalAlpha=1;
     }
-    drawGate(ctx,open,calm);
     if (!calm) {
       mist ||= buildMist();
       for (let i=0;i<2;i++) {
@@ -177,6 +287,11 @@ G.EvacuationArt = (() => {
         ctx.fillRect(-46+i*25+phase*15,61-i*12-phase*23,2,2);
       }
     }
+    ctx.restore();
+    // The approach follows reachable floor; the upright pórtico remains legible from any side.
+    ctx.save();
+    ctx.translate(Math.round(x),Math.round(y));
+    drawDoor(ctx,open,time,calm,age);
     ctx.restore();
   }
 

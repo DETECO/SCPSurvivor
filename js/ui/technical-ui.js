@@ -228,7 +228,7 @@ G.TechnicalUI = (() => {
       const target=eliteTarget||(v.doorOpen?s.exit:G.EnemyMgr.all().find(e=>e.boss&&!e.dimensional&&!e.dead));
       const tx=target?target.x-player.x:0,ty=target?target.y-player.y:0;
       const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(ty,tx)/(Math.PI/4))+8)%8];
-      let goal=v.doorOpen?(v.bossDefeated?'PUERTA ABIERTA · cruza caminando':'PUERTA BLOQUEADA · derrota al jefe'):
+      let goal=v.doorOpen?(v.bossDefeated?(G.MapTrial.exitCue||'PUERTA ABIERTA · cruza caminando'):'PUERTA BLOQUEADA · derrota al jefe'):
         v.bossDefeated?'Jefe derrotado · resiste hasta 5:00':v.bossSpawned?'JEFE DEL MAPA · debes derrotarlo':`Puerta en ${G.U.mmss(Math.max(0,300-v.mapTime))}`;
       if(G.MapTrial.directed&&!v.bossSpawned)goal=G.WaveDirector.warning||'Jefe en '+G.U.mmss(Math.ceil(Math.max(0,180-v.mapTime)));
       if(eliteTarget) goal='ÉLITE DE PRÁCTICA · derrótalo para obtener un cofre de armamento';

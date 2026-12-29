@@ -157,7 +157,7 @@ def sector_and_perimeter(browser, base):
         e.update(.016);
         G.EnemyMgr.clear();
     }""")
-    assert page.evaluate("()=>G.Expedition.state.v2.doorOpen&&G.MapTrial.allies.length===2&&!G.MapTrial.radio")
+    assert page.evaluate("()=>G.Expedition.state.v2.doorOpen&&G.MapTrial.allies.length===2&&G.MapTrial.radio.includes('por aquí')")
     page.evaluate("""() => {
         const {exit}=G.Expedition.state,p=G.Game.player;
         const point=[[0,145],[145,0],[-145,0],[0,-145],[0,90],[90,0],[-90,0],[0,-90]]
@@ -167,14 +167,14 @@ def sector_and_perimeter(browser, base):
         Object.assign(p,point,{_px:point.x,_py:point.y});
         Object.assign(G.Camera,point);
     }""")
-    expect(page.locator('#map-alert')).to_contain_text('Balizas activas')
+    expect(page.locator('#map-alert')).to_contain_text('por aquí')
     page.screenshot(path=str(OUT / "movil-perimetro-llegada.png"))
     first=page.evaluate("()=>G.MapTrial.allies")
     page.wait_for_timeout(1020)
     second=page.evaluate("()=>G.MapTrial.allies")
     assert first!=second, (first,second)
     page.screenshot(path=str(OUT / "movil-perimetro-apertura.png"))
-    expect(page.locator('#map-alert')).to_contain_text('Perímetro despejado')
+    expect(page.locator('#map-alert')).to_contain_text('Mantenemos la posición',timeout=11000)
     page.screenshot(path=str(OUT / "movil-perimetro-paso.png"))
     page.evaluate("""() => {
         const {exit}=G.Expedition.state,p=G.Game.player;
