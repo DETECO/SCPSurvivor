@@ -38,7 +38,7 @@ G.PersonajesArt=(()=>{
   if(cat.fallbackPathRuntime){entry.fallback=new Image();entry.fallback.onload=()=>entry.fallbackReady=true;entry.fallback.src=cat.fallbackPathRuntime;entry.down=new Image();entry.down.onload=()=>entry.downReady=true;entry.down.src=cat.neutralizedPathRuntime;}
   return entry;
  }
- function preload(){return enabled()?Promise.all(['guardia','medico','apoyo',...(G.CompanionCharacters?.ids||[])].map(id=>asset(id)?.loaded)):Promise.resolve();}
+ function preload(){return enabled()?Promise.all([...['guardia','medico','apoyo',...(G.CompanionCharacters?.ids||[])].map(id=>asset(id)?.loaded),G.SoldadosS1?.preload?.()]):Promise.resolve();}
  function source(ctx,img,b,x,y,w=b.w,h=b.h,a=0){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.drawImage(img,b.x,b.y,b.w,b.h,-w/2,-h/2,w,h);ctx.restore();}
  function pose(a,actor,anim){
   const n=a.n,aim=actor.fieldWeapons?.[0]?aimFor(actor,actor.fieldWeapons[0]):Number.isFinite(actor.weaponAim)?actor.weaponAim:Number.isFinite(actor.aim)?actor.aim:0,dir=G.Sprites.dirFromAngle(aim),walking=actor.walking??anim.cur==='Walk',phase=(anim.frame||0)%4,move=Number.isFinite(actor.moveAngle)?G.Sprites.dirFromAngle(actor.moveAngle):anim.dir||dir;
