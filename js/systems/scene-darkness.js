@@ -42,11 +42,47 @@
  function on(){return current()>.12;}
  function equipProgress(seconds,rift){const start=rift?0:120+180*.12/.82;return clamp(((Number(seconds)||0)-start)/.65,0,1);}
  function progress(){if(!on())return 0;const r=root.G.RiftExpedition?.state,e=root.G.Expedition?.state;return equipProgress(r?.active?r.time:e?.v2?.mapTime,!!r?.active);}
+ const masks=new WeakMap();
+ function paintLampMask(c,lamp,radius,polygon){
+  c.beginPath();c.moveTo(lamp.x,lamp.y);
+  for(const p of polygon)c.lineTo(p.x,p.y);
+  c.closePath();c.clip();
+  const glow=c.createRadialGradient(lamp.x,lamp.y,0,lamp.x,lamp.y,radius);
+  glow.addColorStop(0,'rgba(0,0,0,.95)');glow.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=glow;c.fillRect(lamp.x-radius,lamp.y-radius,radius*2,radius*2);
+ }
+ function lampMask(polygon,lamp,radius){
+  let mask=masks.get(polygon);
+  if(!mask){
+   mask=document.createElement('canvas');mask.width=mask.height=radius;
+   const c=mask.getContext('2d');c.scale(.5,.5);c.translate(radius-lamp.x,radius-lamp.y);
+   paintLampMask(c,lamp,radius,polygon);masks.set(polygon,mask);
+  }
+  return mask;
+ }
+ let cone;
+ function darkCone(fixture,origin,aim,range){
+  const boxes=fixture?.p1full?.boxes;
+  if(!fixture?.staticNavigation||!cone||cone.fixture!==fixture||cone.boxes!==boxes||
+      cone.count!==boxes?.length||cone.x!==origin.x||cone.y!==origin.y||cone.aim!==aim){
+   cone={fixture,boxes,count:boxes?.length,x:origin.x,y:origin.y,aim,
+    polygon:visibility(origin,aim,.58,range,segmentsFor(fixture,origin,range))};
+  }
+  return cone.polygon;
+ }
  function draw(ctx,player,camera){const alpha=current();if(alpha<=0||!player||!camera)return;
   const scale=.5,w=Math.max(1,Math.ceil(camera.w*scale)),h=Math.max(1,Math.ceil(camera.h*scale));if(!canvas)canvas=document.createElement('canvas');if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const c=canvas.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.fillStyle=`rgba(3,8,15,${alpha})`;c.fillRect(0,0,w,h);c.setTransform(scale,0,0,scale,-camera.left()*scale,-camera.top()*scale);c.globalCompositeOperation='destination-out';
-  for(const lamp of ambientLights(root.G.World.fixture,camera)){const radius=110,polygon=lampPolygon(root.G.World.fixture,lamp,radius);c.save();c.globalAlpha=.48;c.beginPath();c.moveTo(lamp.x,lamp.y);for(const p of polygon)c.lineTo(p.x,p.y);c.closePath();c.clip();const glow=c.createRadialGradient(lamp.x,lamp.y,0,lamp.x,lamp.y,radius);glow.addColorStop(0,'rgba(0,0,0,.95)');glow.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=glow;c.fillRect(lamp.x-radius,lamp.y-radius,radius*2,radius*2);c.restore();}
+  const fixture=root.G.World.fixture;
+  for(const lamp of ambientLights(fixture,camera)){
+   const radius=110,polygon=lampPolygon(fixture,lamp,radius);
+   c.save();c.globalAlpha=.48;
+   if(fixture.staticNavigation&&fixture.p1full?.lights?.includes(lamp))
+    c.drawImage(lampMask(polygon,lamp,radius),lamp.x-radius,lamp.y-radius,radius*2,radius*2);
+   else paintLampMask(c,lamp,radius,polygon);
+   c.restore();
+  }
   const mount=player._sceneFlashlight,aim=Number.isFinite(mount?.aim)?mount.aim:Number.isFinite(player.weaponAim)?player.weaponAim:Number.isFinite(player.aim)?player.aim:0,origin=mount&&Number.isFinite(mount.x)&&Number.isFinite(mount.y)?mount:{x:player.x+Math.cos(aim)*13,y:player.y+Math.sin(aim)*13},near=c.createRadialGradient(player.x,player.y,0,player.x,player.y,64);near.addColorStop(0,'rgba(0,0,0,.92)');near.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=near;c.fillRect(player.x-64,player.y-64,128,128);
-  if(on()&&mount){const range=340,polygon=visibility(origin,aim,.58,range,segmentsFor(root.G.World.fixture,origin,range));c.save();c.globalAlpha=progress();c.beginPath();c.moveTo(origin.x,origin.y);for(const p of polygon)c.lineTo(p.x,p.y);c.closePath();c.clip();const grad=c.createRadialGradient(origin.x,origin.y,0,origin.x,origin.y,range);grad.addColorStop(0,'rgba(0,0,0,.97)');grad.addColorStop(.65,'rgba(0,0,0,.82)');grad.addColorStop(1,'rgba(0,0,0,.1)');c.fillStyle=grad;c.fillRect(origin.x-range,origin.y-range,range*2,range*2);c.restore();}
+  if(on()&&mount){const range=340,polygon=darkCone(fixture,origin,aim,range);c.save();c.globalAlpha=progress();c.beginPath();c.moveTo(origin.x,origin.y);for(const p of polygon)c.lineTo(p.x,p.y);c.closePath();c.clip();const grad=c.createRadialGradient(origin.x,origin.y,0,origin.x,origin.y,range);grad.addColorStop(0,'rgba(0,0,0,.97)');grad.addColorStop(.65,'rgba(0,0,0,.82)');grad.addColorStop(1,'rgba(0,0,0,.1)');c.fillStyle=grad;c.fillRect(origin.x-range,origin.y-range,range*2,range*2);c.restore();}
   c.globalCompositeOperation='source-over';ctx.save();ctx.imageSmoothingEnabled=true;ctx.drawImage(canvas,camera.left(),camera.top(),camera.w,camera.h);ctx.restore();
  }
  return{enabled,mapDarkness,rollRift,rectEdges,rayDistance,visibility,segmentsFor,lampPolygon,ambientLights,current,on,equipProgress,progress,draw};

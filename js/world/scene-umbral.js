@@ -63,25 +63,48 @@ G.Umbral = (() => {
     const u={};
     for(const name of ['size','span','offset','t','ink','hero','reception'])u[name]=gl.getUniformLocation(program,name);
     canvas.addEventListener('webglcontextlost',()=>{gpu=null;mode='canvas';});
+    const tile=document.createElement('canvas'),paint=tile.getContext('2d');
+    let previous;
     return (ctx,cam,p,local)=>{
       if(gl.isContextLost())return false;
       const w=Math.ceil(cam.w*.36),h=Math.ceil(cam.h*.36);
-      if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
-      gl.uniform2f(u.size,w,h);gl.uniform2f(u.span,cam.w,cam.h);
-      gl.uniform2f(u.offset,cam.left()-origin.x,cam.top()-origin.y);
-      gl.uniform2f(u.hero,p.x-origin.x,p.y-origin.y);
-      gl.uniform1f(u.t,clock%4096);gl.uniform1f(u.reception,local?1:0);
-      gl.uniform3f(u.ink,...style.ink.map(c=>c/255));
-      gl.drawArrays(gl.TRIANGLES,0,3);
-      ctx.drawImage(canvas,cam.left(),cam.top(),cam.w,cam.h);
+      const x=cam.left(),y=cam.top();
+      // The low-frequency ambience can reuse a raster until its inputs change.
+      // Keep movement and every actionable effect on the live rendering path.
+      const quantize=n=>Math.round(n*2)/2;
+      const ox=quantize(x-origin.x),oy=quantize(y-origin.y);
+      const hx=quantize(p.x-origin.x),hy=quantize(p.y-origin.y),t=Math.floor(clock*24)/24;
+      const key=[cam.w,cam.h,ox,oy,hx,hy,t,style.ink.join(','),!!local].join(':');
+      if(!paint||key!==previous){
+        if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);}
+        gl.uniform2f(u.size,w,h);gl.uniform2f(u.span,cam.w,cam.h);
+        gl.uniform2f(u.offset,ox,oy);gl.uniform2f(u.hero,hx,hy);
+        gl.uniform1f(u.t,t%4096);gl.uniform1f(u.reception,local?1:0);
+        gl.uniform3f(u.ink,...style.ink.map(c=>c/255));
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        if(paint){
+          if(tile.width!==w||tile.height!==h){tile.width=w;tile.height=h;}
+          paint.globalCompositeOperation='copy';paint.drawImage(canvas,0,0);
+        }
+        previous=key;
+      }
+      ctx.drawImage(paint?tile:canvas,x,y,cam.w,cam.h);
       return true;
     };
   }
+  const glowTiles = new Map();
   function glow(c,x,y,rx,ry,rgb,power){
-    c.save();c.translate(x,y);c.scale(rx,ry);c.globalAlpha*=power;
-    const g=c.createRadialGradient(0,0,0,0,0,1);
-    g.addColorStop(0,'rgb('+rgb+')');g.addColorStop(.46,'rgba('+rgb+',.42)');g.addColorStop(1,'rgba('+rgb+',0)');
-    c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore();
+    let tile=glowTiles.get(rgb);
+    if(!tile){
+      tile=document.createElement('canvas');tile.width=tile.height=96;
+      const paint=tile.getContext('2d');
+      const g=paint.createRadialGradient(48,48,0,48,48,48);
+      g.addColorStop(0,'rgb('+rgb+')');g.addColorStop(.46,'rgba('+rgb+',.42)');g.addColorStop(1,'rgba('+rgb+',0)');
+      paint.fillStyle=g;paint.fillRect(0,0,96,96);
+      glowTiles.set(rgb,tile);
+    }
+    c.save();c.globalAlpha*=power;c.imageSmoothingEnabled=true;
+    c.drawImage(tile,x-rx,y-ry,rx*2,ry*2);c.restore();
   }
   function cells(cam,fn){
     const x=cam.left()-origin.x,y=cam.top()-origin.y;
@@ -167,10 +190,19 @@ G.Umbral = (() => {
     c.strokeStyle='rgb('+col+')';c.globalAlpha=.81*(1-phase);c.lineWidth=1;
     c.beginPath();c.ellipse(-9,1,phase*20+1,phase*6+1,0,0,Math.PI*2);c.stroke();c.restore();
   }
+  let beamGeometry;
   function beam(c,fixture,p){
     const o=p._sceneFlashlight;if(!o)return;
     const a=o.aim;
-    const light=G.SceneDarkness,range=258,points=light.visibility(o,a,.44,range,light.segmentsFor(fixture,o,range));
+    const light=G.SceneDarkness,range=258;
+    const boxes=fixture.p1full?.boxes;
+    const count=boxes?.length;
+    // Match the stationary flashlight exactly. Moving lights still raycast from their live origin.
+    if(!fixture.staticNavigation||!beamGeometry||beamGeometry.fixture!==fixture||beamGeometry.boxes!==boxes||
+        beamGeometry.count!==count||beamGeometry.x!==o.x||beamGeometry.y!==o.y||beamGeometry.angle!==a){
+      beamGeometry={fixture,boxes,count,x:o.x,y:o.y,angle:a,points:light.visibility(o,a,.44,range,light.segmentsFor(fixture,o,range))};
+    }
+    const points=beamGeometry.points;
     c.save();c.globalCompositeOperation='screen';c.beginPath();c.moveTo(o.x,o.y);
     c.globalAlpha*=1-light.progress();
     for(const point of points)c.lineTo(point.x,point.y);

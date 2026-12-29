@@ -533,7 +533,10 @@ G.Game = (() => {
         const map=e?.dimension?5:Number(String(id||'').replace(/[^0-9]/g,''))||Math.min(4,e?.sector||1);
         G.Audio.scene({active,map,sector:e?.sector,player:pl,enemies:active?G.EnemyMgr?.all?.():null,blocked:G.World?.projectileBlock?(x,y)=>G.World.projectileBlock(x,y,1):null,dt});
       }
-      renderTechnical(); G.TechnicalUI.tick(pl, time); G.Input.endFrame();
+      renderTechnical(); G.TechnicalUI.tick(pl, time);
+      const phase = state === 'playing' && pl && G.Expedition.phase;
+      G.BossReveal?.render(phase === 'combat' || phase === 'boss');
+      G.Input.endFrame();
       return;
     }
     if (state === 'playing') update(dt);
@@ -559,6 +562,7 @@ G.Game = (() => {
     pl.soldierId = soldierId; pl.training = { ...(options.training || {}) }; pl.baseMaxHp = pl.mon.hp;
     time = 0; G.Camera.x = 0; G.Camera.y = 0; G.Camera.shake = 0;
     G.Expedition.start(pl, options); G.Sprites.preload(['pursuer01','biological01','warden01'], 2000);
+    G.BossReveal?.preload();
     G.Sprites.preload([pl.dex], 2000);
     state = 'playing'; G.TechnicalUI.state(state);
   }
@@ -570,7 +574,9 @@ G.Game = (() => {
     ctx.clearRect(0, 0, w, h); ctx.imageSmoothingEnabled = false;
     ctx.save(); ctx.scale(G.Camera.scale, G.Camera.scale); G.Camera.apply(ctx);
     G.World.drawGround(ctx, G.Camera);
-    if (G.World.fixture?.p1full && !G.RiftExpedition?.state.active) {
+    const inRoom = G.RiftExpedition?.active;
+    const scene = G.World.fixture?.p1full && !inRoom;
+    if (scene) {
       G.Umbral.floor(ctx,G.Camera,G.World.fixture,pl,time);
       G.SceneP1Full.drawAmbientLighting(ctx, G.Camera, G.World.fixture, time);
       G.SceneDarsenaWater.drawGround(ctx, G.Camera, G.World.fixture.p1full, pl, time);
@@ -581,16 +587,16 @@ G.Game = (() => {
       G.Pickups.draw(ctx); G.Expedition.draw(ctx, {riftLayer:'ground'});
       pl._sceneFlashlight=G.PersonajesArt?.flashlight?.(pl)??null;
       const props = G.World.visibleProps(G.Camera);
-      const rift = G.RiftExpedition?.state.active?null:G.DimensionalRifts?.drawable?.();
-      const entities = [...G.EnemyMgr.drawables(G.Camera), ...(G.RiftExpedition?.state.active?[]:(G.MapTrial?.drawables?.()||[])),...(G.RiftExpedition?.drawables()||[]), ...props, ...(rift ? [rift] : []), pl].sort((a,b) => a.y - b.y);
+      const rift = inRoom?null:G.DimensionalRifts?.drawable?.();
+      const entities = [...G.EnemyMgr.drawables(G.Camera), ...(inRoom?[]:(G.MapTrial?.drawables?.()||[])),...(G.RiftExpedition?.drawables()||[]), ...props, ...(rift ? [rift] : []), pl].sort((a,b) => a.y - b.y);
       const propSet = new Set(props);
-      if(G.World.fixture?.p1full&&!G.RiftExpedition?.state.active)G.Umbral.shadows(ctx,entities,propSet,pl);
+      if(scene)G.Umbral.shadows(ctx,entities,propSet,pl);
       for (const entity of entities) {
         if (entity === pl) G.FieldCombat.drawWeapon(ctx, pl, {behind:true});
         if(propSet.has(entity)) G.World.drawProp(ctx,entity,time); else entity.draw(ctx);
         if (entity === pl) G.FieldCombat.drawWeapon(ctx, pl, {behind:false});
       }
-      if(G.World.fixture?.p1full&&!G.RiftExpedition?.state.active){
+      if(scene){
         G.Umbral.air(ctx,G.Camera,G.World.fixture,pl,time);
         G.SceneP1Full.drawAtmosphere(ctx,G.Camera,time,G.World.fixture);
       }

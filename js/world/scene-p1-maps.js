@@ -340,6 +340,21 @@
   return c;
  }
  function visibleProps(fixture,cam){const f=fixture.p1full;return [...f.decor.filter(p=>cam.sees(p.x,f.reception?p.y-p.p1.h*TS/2:p.y,Math.max(p.p1.w,p.p1.h)*TS/2+(f.reception?108:80))),...f.props.filter(p=>cam.sees(p.x,p.y,p.type==='p1-island'?260:180))];}
+ const ambientTiles=new WeakMap();
+ function paintAmbient(c,polygon,lamp,rgb,radius){
+  c.beginPath();c.moveTo(lamp.x,lamp.y);for(const point of polygon)c.lineTo(point.x,point.y);c.closePath();c.clip();
+  const glow=c.createRadialGradient(lamp.x,lamp.y,0,lamp.x,lamp.y,radius);
+  glow.addColorStop(0,`rgba(${rgb},.50)`);glow.addColorStop(.42,`rgba(${rgb},.23)`);glow.addColorStop(1,`rgba(${rgb},0)`);
+  c.fillStyle=glow;c.fillRect(lamp.x-radius,lamp.y-radius,radius*2,radius*2);
+ }
+ function ambientTile(polygon,lamp,rgb,radius){
+  let tile=ambientTiles.get(polygon);
+  if(tile)return tile;
+  tile=document.createElement('canvas');tile.width=tile.height=radius;
+  const c=tile.getContext('2d');c.scale(.5,.5);c.translate(radius-lamp.x,radius-lamp.y);
+  paintAmbient(c,polygon,lamp,rgb,radius);
+  ambientTiles.set(polygon,tile);return tile;
+ }
  function drawAmbientLighting(ctx,cam,fixture,time=0){const id=fixture?.p1full?.id,light=root.G?.SceneDarkness;if(!configs[id]||!cam||!light)return;
   if(fixture.p1full.library)library.surface(ctx,cam,fixture.p1full,time,root.G.TrialVisuals?.mode==='16',root.G.Settings?.get('calm'));
   if(fixture.p1full.green)green.surface(ctx,cam,fixture.p1full,time,root.G.TrialVisuals?.mode==='16',root.G.Settings?.get('calm'));
@@ -352,8 +367,12 @@
    const lamp=reception?.district(fixture.p1full)?.sources.get(source)||source;
    const polygon=light.lampPolygon(fixture,lamp,radius);
    const rgb=lamp.rgb || (id==='m02'&&Math.floor(lamp.x/192)%3!==0?'245,185,104':colors[id]);
-   ctx.save();if(lamp.phase!==undefined)ctx.globalAlpha=.63*reception.intensity(time,lamp.phase,root.G.Settings?.get('calm'));ctx.globalCompositeOperation='screen';ctx.beginPath();ctx.moveTo(lamp.x,lamp.y);for(const p of polygon)ctx.lineTo(p.x,p.y);ctx.closePath();ctx.clip();
-   const glow=ctx.createRadialGradient(lamp.x,lamp.y,0,lamp.x,lamp.y,radius);glow.addColorStop(0,`rgba(${rgb},.50)`);glow.addColorStop(.42,`rgba(${rgb},.23)`);glow.addColorStop(1,`rgba(${rgb},0)`);ctx.fillStyle=glow;ctx.fillRect(lamp.x-radius,lamp.y-radius,radius*2,radius*2);ctx.restore();
+   ctx.save();if(lamp.phase!==undefined)ctx.globalAlpha=.63*reception.intensity(time,lamp.phase,root.G.Settings?.get('calm'));
+   ctx.globalCompositeOperation='screen';ctx.imageSmoothingEnabled=true;
+   if(fixture.staticNavigation&&fixture.p1full.lights?.includes(source))
+    ctx.drawImage(ambientTile(polygon,lamp,rgb,radius),lamp.x-radius,lamp.y-radius,radius*2,radius*2);
+   else paintAmbient(ctx,polygon,lamp,rgb,radius);
+   ctx.restore();
   }
  }
  function drawAtmosphere(ctx,cam,time,fixture){const id=fixture?.p1full?.id;if(!configs[id]||!cam)return;

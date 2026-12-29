@@ -94,7 +94,8 @@ G.Hungry=(()=>{
    draw(ctx){const paintBody=surface=>{G.HungryArt.sprite(surface,this,quiet());};
       if(!G.CombatStyle?.paint(ctx,this,paintBody,68))paintBody(ctx);}});
   Object.defineProperty(e,'visualBodyH',{value:56});
-  actor=G.EnemyMgr.add(e);encounterSector=sector;trap=false;G.Audio.sfx('hungryOpen');return true;
+  actor=G.EnemyMgr.add(e);encounterSector=sector;trap=false;
+  G.BossReveal?.start(actor,'hungry');G.Audio.sfx('hungryOpen');return true;
  }
  function settle(player,dt=0){
   if(actor?.dead&&active())actor.wait=(actor.wait||0)+dt;
@@ -112,7 +113,7 @@ G.Hungry=(()=>{
  }
  function overlay(ctx){
   if(!actor||actor.dead||G.RiftExpedition?.state.active||!G.Camera.sees(actor.x,actor.y,140))return;
-  G.HungryArt.intro(ctx,actor,quiet(),'HAMBRIENTO');
+  G.HungryArt.intro(ctx,actor,quiet(),'HAMBRIENTO',!G.BossReveal?.coversName(actor));
  }
  return {roll,start,map,reset,consumed,hint,disguise,wake,settle,resolve,overlay,
   get busy(){return !!actor&&(!receipt||receipt.waiting)},get trap(){return trap},get defeated(){return !!actor?.dead&&!receipt},

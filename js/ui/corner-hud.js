@@ -125,10 +125,18 @@ G.CornerHUD = (() => {
       }
     }
   }
+  function text(node, value) { if (node.textContent !== value) node.textContent = value; }
+  function attr(node, name, value) { if (node.getAttribute(name) !== value) node.setAttribute(name, value); }
+  function progress(node, max, value) {
+    max = Math.max(1, max);
+    value = Math.min(max, Math.max(0, value));
+    if (node.max !== max) node.max = max;
+    if (node.value !== value) node.value = value;
+  }
   function tick(player, state, weapons) {
     if (!initialized) return;
     const hp = el('corner-hp'), xp = el('corner-xp');
-    hp.max = Math.max(1, player.maxHp); hp.value = Math.max(0, player.hp);
+    progress(hp, player.maxHp, player.hp);
     const face = el('corner-portrait'), role = player.soldierId === 'medic' ? 'medico' : 'guardia';
     const portraitStyle=String(G.Settings?.get?.('sticker')===true);
     if (face.dataset.role !== role || face.dataset.portraitStyle!==portraitStyle) {
@@ -141,37 +149,37 @@ G.CornerHUD = (() => {
         face.classList.add('umbral-face');
       } else face.src = 'assets/proporciones-personajes-20261025/32/'+role+'/Idle.png';
     }
-    el('corner-hp-text').textContent = Math.ceil(hp.value)+'/'+Math.ceil(hp.max);
-    xp.max = Math.max(1, player.xpNext); xp.value = Math.max(0, player.xp);
+    text(el('corner-hp-text'), Math.ceil(hp.value)+'/'+Math.ceil(hp.max));
+    progress(xp, player.xpNext, player.xp);
     for (const [id, progress] of [['corner-hp-ring', hp], ['corner-xp-ring', xp]]) {
       const fraction = Math.max(0, Math.min(1, progress.value / progress.max));
-      el(id).setAttribute('stroke-dasharray', (42*fraction)+' 100');
+      attr(el(id),'stroke-dasharray',(42*fraction)+' 100');
     }
-    el('corner-level').textContent = 'NV '+player.level;
-    el('corner-xp-text').textContent = `XP ${Math.floor(player.xp)}/${player.xpNext}${state.pending ? ' +' + state.pending : ''}`;
+    text(el('corner-level'), 'NV '+player.level);
+    text(el('corner-xp-text'), `XP ${Math.floor(player.xp)}/${player.xpNext}${state.pending ? ' +' + state.pending : ''}`);
     const a = weapons.currentability || G.FieldAbilities.state(player);
     const name = a.kind === 'heal' ? 'Primeros auxilios' : 'Sprint';
     el('corner-ability-symbol').className = a.kind === 'heal' ? 'heal' : 'sprint';
-    el('corner-ability-label').textContent = a.cooldown > 0 ? `${name}\n${Math.ceil(a.cooldown)} s` : name;
-    el('btn-ability').setAttribute('aria-label', el('corner-ability-label').textContent);
+    text(el('corner-ability-label'), a.cooldown > 0 ? `${name}\n${Math.ceil(a.cooldown)} s` : name);
+    attr(el('btn-ability'), 'aria-label', el('corner-ability-label').textContent);
     const fraction = a.maxCooldown > 0 ? Math.max(0, Math.min(1, 1 - a.cooldown / a.maxCooldown)) : 1;
-    el('corner-ability-ring').setAttribute('stroke-dasharray', String(2 * Math.PI * 46));
-    el('corner-ability-ring').setAttribute('stroke-dashoffset', String(2 * Math.PI * 46 * (1 - fraction)));
+    attr(el('corner-ability-ring'), 'stroke-dasharray', String(2 * Math.PI * 46));
+    attr(el('corner-ability-ring'), 'stroke-dashoffset', String(2 * Math.PI * 46 * (1 - fraction)));
     el('corner-stick').hidden = !G.Touch.active || !!G.Touch.stick || state.phase === 'finished';
     // The body may contain a modal outside #viewport. Its existing game state owns input/pausing.
-    document.body.toggleAttribute('data-corner-choice', ['levelup', 'armament', 'terminal'].includes(state.phase) || !!G.RiftExpedition?.state.reward);
-    el('corner-objectives').setAttribute('aria-label', G.RiftExpedition?.state.active ? 'Recinto dimensional y avisos' : `Mapa ${state.sector} y avisos`);
+    document.body.toggleAttribute('data-corner-choice', ['levelup', 'armament', 'terminal'].includes(state.phase) || !!state.dimension?.reward);
+    attr(el('corner-objectives'), 'aria-label', state.dimension ? 'Recinto dimensional y avisos' : `Mapa ${state.sector} y avisos`);
     const powerState=G.RiftPowers?.state;
     renderPowers(powerState);
     el('corner-power-notice').textContent=powerState?.notice||'';el('corner-power-notice').hidden=!powerState?.notice||!el('rift-alert').hidden||!el('map-alert').hidden;
-    const room = G.RiftExpedition?.state;
+    const room = state.dimension;
     const map = G.World?.fixture?.p1full;
     const sector = map?.id?.toUpperCase() || `MAPA ${state.sector}`;
     const fog = !room?.active && G.SceneFog?.contains(map,player);
     const context = el('corner-context');
     context.toggleAttribute('data-fog', !!fog);
-    context.textContent = room?.active ? `${room.tier} · ${room.name}` :
-      fog ? `${sector} · NIEBLA · Radar ${G.SceneFog.sensorRange} u` : sector;
+    text(context, room?.active ? `${room.tier} · ${room.name}` :
+      fog ? `${sector} · NIEBLA · Radar ${G.SceneFog.sensorRange} u` : sector);
   }
   function state(value) {
     if (!initialized) return;

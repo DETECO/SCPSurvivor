@@ -1,0 +1,71 @@
+/* Safe screen margin, separate from the canvas and the input layers. */
+#boss-reveal {
+  --rim: #ffc580;
+  --deep: #923e18;
+  --halo: #df722d85;
+  position: absolute;
+  z-index: 3;
+  top: max(118px, 19%);
+  right: clamp(10px, 3vw, 42px);
+  width: clamp(132px, 36vw, 275px);
+  pointer-events: none;
+  isolation: isolate;
+}
+#boss-reveal[hidden] { display: none; }
+#boss-reveal[data-kind="rift"] { --rim: #88e7f6; --deep: #522b91; --halo: #a650ef89; }
+#boss-reveal[data-kind="sector"] { --rim: #ffe0a4; --deep: #564532; --halo: #d8894d68; }
+.boss-reveal-image { position: relative; height: clamp(115px, 24vh, 270px); }
+.boss-reveal-image img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: contain; image-rendering: pixelated;
+}
+.boss-reveal-light {
+  position: absolute; inset: 5% -3%;
+  background: radial-gradient(ellipse, var(--halo), transparent 67%);
+}
+.boss-reveal-left, .boss-reveal-right {
+  position: absolute; inset: 2% 1% 0;
+  background: linear-gradient(107deg, transparent 8%, var(--deep) 39%, var(--rim) 51%, var(--deep) 64%, transparent 89%);
+}
+.boss-reveal-left {
+  clip-path: polygon(50% 0, 56% 18%, 46% 36%, 51% 54%, 38% 67%, 48% 88%, 42% 100%, 30% 87%, 34% 69%, 19% 53%, 31% 38%, 27% 23%);
+}
+.boss-reveal-right {
+  clip-path: polygon(50% 0, 66% 17%, 70% 32%, 84% 45%, 72% 66%, 80% 79%, 42% 100%, 52% 85%, 51% 71%, 64% 51%, 53% 37%, 61% 20%);
+}
+#boss-reveal[data-kind="hungry"] .boss-reveal-left {
+  clip-path: polygon(7% 58%, 48% 42%, 51% 49%, 43% 61%, 57% 66%, 46% 75%, 13% 70%);
+}
+#boss-reveal[data-kind="hungry"] .boss-reveal-right {
+  clip-path: polygon(46% 44%, 96% 57%, 89% 70%, 52% 75%, 58% 65%, 42% 58%, 53% 54%);
+}
+.boss-reveal-image i {
+  position: absolute; top: 54%; left: 49%;
+  height: 3px; width: 6px; transform: rotate(34deg);
+  background: var(--rim); box-shadow: 0 0 6px var(--halo);
+}
+.boss-reveal-image i:nth-of-type(2n) { width: 4px; height: 5px; background: var(--deep); }
+.boss-reveal-banner {
+  padding: 10px 10px 9px; border-bottom: 2px solid var(--rim);
+  background: linear-gradient(104deg, #100e16fa, #1d1425f5 86%, #211722d9);
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 7px);
+  text-align: right;
+}
+.boss-reveal-banner small {
+  display: block; margin-bottom: 4px; color: var(--rim);
+  font: 700 clamp(9px, 1.5vw, 13px)/1.18 ui-monospace, monospace; text-transform: uppercase;
+  letter-spacing: .05em;
+}
+.boss-reveal-banner strong {
+  display: block; color: #fff3dc;
+  font-size: clamp(15px, 2.25vw, 28px); line-height: 1.04; text-wrap: balance;
+}
+#boss-reveal[data-calm] .boss-reveal-image { display: none; }
+@media (orientation: landscape) and (max-height: 550px) {
+  #boss-reveal { top: max(65px, 20%); width: clamp(120px, 19vw, 220px); }
+  .boss-reveal-image { height: clamp(70px, 29vh, 156px); }
+  .boss-reveal-banner { padding: 6px 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-reveal-image { display: none; }
+}

@@ -171,7 +171,7 @@ G.HungryArt=(()=>{
  function ring(c,r,color,width){
   c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();
  }
- function intro(c,e,still,name){
+ function intro(c,e,still,name,showName=true){
   c.save();c.translate(e.x,e.y);
   if(e.wind>0){
    ring(c,e.reach,'#ff8d39',2);ring(c,still?61:e.reach*(1-e.wind/.82),'#ffcc77',1.5);
@@ -193,6 +193,7 @@ G.HungryArt=(()=>{
    }
    c.restore();
   }
+  if(!showName){c.restore();return;}
   const banner=t<1.5;
   if(!still)c.globalAlpha*=banner?ease(t/.21)*ease((1.5-t)/.16):.4+.6*ease((t-1.5)/.16);
   c.translate(0,banner?30:-82);

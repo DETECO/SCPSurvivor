@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/dossiers.css?v=l1">
 <link rel="stylesheet" href="css/supply.css?v=r1">
 <link rel="stylesheet" href="css/hungry.css?v=r2">
+<link rel="stylesheet" href="css/boss-reveal.css?v=1">
 <title>SCP Survivor · Umbral</title>
 <!-- dev.html: página fuente local de P02 -->
 <link rel="stylesheet" href="css/fin-expediente.css?v=1">
@@ -31,6 +32,13 @@
 <main>
 <div id="viewport">
 <canvas id="game" aria-label="Sector de entrenamiento; usa WASD, flechas o arrastra el dedo para moverte"></canvas>
+<div id="boss-reveal" hidden>
+  <div class="boss-reveal-image" aria-hidden="true">
+    <div class="boss-reveal-light"></div><div class="boss-reveal-left"></div><div class="boss-reveal-right"></div>
+    <img alt=""><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+  <div class="boss-reveal-banner" role="status" aria-live="polite" aria-atomic="true"><small></small><strong></strong></div>
+</div>
 <div id="boot" role="status" aria-live="polite">
   <div class="access">
     <div class="access-top"><img src="assets/brand/apple-touch-icon-ambar.png" alt=""> Archivo SCP <span>● Inicializando</span></div>
@@ -249,6 +257,7 @@
 <script defer src="js/ui/armory-014.js"></script>
 <script defer src="js/ui/lobby-014.js"></script>
 <script defer src="js/ui/rift-visuals.js"></script>
+<script defer src="js/ui/boss-reveal.js"></script>
 <script defer src="js/systems/field-upgrades.js"></script>
 <script defer src="js/data/bio-catalogue.js"></script>
 <script defer src="js/data/rift-dialogues.js"></script>

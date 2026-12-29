@@ -1,6 +1,7 @@
 /* Existing compact HUD and choice-panel vocabulary; no MEN-005 proposal selected. */
 G.RiftUI=(()=>{
  const el=id=>document.getElementById(id);let panel=null,signature='',replacement=null,health=null;
+ function text(id,value){const node=el(id);if(node.textContent!==value)node.textContent=value;}
  function init(){
   if(panel)return;panel=document.createElement('section');panel.id='rift-power-choice';panel.className='overlay';panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-labelledby','rift-power-title');
   const body=document.createElement('div');body.className='panel';const title=document.createElement('h2');title.id='rift-power-title';title.textContent='Poder anómalo';const hint=document.createElement('p');hint.id='rift-power-hint';const host=document.createElement('div');host.id='rift-power-options';body.append(title,hint,host);panel.append(body);document.body.append(panel);
@@ -12,10 +13,11 @@ G.RiftUI=(()=>{
  function button(title,desc,action){const b=document.createElement('button');b.className='upgrade-card';const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=desc;b.append(strong,small);b.onclick=action;return b;}
  function hide(){if(panel)panel.hidden=true;if(health)health.hidden=true;}
  function tick(player,s){
-  if(!G.RiftExpedition?.state.enabled)return;init();const r=G.RiftExpedition.state;
-  if(s.phase==='finished'){hide();return;}
+  const r=s.dimension||G.RiftExpedition?.state;
+  if(!r?.enabled)return;init();
+  if(s.phase==='finished'){hide();el('rift-locator').hidden=true;el('rift-alert').hidden=true;return;}
   if(r.active){
-   el('scene-time').textContent='RECINTO · '+G.U.mmss(r.time);el('field-status').textContent=`${r.practice?'PRÁCTICA · ':''}${r.tier} · ${r.name} · Vida ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)}`;
+   text('scene-time','RECINTO · '+G.U.mmss(r.time));text('field-status',`${r.practice?'PRÁCTICA · ':''}${r.tier} · ${r.name} · Vida ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)}`);
    health.hidden=false;health.max=r.bossMaxHp;health.value=r.bossHp;
    el('map-locator').hidden=false;el('map-locator').textContent=r.status==='entering'?`Cargando recinto · tiempo detenido${r.loadingWait>0?' · '+Math.ceil(r.loadingWait)+'s':''}`:r.status==='victory'?(r.reward?'Victoria · elige un poder · partida detenida':'Victoria · vuelve por el portal central'):`${r.roomName} · ${Math.ceil(r.bossHp)}/${r.bossMaxHp}`;
    for(const id of ['map-alert','chest-status','btn-terminal','terminal-prompt'])el(id).hidden=true;
@@ -24,7 +26,7 @@ G.RiftUI=(()=>{
    if(r.status==='entering'||r.reward)for(const id of ['btn-field-weapon-0','btn-field-weapon-1','btn-ability','btn-mods'])el(id).disabled=true;
   }else{
    health.hidden=true;const p=r.portal,open=p?.status==='open';el('rift-locator').hidden=!open;
-   if(open)el('rift-locator').textContent=`${p.tier} · GRIETA ${arrow(player,p)} · ${Math.ceil(p.remaining)} s · entra caminando`;
+   if(open)text('rift-locator',`${p.tier} · GRIETA ${arrow(player,p)} · ${Math.ceil(p.remaining)} s · entra caminando`);
   }
   const alert=el('rift-alert');alert.hidden=!r.notice;
   if(r.notice&&alert.textContent!==r.notice)alert.textContent=r.notice;

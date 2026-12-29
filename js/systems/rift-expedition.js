@@ -50,6 +50,7 @@ G.RiftExpedition=(()=>{
  function enter(player){
   if(!portal||portal.status!=='open'||room||player.dead)return false;
   origin={position:{x:player.x,y:player.y,_px:player._px,_py:player._py,_vx:player._vx,_vy:player._vy},camera:{x:G.Camera.x,y:G.Camera.y,shake:G.Camera.shake,_sx:G.Camera._sx,_sy:G.Camera._sy,sceneView:G.Camera.sceneView},tokens:{},companion:G.RiftCompanion.captureTransfer?.()};
+  origin.reveal=G.BossReveal?.suspend();
   for(const name of services)origin.tokens[name]=G[name].suspend();
   portal.status='consumed';notice='';noticeTime=0;const bioId=G.RiftAnomalies.catalog.find(c=>c.tier===portal.tier).id;
   G.RiftRooms.preloadById(bioId);const geometry=G.RiftRooms.generate(bioId);
@@ -105,6 +106,7 @@ G.RiftExpedition=(()=>{
   if(outcome==='victory'&&(!room.session.state.claimed||G.RiftPowers.state.pending))return false;
   if(outcome==='escaped'&&!room.session.escape())return false;
   if(outcome==='technical_failure')G.RiftCompanion.restoreTransfer?.(origin.companion);for(const name of services)G[name].resume(origin.tokens[name]);
+  if(origin.reveal)G.BossReveal.resume(origin.reveal);
   // A replaced power cannot leave active projectiles in the suspended origin.
   const equipped=new Set(G.RiftPowers.state.owned.map(p=>p.id)),shots=G.Projectiles.all();
   for(let i=shots.length-1;i>=0;i--)if(shots[i].riftPower&&!equipped.has(shots[i].riftPower))shots.splice(i,1);
@@ -127,7 +129,12 @@ G.RiftExpedition=(()=>{
    if(room.loadNoticeShown){notice='';noticeTime=0;}
   }
   room.session.tick(dt);
-  if(before==='entering')return true;
+  if(before==='entering'){
+   if(room.session.state.status==='combat'){
+    G.BossReveal?.start(room.boss,'rift');G.Audio?.sfx('riftOpen');
+   }
+   return true;
+  }
   const rs=room.session.state;
   if(rs.escape==='warning'&&!room.warningShown){room.warningShown=true;announce('Retirada en15s · portal central · durará5s.');}
   if(rs.escape==='open'&&!room.escapeShown){room.escapeShown=true;announce('¡Retirada abierta! Centro del recinto · 5s.');}
@@ -149,10 +156,11 @@ G.RiftExpedition=(()=>{
   return true;
  }
  function drawGround(ctx){
-  if(!room){if(portal?.status==='open')drawPortal(ctx,portal,undefined,portal.style,'ground');return;}
+  if(!room){if(portalOnScreen())drawPortal(ctx,portal,undefined,portal.style,'ground');return;}
   G.RiftRooms.drawGround(ctx,room.geometry,room.session.state.time,G.Settings.get('calm'));
   room.boss.drawGround(ctx);const s=room.session.state;if(s.status==='victory'||['warning','open'].includes(s.escape))drawPortal(ctx,exitPortal(),s.time,room.style,'ground');
  }
+ function portalOnScreen(){return portal?.status==='open'&&G.Camera.sees(portal.x,portal.y,120);}
  function drawPortal(ctx,state,time,style,layer){
   if(G.RiftVisuals.draw(ctx,state,time,style,layer))return;
   // The historical classic comparison still needs a visible entry/exit marker.
@@ -160,7 +168,7 @@ G.RiftExpedition=(()=>{
  }
  function exitPortal(){const s=room.session.state;return{...room.geometry.escape,status:s.status==='victory'||s.escape==='open'?'open':'active',remaining:s.escapeRemaining,label:s.status==='victory'?'REGRESO · VICTORIA':s.escape==='open'?`RETIRADA · ${Math.ceil(s.escapeRemaining)} s`:'RETIRADA · PRONTO',style:room.style};}
  function drawables(){
-  if(!room){const items=G.RiftCompanion.drawables();if(portal?.status==='open')items.push({x:portal.x,y:portal.y+35,draw:ctx=>drawPortal(ctx,portal,undefined,portal.style,'body')});return items;}
+  if(!room){const items=G.RiftCompanion.drawables();if(portalOnScreen())items.push({x:portal.x,y:portal.y+35,draw:ctx=>drawPortal(ctx,portal,undefined,portal.style,'body')});return items;}
   const s=room.session.state,items=[...G.RiftRooms.drawables(room.geometry,G.Game.player),...G.RiftCompanion.drawables()];if(s.status==='victory'||['warning','open'].includes(s.escape))items.push({y:room.geometry.escape.y+35,draw:ctx=>drawPortal(ctx,exitPortal(),s.time,room.style,'body')});return items;
  }
  function drawOverlay(ctx){if(!room){G.RiftCompanion.drawBubble(ctx,{priority:(G.MapTrial?.alertTime||0)>0});return;}const s=room.session.state;G.RiftRooms.drawAtmosphere(ctx,room.geometry,s.time,G.Settings.get('calm'));G.RiftCompanion.drawBubble(ctx,{priority:['warning','open'].includes(s.escape)||['windup','attack'].includes(room.boss.phase)});}
@@ -172,5 +180,5 @@ G.RiftExpedition=(()=>{
  }
  function clear(){if(room){G.EnemyMgr.clear();G.Projectiles.clear();G.Pickups.clear();G.Combat.clearFields();G.FX.clear();G.Path.clear();}G.Camera.setRoomBounds(null);room=null;origin=null;portal=null;expiresAt=0;map=null;notice='';noticeTime=0;G.RiftCompanion?.clear();G.RiftPowers?.clear();}
  function state(){return{enabled:enabled(),practice,portal:portal?{...portal}:null,director:director?.getState(),notice:noticeTime>0?notice:'',technicalFailures:failures.map(f=>({...f})),active:!!room,...(room?{...room.session.state,darkness:room.darkness,loadingWait:room.loadingWait,tier:room.boss.profile.tier,anomalyId:room.boss.bioId,name:room.boss.name,roomName:room.geometry.name,bossHp:Math.max(0,room.boss.hp),bossMaxHp:room.boss.maxHp,exit:{...room.geometry.escape},reward:G.RiftPowers.state.pending,originFrozen:true}: {})};}
- return{startRun,startMap,updateOrigin,checkContact,updateRoom,drawGround,drawables,drawOverlay,drawTelegraph,drawScreen,chooseReward,rejectReward,leave,clear,practice,get state(){return state();}};
+ return{startRun,startMap,updateOrigin,checkContact,updateRoom,drawGround,drawables,drawOverlay,drawTelegraph,drawScreen,chooseReward,rejectReward,leave,clear,practice,get active(){return !!room;},get state(){return state();}};
 })();

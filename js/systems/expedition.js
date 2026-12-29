@@ -21,7 +21,8 @@ G.Expedition = (() => {
     n=Math.imul(n^(n>>>16),0x85ebca6b);n=Math.imul(n^(n>>>13),0xc2b2ae35);
     return 3+Math.floor(random((n^(n>>>16))>>>0)()*3);
   }
-  function snapshot(){const dimension=G.RiftExpedition?.state;return{phase:dimension?.active?(dimension.reward?'riftReward':dimension.status==='entering'?'riftTransition':phase==='levelup'?phase:'boss'):phase,...(dimension?.active?{dimension}:{}),sector,wave,sectorWaves,kind,objective,spawned,quota,kills:pl?pl.kills-waveKills:0,
+  function visiblePhase(dimension){return dimension?.active?(dimension.reward?'riftReward':dimension.status==='entering'?'riftTransition':phase==='levelup'?phase:'boss'):phase;}
+  function snapshot(){const dimension=G.RiftExpedition?.state;return{phase:visiblePhase(dimension),...(dimension?.active?{dimension}:{}),sector,wave,sectorWaves,kind,objective,spawned,quota,kills:pl?pl.kills-waveKills:0,
     prep,pending,cards,pendingXp,resumePhase,upgradesApplied,nextUpgradeLevel:pending&&pl?pl.level:null,elapsed,remaining:Math.max(0,60-waveTime),extract:interaction,result,exit,
     nearExit:!!pl&&G.U.dist(pl.x,pl.y,exit.x,exit.y)<=exit.r,runSeed,mapSeed,nextBossSector,extractionAvailable,
     totals:{...totals},dimensional,bossHp:boss?Math.max(0,boss.hp):0,bossMaxHp:boss?boss.maxHp:0,
@@ -29,6 +30,7 @@ G.Expedition = (() => {
   function scale(o=wave){return{hp:1+.15*(sector-1)+.05*(o-1),dmg:1+.08*(sector-1),spd:1+Math.min(.2,.02*(sector-1))};}
   function map(){
     G.SpawnSeam?.clear();
+    G.BossReveal?.clear();
     dimensional=false;trialPreparation=false;riftBoss=null;riftBossDefeated=false;elite=null;eliteDefeated=false;G.DimensionalRifts?.clear();
     kind=!v2()&&sector===nextBossSector?'boss':'normal';
     sectorWaves=kind==='normal'?waveCount():0;
@@ -132,6 +134,7 @@ G.Expedition = (() => {
     const point=points.find(p=>G.U.dist(pl.x,pl.y,p.x,p.y)>100&&usable(p))||(G.MapTrial.directed?null:points.find(usable));
     if(!point)return;
     boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,point.x,point.y,scale(1+Math.floor(mapTime/60)),true));
+    G.BossReveal?.start(boss,'sector');
     G.SpawnSeam?.open(boss,elapsed);
     bossSpawned=true;phase='boss';G.Audio?.sfx?.('boss');G.Spawner.say(G.MapTrial.directed?'Custodio · derrótalo para abrir la puerta':'Custodio · derrótalo para cruzar la puerta a los 5:00',5,true);
   }
@@ -206,6 +209,7 @@ G.Expedition = (() => {
     phase='boss';objective='boss';wave=1;cards=[];objectives=[];spawned=0;waveTime=0;
     boundary('boss-start');
     boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,geometry.bossSpawn.x,geometry.bossSpawn.y,scale(1),true));
+    G.BossReveal?.start(boss,'sector');
     G.Spawner.say('Custodio · Puedes combatir o huir por la salida señalada',5,true);
   }
   function promptUpgrade(){
@@ -269,12 +273,14 @@ G.Expedition = (() => {
       const rift=G.DimensionalRifts.state,sc=scale(1);
       riftBoss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,rift.x,rift.y,{...sc,hp:sc.hp*1.35,dmg:sc.dmg*1.15},true));
       riftBoss.name='Custodio dimensional';riftBoss.dimensional=true;riftBoss.dimensionalArrival=1.5;
+      G.BossReveal?.start(riftBoss,'rift');
       return true;
     }
     if(G.RunContinuity?.canAdvance()===false||phase!=='exploration'||!G.DimensionalRifts?.enter(pl))return false;
     const rift=G.DimensionalRifts.state,sc=scale(1);
     boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,rift.x,rift.y,{...sc,hp:sc.hp*1.35,dmg:sc.dmg*1.15},true));
     boss.name='Custodio dimensional';boss.dimensional=true;boss.dimensionalArrival=1.5;
+    G.BossReveal?.start(boss,'rift');
     dimensional=true;phase='boss';interaction=0;return true;
   }
   function closeDimensional(result){
@@ -323,6 +329,7 @@ G.Expedition = (() => {
   }
   function finish(reason){
     G.Hungry?.reset();
+    G.BossReveal?.clear();
     G.SpawnSeam?.clear();
     if(phase==='finished'||phase==='idle')return;
     phase='finished';cards=[];pending=0;pendingXp=0;G.Input.reset();G.Touch.reset();G.Projectiles.clear();
@@ -392,6 +399,7 @@ G.Expedition = (() => {
     if(G.RunContinuity?.canAdvance()===false)return;
     if(!pl||phase==='idle'||phase==='finished')return;
     if(pl.dead||pl.hp<=0){finish('death');return;}
+    if(phase!=='levelup'&&phase!=='armament'&&phase!=='terminal'&&!G.RiftPowers?.state.pending)G.BossReveal?.tick(dt);
     if(v2()){if(G.RiftExpedition?.state.active){if(phase!=='levelup')G.RiftExpedition.updateRoom(dt,pl);return;}updateMapTrial(dt);return;}
     if(phase==='levelup')return;
     promptUpgrade();if(phase==='levelup')return;
@@ -453,5 +461,5 @@ G.Expedition = (() => {
     else if(phase==='boss')boss=G.EnemyMgr.add(new G.Enemy(G.Content.boss,geometry.bossSpawn.x,geometry.bossSpawn.y,scale(1),true));
     G.Touch.reset();G.Input.reset();
   }
-  return{start,update,choose,ready,useExit,useRift,summon,canWarnSummon,finish,draw,captureState,restoreState,awaitArmament,resolveArmament,awaitTerminal,resolveTerminal,get enemyCap(){return v2()&&!G.RiftExpedition?.state.active?trialEnemyCap():G.Spawner.CAP;},get state(){return snapshot();}};
+  return{start,update,choose,ready,useExit,useRift,summon,canWarnSummon,finish,draw,captureState,restoreState,awaitArmament,resolveArmament,awaitTerminal,resolveTerminal,get enemyCap(){return v2()&&!G.RiftExpedition?.state.active?trialEnemyCap():G.Spawner.CAP;},get phase(){return visiblePhase(G.RiftExpedition?.active?G.RiftExpedition.state:null);},get state(){return snapshot();}};
 })();

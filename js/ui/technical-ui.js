@@ -1,6 +1,10 @@
 /* Local P02/P04 interface; the local test roster has no persistent unlocks. */
 G.TechnicalUI = (() => {
   const el = id => document.getElementById(id);
+  function text(id, value) {
+    const target = el(id);
+    if (target.textContent !== value) target.textContent = value;
+  }
   let cardSignature = null, editorOpen = false, editorDraft = [[], []];
   const phasesForInput = new Set(['combat', 'preparation', 'exploration', 'boss', 'escaping']);
   const readyToPlay = () => G.Game.state === 'playing' && !G.InventoryTrial?.isOpen && phasesForInput.has(G.Expedition.state.phase);
@@ -23,7 +27,7 @@ G.TechnicalUI = (() => {
   function closeEditor() { editorOpen = false; el('field-mod-editor').hidden = true; }
   function updateSoldierHud(player = G.Game.player) {
     const soldier = G.FieldCatalog.soldiers[player?.soldierId] || G.FieldCatalog.soldiers.guard;
-    el('scene-soldier').textContent = G.MapTrial?.enabled?soldier.name.toUpperCase():`${soldier.name.toUpperCase()} · ${soldier.ability === 'heal' ? 'PRIMEROS AUXILIOS' : 'SPRINT'}`;
+    text('scene-soldier', G.MapTrial?.enabled?soldier.name.toUpperCase():`${soldier.name.toUpperCase()} · ${soldier.ability === 'heal' ? 'PRIMEROS AUXILIOS' : 'SPRINT'}`);
   }
   function compactHud(){
     if(!G.MapTrial?.enabled||el('hud-summary'))return;
@@ -207,16 +211,18 @@ G.TechnicalUI = (() => {
     if (G.Game.state !== 'playing' || !player) return;
     const s = G.Expedition.state, w = G.FieldCombat.state;
     if (editorOpen && s.phase !== 'preparation') closeEditor();
-    el('scene-time').textContent = s.v2?`${G.U.mmss(s.v2.mapTime)} / ${G.MapTrial.directed?"3:00":"5:00"}`:G.U.mmss(s.elapsed);
-    el('scene-position').textContent = `${Math.round(player.x)}, ${Math.round(player.y)}`;
+    if(!s.dimension)text('scene-time', s.v2?`${G.U.mmss(s.v2.mapTime)} / ${G.MapTrial.directed?"3:00":"5:00"}`:G.U.mmss(s.elapsed));
+    text('scene-position', `${Math.round(player.x)}, ${Math.round(player.y)}`);
     const dx = s.exit.x - player.x, dy = s.exit.y - player.y;
     const direction = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '→' : '←') : (dy > 0 ? '↓' : '↑');
     const captions = { combat: s.objective === 'survive' ? `Resiste ${Math.ceil(s.remaining)} s y elimina los restantes` : `Neutraliza ${Math.min(s.kills,s.quota)}/${s.quota}`, armament: 'Elige la segunda arma · partida detenida', levelup: `Elige la mejora del nivel ${player.level}`, preparation: `Preparación ${Math.ceil(s.prep)} s`, exploration: `Salida ${direction}${s.extractionAvailable ? ' · puedes extraer' : ''}`, boss: `${s.dimensional?'Custodio dimensional':'Custodio'} ${Math.ceil(s.bossHp)}/${Math.ceil(s.bossMaxHp)} · Huida ${direction}`, escaping: `Huida ${Math.ceil(s.extract)} s · no te muevas`, extracting: `Extracción ${Math.ceil(s.extract)} s`, finished: 'Expedición terminada' };
     const soldier = G.FieldCatalog.soldiers[player.soldierId] || G.FieldCatalog.soldiers.guard;
     updateSoldierHud(player);
-    const weaponSummary = w.weapons.map((weapon, i) => `${i + 1} ${weapon.name} ${Math.floor(weapon.ammo)}/${weapon.capacity}${weapon.reload > 0 ? ' recargando' : ''}`).join(' · ');
-    el('field-status').textContent = `${G.DimensionalRifts.directTest?'PRUEBA · ':''}S${s.sector}${s.kind === 'normal' && !s.dimensional && !G.DimensionalRifts.directTest ? ` · Oleada ${s.wave}/${s.sectorWaves}` : ''} · ${captions[s.phase]} | Vida ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)} · Nivel ${player.level}${s.pending ? ` (${s.pending} por mejorar)` : ''} · XP ${Math.floor(player.xp)}/${player.xpNext} | ${weaponSummary}`;
-    if(s.v2){
+    if(!s.v2){
+      const weaponSummary = w.weapons.map((weapon, i) => `${i + 1} ${weapon.name} ${Math.floor(weapon.ammo)}/${weapon.capacity}${weapon.reload > 0 ? ' recargando' : ''}`).join(' · ');
+      text('field-status', `${G.DimensionalRifts.directTest?'PRUEBA · ':''}S${s.sector}${s.kind === 'normal' && !s.dimensional && !G.DimensionalRifts.directTest ? ` · Oleada ${s.wave}/${s.sectorWaves}` : ''} · ${captions[s.phase]} | Vida ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)} · Nivel ${player.level}${s.pending ? ` (${s.pending} por mejorar)` : ''} · XP ${Math.floor(player.xp)}/${player.xpNext} | ${weaponSummary}`);
+    }
+    if(s.v2&&!s.dimension){
       const v=s.v2,active=s.phase!=='finished',canShow=active&&s.phase!=='levelup'&&s.phase!=='armament';
       const eliteTarget=G.MapTrial.infinite&&v.elite&&!v.elite.dead&&v.elite.hp>0?v.elite:null;
       const target=eliteTarget||(v.doorOpen?s.exit:G.EnemyMgr.all().find(e=>e.boss&&!e.dimensional&&!e.dead));
@@ -227,10 +233,10 @@ G.TechnicalUI = (() => {
       if(G.MapTrial.directed&&!v.bossSpawned)goal=G.WaveDirector.warning||'Jefe en '+G.U.mmss(Math.ceil(Math.max(0,180-v.mapTime)));
       if(eliteTarget) goal='ÉLITE DE PRÁCTICA · derrótalo para obtener un cofre de armamento';
       el('map-locator').hidden=!canShow;
-      el('map-locator').textContent=goal+(target?` · ${arrow} ${Math.ceil(Math.hypot(tx,ty))} u`:'');
+      text('map-locator', goal+(target?` · ${arrow} ${Math.ceil(Math.hypot(tx,ty))} u`:''));
       el('map-alert').hidden=!canShow||!(G.MapTrial.alertTime>0);
-      el('map-alert').textContent='¡Equipo de la Fundación! «¡Por aquí, te cubrimos!» · '+(v.bossDefeated?'Cruza la puerta.':'Termina con el jefe para avanzar.');
-      el('field-status').textContent=`Mapa ${s.sector} · Vida ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)} · Nivel ${player.level} · XP ${Math.floor(player.xp)}/${player.xpNext}${s.pending?` · ${s.pending} por mejorar`:''}${s.phase==='levelup'?' · '+captions.levelup:s.phase==='armament'?' · '+captions.armament:''}`;
+      text('map-alert', '¡Equipo de la Fundación! «¡Por aquí, te cubrimos!» · '+(v.bossDefeated?'Cruza la puerta.':'Termina con el jefe para avanzar.'));
+      text('field-status', `Mapa ${s.sector} · Vida ${Math.ceil(player.hp)}/${Math.ceil(player.maxHp)} · Nivel ${player.level} · XP ${Math.floor(player.xp)}/${player.xpNext}${s.pending?` · ${s.pending} por mejorar`:''}${s.phase==='levelup'?' · '+captions.levelup:s.phase==='armament'?' · '+captions.armament:''}`);
       const chests=G.ExplorationChests?.state;
       el('chest-status').hidden=!canShow||!chests;
       if(chests){
@@ -244,7 +250,7 @@ G.TechnicalUI = (() => {
         const outcome=G.GachaTrial?.enabled?[...new Set([chests.chests.some(c=>c.opened&&!c.rewardId)?chests.notice:'',legacyOutcome].filter(Boolean))].join(' · '):legacyOutcome;
         el('chest-status').hidden=!canShow||!(chest||outcome||chests.ticketTotal>0);
         const balance=G.GachaTrial?.enabled?G.GachaTrial.state.wallet:null;
-        el('chest-status').textContent=`${chest?hint:outcome}${chest&&outcome?' · '+outcome:''}${balance?` · GACHA prueba: ${balance.gray} gris / ${balance.gold} dorado`:chests.ticketTotal>0?' · '+chests.ticketTotal+' tickets ficticios':''}`;
+        text('chest-status', `${chest?hint:outcome}${chest&&outcome?' · '+outcome:''}${balance?` · GACHA prueba: ${balance.gray} gris / ${balance.gold} dorado`:chests.ticketTotal>0?' · '+chests.ticketTotal+' tickets ficticios':''}`);
       }
     }
     const resourceNote=el('art-resource-status');
@@ -253,15 +259,17 @@ G.TechnicalUI = (() => {
       document.body.toggleAttribute('data-art-fallback',!!message);
       resourceNote.hidden=!message;if(resourceNote.textContent!==message)resourceNote.textContent=message;
     }
-    const rift=G.DimensionalRifts.state,open=rift.status==='open';
-    el('rift-locator').hidden=!open||s.phase==='finished'||s.phase==='levelup'||s.phase==='armament';
-    if(open){
-      const rx=rift.x-player.x,ry=rift.y-player.y;
-      const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(ry,rx)/(Math.PI/4))+8)%8];
-      el('rift-locator').textContent=`GRIETA ${arrow} ${Math.ceil(Math.hypot(rx,ry))} u · cierra en ${Math.ceil(rift.remaining)} s · entra caminando`;
+    if(!G.MapTrial?.infinite){
+      const rift=G.DimensionalRifts.state,open=rift.status==='open';
+      el('rift-locator').hidden=!open||s.phase==='finished'||s.phase==='levelup'||s.phase==='armament';
+      if(open){
+        const rx=rift.x-player.x,ry=rift.y-player.y;
+        const arrow=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(ry,rx)/(Math.PI/4))+8)%8];
+        el('rift-locator').textContent=`GRIETA ${arrow} ${Math.ceil(Math.hypot(rx,ry))} u · cierra en ${Math.ceil(rift.remaining)} s · entra caminando`;
+      }
+      el('rift-alert').hidden=!rift.alert||s.phase==='finished'||s.phase==='levelup';
+      if(el('rift-alert').textContent!==rift.alert)el('rift-alert').textContent=rift.alert;
     }
-    el('rift-alert').hidden=!rift.alert||s.phase==='finished'||s.phase==='levelup';
-    if(el('rift-alert').textContent!==rift.alert)el('rift-alert').textContent=rift.alert;
     const abilityState = w.currentability || {};
     if(!document.body.dataset.cornerHud)el('btn-ability').textContent = abilityState.cooldown > 0 ? `${soldier.ability === 'heal' ? 'Primeros auxilios' : 'Sprint'} ${Math.ceil(abilityState.cooldown)} s` : (soldier.ability === 'heal' ? 'Primeros auxilios' : 'Sprint');
     const canUseAbilityInPhase = soldier.ability === 'heal'
@@ -285,7 +293,7 @@ G.TechnicalUI = (() => {
     el('btn-field-ready').disabled = false;
     el('btn-field-exit').hidden = !!s.v2 || (s.phase !== 'exploration' && s.phase !== 'boss');
     el('btn-field-exit').disabled = !s.nearExit;
-    el('btn-field-exit').textContent = s.phase === 'boss' ? 'Huir · 2 s' : 'Siguiente sector';
+    text('btn-field-exit', s.phase === 'boss' ? 'Huir · 2 s' : 'Siguiente sector');
     el('btn-field-extract').hidden = !!s.v2 || s.phase !== 'exploration' || !s.extractionAvailable;
     el('btn-field-extract').disabled = !s.nearExit;
     const showCards = s.phase === 'levelup' && s.pending === 1;
