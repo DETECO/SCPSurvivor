@@ -332,6 +332,7 @@ G.Expedition = (() => {
     G.BossReveal?.clear();
     G.SpawnSeam?.clear();
     if(phase==='finished'||phase==='idle')return;
+    if(reason==='death')G.FinExpediente?.capture();
     phase='finished';cards=[];pending=0;pendingXp=0;G.Input.reset();G.Touch.reset();G.Projectiles.clear();
     result={reason,sector,wave,kills:pl.kills,level:pl.level,elapsed,hp:pl.hp,runSeed,...totals};
     G.DimensionalRifts?.clear();G.RiftExpedition?.clear();

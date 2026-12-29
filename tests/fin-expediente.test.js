@@ -14,7 +14,7 @@ function fixture({calm=false,reduced=false}={}){
  const result=(changes={})=>{s={phase:'finished',sector:1,result:{...r,...changes}};tick()};
  const pump=ms=>{now+=ms;const f=[...frames.values()];frames.clear();for(const fn of f)fn(now);};
  const read=()=>Object.fromEntries(['result-map','result-sector','result-title','result-time','result-kills','result-level','result-waves','result-bosses','result-evaded'].map(id=>[id,el(id).textContent]));
- return {G,el,live,result,tick,pump,read,player,randoms:()=>randoms,frames:()=>frames.size};
+ return {G,doc:env.document,el,live,result,tick,pump,read,player,randoms:()=>randoms,frames:()=>frames.size};
 }
 test('a single actual eligible photo, stable across ticks, no consecutive duplicate',()=>{
  const f=fixture();f.live();f.result();const img=f.el('result-photo');assert.match(img.src,/caida-[123]\.webp$/);
@@ -22,15 +22,33 @@ test('a single actual eligible photo, stable across ticks, no consecutive duplic
  for(let i=0;i<30;i++)f.tick();assert.equal(img.src,first);assert.equal(f.randoms(),1);
  f.live();assert.equal(f.el('field-result').hidden,true);assert.equal(img.src,'');f.result();assert.notEqual(img.src,first);assert.equal(f.randoms(),2);
 });
-test('other map, Medic, rift death after clear and extraction use neutral evidence',()=>{
- for(const mode of ['medic','map','rift','extracted']){
-  const f=fixture();
-  if(mode==='medic')f.player.soldierId='medic';if(mode==='map')f.G.World.fixture.p1full.id='m04';if(mode==='rift')f.G.RiftExpedition.state.active=true;
-  f.live();if(mode==='rift')f.G.RiftExpedition.state.active=false;
-  f.result(mode==='extracted'?{reason:'extracted'}:{});
-  assert.equal(f.el('result-photo').src,'',mode);assert.equal(f.randoms(),0);
-  assert.equal(f.el('result-title').textContent,mode==='extracted'?'Extracción completada':'Has caído');
- }
+test('death in M03 falls back to an approved illustration; extraction has no death image',()=>{
+ const f=fixture({calm:true});f.G.World.fixture.p1full.id='m03';f.player.soldierId='medic';
+ f.live();f.result({sector:2});const image=f.el('result-photo');assert.match(image.src,/caida-[123]\.webp$/);
+ image.onload();assert.equal(f.el('result-photo-caption').textContent,'Ilustración de soldado caído');
+ assert.equal(f.el('result-map').textContent,'M03');
+ f.live();f.result({reason:'extracted'});assert.equal(image.src,'');
+});
+test('directed mode reads the completed-sector stat without adjusting the results',()=>{
+ const f=fixture({calm:true});f.G.MapTrial={directed:true};f.live();
+ f.result({sector:2,wavesCompleted:0,sectorsCompleted:1});
+ assert.equal(f.el('result-sector').textContent,'Sector 2');
+ assert.equal(f.el('result-wave-label').textContent,'Sectores superados');
+ assert.equal(f.el('result-waves').textContent,'1');
+});
+test('the actual canvas is preferred, and export or decode errors fall back to the illustrations',()=>{
+ const f=fixture({calm:true});
+ f.doc.createElement=()=>({
+   getContext:()=>({drawImage:(source)=>assert.equal(source,canvas)}),
+   toDataURL:()=> 'data:image/jpeg;base64,frame'
+ });
+ const canvas={width:1140,height:2300};
+ const exhibit=f.G.FinExpediente;
+ f.live();exhibit.recordFrame(canvas,f.G.World.fixture);exhibit.capture();f.result();
+ const image=f.el('result-photo');assert.match(image.src,/^data:image\/jpeg/);
+ image.onerror();const first=image.src;assert.match(first,/caida-[123]\.webp$/);
+ image.onerror();assert.notEqual(image.src,first);image.onload();
+ assert.equal(f.el('result-evidence').dataset.photo,'illustration');
 });
 test('real stats, animated once, accessible final values, time never overflows minutes, cancellation',()=>{
  const f=fixture();f.live();f.result();
@@ -46,7 +64,7 @@ test('quiet/reduced motion show final values immediately and stale image callbac
   f.G.FinExpediente.reset();cb();assert.equal(f.el('result-photo').hidden,true);
  }
 });
-test('image failure has neutral fallback, and missing value is not invented',()=>{
+test('missing value is not invented while fallback retries',()=>{
  const f=fixture({calm:true});f.live();f.result({kills:undefined});assert.equal(f.el('result-kills').textContent,'—');f.el('result-photo').onerror();assert.equal(f.el('result-photo-status').hidden,false);
 });
 test('HTML has unique result IDs, source wiring preserves both real actions and no reward changes',()=>{

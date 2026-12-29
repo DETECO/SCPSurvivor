@@ -249,8 +249,7 @@ G.TechnicalUI = (() => {
         const legacyOutcome=G.MapTrial.infinite?G.ArmamentRewards.state.notice:chests.chests.some(c=>c.opened)?chests.notice:'';
         const outcome=G.GachaTrial?.enabled?[...new Set([chests.chests.some(c=>c.opened&&!c.rewardId)?chests.notice:'',legacyOutcome].filter(Boolean))].join(' · '):legacyOutcome;
         el('chest-status').hidden=!canShow||!(chest||outcome||chests.ticketTotal>0);
-        const balance=G.GachaTrial?.enabled?G.GachaTrial.state.wallet:null;
-        text('chest-status', `${chest?hint:outcome}${chest&&outcome?' · '+outcome:''}${balance?` · GACHA prueba: ${balance.gray} gris / ${balance.gold} dorado`:chests.ticketTotal>0?' · '+chests.ticketTotal+' tickets ficticios':''}`);
+        text('chest-status', `${chest?hint:outcome}${chest&&outcome?' · '+outcome:''}${!G.GachaTrial?.enabled&&chests.ticketTotal>0?' · '+chests.ticketTotal+' tickets ficticios':''}`);
       }
     }
     const resourceNote=el('art-resource-status');

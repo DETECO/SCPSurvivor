@@ -533,7 +533,9 @@ G.Game = (() => {
         const map=e?.dimension?5:Number(String(id||'').replace(/[^0-9]/g,''))||Math.min(4,e?.sector||1);
         G.Audio.scene({active,map,sector:e?.sector,player:pl,enemies:active?G.EnemyMgr?.all?.():null,blocked:G.World?.projectileBlock?(x,y)=>G.World.projectileBlock(x,y,1):null,dt});
       }
-      renderTechnical(); G.TechnicalUI.tick(pl, time);
+      renderTechnical();
+      if(state==='playing'&&pl&&G.Expedition.phase!=='finished')G.FinExpediente?.recordFrame(cv,G.World.fixture);
+      G.TechnicalUI.tick(pl, time);
       const phase = state === 'playing' && pl && G.Expedition.phase;
       G.BossReveal?.render(phase === 'combat' || phase === 'boss');
       G.Input.endFrame();
