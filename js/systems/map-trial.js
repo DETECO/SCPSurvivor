@@ -62,7 +62,6 @@ G.MapTrial=(()=>{
     }
    }
    const motion=ally.motion;
-   motion.elapsed=evac.elapsed+i*.33;
    const engaged=ally.flash<=0&&i===speaker;
    if(engaged)ally.gesture=i===0?'radio':'point';
    motion.reach+=((engaged?1:0)-motion.reach)*Math.min(1,dt*9);
@@ -73,7 +72,6 @@ G.MapTrial=(()=>{
     Math.atan2(player.y-ally.y,player.x-ally.x):evac.facing+Math.PI/2+Math.sin(evac.elapsed*.8+i)*.35;
    const change=Math.atan2(Math.sin(goal-ally.aim),Math.cos(goal-ally.aim));
    ally.aim+=evac.calm?change:change*Math.min(1,dt*7);
-   motion.turn+=(Math.max(-1,Math.min(1,change*2))-motion.turn)*Math.min(1,dt*8);
    if(ally.anim)ally.anim.dir=G.Sprites.dirFromAngle(ally.aim);
   }
  }
@@ -96,7 +94,7 @@ G.MapTrial=(()=>{
    const target=posts[0]||positions[i]||exit;
    const anim=G.Sprites?.Animator?new G.Sprites.Animator(G.TrialVisuals?.mode==='16'||G.TrialVisuals?.mode==='32'?'support01':G.Content.guard.dex,1,false):null;
    team.push({x:exit.x,y:exit.y,tx:target.x,ty:target.y,anim,wait:i*.15,flash:0,aim:-Math.PI/2,shot:null,
-    posts,nextPost:1,patrolAt:1.5+i*.42,gesture:'',motion:evac?{calm:evac.calm,travel:0,elapsed:0,reach:0,turn:0}:null});
+    posts,nextPost:1,patrolAt:1.5+i*.42,gesture:'',motion:evac?{calm:evac.calm,travel:0,reach:0}:null});
   }
   G.Audio?.sfx('rift');
  }

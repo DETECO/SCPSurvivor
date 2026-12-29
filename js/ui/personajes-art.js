@@ -186,11 +186,6 @@ G.PersonajesArt=(()=>{
    stride:motion&&walking?Math.floor(motion.travel/11)%4:undefined};
   const p=pose(a,actor,ally.anim),w={model:ally.weapon?.model||'pistol',flash:ally.flash,reload:ally.reload};
   at(ctx,a,ally.anim,ally.x,ally.y,{},img=>{
-   // A small shift about the contact with the floor leaves the boots planted.
-   if(motion){
-    const roll=motion.turn*.042+(walking?Math.sin(motion.travel*Math.PI/22)*.018:Math.sin(motion.elapsed*2.8)*.012);
-    ctx.translate(a.n/2,a.n-1);ctx.rotate(roll);ctx.translate(-a.n/2,-(a.n-1));
-   }
    const reach=motion&&ally.flash<=0?motion.reach:0;
    if(Math.sin(p.aim)<0)armed(ctx,a,p,img,w,p.aim,0,1,null,ally.gesture,reach);
    if(survivor)survivor(ctx,p,ally);else body(ctx,a,p,img);

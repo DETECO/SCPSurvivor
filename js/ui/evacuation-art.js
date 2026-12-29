@@ -2,7 +2,8 @@
 G.EvacuationArt = (() => {
   'use strict';
 
-  let ground, mist, reflection, gate;
+  const terrain = new Map();
+  let mist, gate;
   const lights = [[-39,-39],[43,-24],[-54,23],[57,39],[-73,80],[75,98]];
 
   function fill(ctx, x, y, w, h, color) {
@@ -37,7 +38,7 @@ G.EvacuationArt = (() => {
       fill(ctx,scar,y+11+(i*7)%Math.max(1,h-13),2+i%3,1,i%3?'#81928845':'#94634675');
     }
   }
-  function buildGround() {
+  function buildGround(unlocked) {
     const surface = document.createElement('canvas');
     surface.width = 270; surface.height = 222;
     const ctx = surface.getContext('2d');
@@ -65,12 +66,20 @@ G.EvacuationArt = (() => {
     cover(ctx,62,-11,45,25);
     cover(ctx,-117,70,38,26);
     cover(ctx,82,74,33,30);
+    if (unlocked) {
+      const reflection=buildReflection();
+      ctx.globalAlpha=.76;
+      for (const [x,y] of lights) ctx.drawImage(reflection,x-22,y-11);
+      ctx.globalAlpha=1;
+    }
     for (const [x,y] of lights) {
       fill(ctx,x-5,y-3,12,7,'#101d21');
       fill(ctx,x-2,y-15,5,15,'#3b5853');
       fill(ctx,x-3,y-16,7,5,'#456a61');
       fill(ctx,x-4,y-18,9,3,'#293c3d');
       fill(ctx,x+4,y-5,1,4,'#80ada5');
+      fill(ctx,x-2,y-16,5,4,unlocked ? '#84efed' : '#f7bc6b');
+      fill(ctx,x-1,y-15,3,1,unlocked ? '#d1ffff' : '#ffe9be');
     }
     cover(ctx,-55,34,13,20);
     cover(ctx,46,34,13,20);
@@ -142,21 +151,16 @@ G.EvacuationArt = (() => {
   }
 
   function draw(ctx, x, y, facing, open, time, calm, unlocked) {
-    ground ||= buildGround();
+    if (!terrain.has(unlocked)) terrain.set(unlocked,buildGround(unlocked));
     ctx.save();
     ctx.translate(Math.round(x),Math.round(y));
     ctx.rotate(facing);
-    ctx.drawImage(ground,-135,-74);
-    reflection ||= buildReflection();
-    for (const [i,[bx,by]] of lights.entries()) {
-      const pulse = calm ? .64 : .67 + .13 * Math.sin(time*3.3 + i*.9);
-      if (unlocked) {
-        ctx.globalAlpha = pulse;
-        ctx.drawImage(reflection,bx-22,by-11);
-        ctx.globalAlpha = 1;
-      }
-      fill(ctx,bx-2,by-16,5,4,unlocked ? '#84efed' : '#f7bc6b');
-      fill(ctx,bx-1,by-15,3,1,unlocked ? '#d1ffff' : '#ffe9be');
+    ctx.drawImage(terrain.get(unlocked),-135,-74);
+    if (unlocked && !calm) {
+      const [bx,by]=lights[Math.floor(time*1.66)%lights.length];
+      ctx.globalAlpha=.24*Math.sin(time*1.66%1*Math.PI);
+      fill(ctx,bx-2,by-17,5,5,'#e0ffff');
+      ctx.globalAlpha=1;
     }
     drawGate(ctx,open,calm);
     if (!calm) {
@@ -164,7 +168,7 @@ G.EvacuationArt = (() => {
       for (let i=0;i<2;i++) {
         const drift=(time*.19+i*.5)%1;
         ctx.globalAlpha=.29*4*drift*(1-drift);
-        ctx.drawImage(mist,-104+i*121+drift*32,26+i*24-drift*19,87,43);
+        ctx.drawImage(mist,-97+i*120+drift*31,25+i*24-drift*19);
       }
       ctx.fillStyle = '#b8d4cc2d';
       for (let i=0;i<5;i++) {
