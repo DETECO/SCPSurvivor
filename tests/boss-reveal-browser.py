@@ -47,12 +47,12 @@ def capture(page, prefix, title, classification):
     expect(reveal.locator("small")).to_contain_text(classification)
     page.wait_for_function("() => document.querySelector('#boss-reveal img')?.naturalWidth >= 280")
     assert reveal.evaluate("(element) => getComputedStyle(element).pointerEvents === 'none'")
-    for name, advance in [("entrada", .10), ("aparicion", .36), ("rotulo", .31), ("salida", .58)]:
+    for name, advance in [("entrada", .20), ("aparicion", .63), ("rotulo", .95), ("salida", 1.26)]:
         page.evaluate("dt => {revealStep(dt);G.BossReveal.render(true);}", advance)
         assert page.locator("#btn-technical-pause").is_visible()
         assert page.locator("#field-weapons").is_visible()
         page.screenshot(path=str(OUT / f"{prefix}-{name}.png"), scale="device")
-    page.evaluate("() => {revealStep(.2);G.BossReveal.render(true);}")
+    page.evaluate("() => {revealStep(.30);G.BossReveal.render(true);}")
     expect(reveal).to_be_hidden()
 
 
@@ -109,12 +109,12 @@ def reduced_motion(browser, base):
     expect(reveal).to_be_visible()
     expect(reveal.locator("strong")).to_have_text("Custodio")
     expect(reveal.locator("small")).to_have_text("Jefe de sector")
-    expect(reveal.locator(".boss-reveal-image")).to_be_hidden()
+    expect(reveal.locator(".boss-reveal-image")).to_be_visible()
     assert reveal.evaluate("node => node.getAnimations({subtree:true}).length === 0")
     boss = page.evaluate("() => ({cap:G.Expedition.enemyCap, time:G.Expedition.state.v2.mapTime})")
     assert boss == {"cap":80,"time":180}, boss
     page.screenshot(path=str(OUT / "horizontal-custodio-movimiento-reducido.png"))
-    page.evaluate("() => revealStep(1.5)")
+    page.evaluate("() => revealStep(3.3)")
     expect(reveal).to_be_hidden()
     assert not errors, errors
     page.close()

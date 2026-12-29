@@ -7,7 +7,7 @@ G.TechnicalUI = (() => {
   }
   let cardSignature = null, editorOpen = false, editorDraft = [[], []];
   const phasesForInput = new Set(['combat', 'preparation', 'exploration', 'boss', 'escaping']);
-  const readyToPlay = () => G.Game.state === 'playing' && !G.InventoryTrial?.isOpen && phasesForInput.has(G.Expedition.state.phase);
+  const readyToPlay = () => G.Game.state === 'playing' && !G.BossReveal?.active && !G.InventoryTrial?.isOpen && phasesForInput.has(G.Expedition.state.phase);
   function options() { return G.FieldLoadout.options(); }
   function start() {
     G.Audio.unlock();

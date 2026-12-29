@@ -375,6 +375,7 @@ G.Expedition = (() => {
       spawnClosed=true;spawnClock=0;
       if(!G.MapTrial.directed){doorOpen=true;G.MapTrial.arrive?.();}
     }
+    if(G.BossReveal?.active)return;
     G.InfiniteProgression?.tick(dt,pl);G.RiftPowers?.tick(dt,pl);
     G.FieldAbilities.tick(dt,pl,G.MapTrial.infinite?{cooldownStep:recoveryStep}:{});G.FieldCombat.tick(dt,pl,true);
     const regen=pl.regenFlat,regenBuff=pl.buffs?.regen?.n;
@@ -400,7 +401,7 @@ G.Expedition = (() => {
     if(G.RunContinuity?.canAdvance()===false)return;
     if(!pl||phase==='idle'||phase==='finished')return;
     if(pl.dead||pl.hp<=0){finish('death');return;}
-    if(phase!=='levelup'&&phase!=='armament'&&phase!=='terminal'&&!G.RiftPowers?.state.pending)G.BossReveal?.tick(dt);
+    if(G.BossReveal?.active){G.BossReveal.tick(dt);return;}
     if(v2()){if(G.RiftExpedition?.state.active){if(phase!=='levelup')G.RiftExpedition.updateRoom(dt,pl);return;}updateMapTrial(dt);return;}
     if(phase==='levelup')return;
     promptUpgrade();if(phase==='levelup')return;

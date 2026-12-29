@@ -4,23 +4,24 @@
   --deep: #923e18;
   --halo: #df722d85;
   position: absolute;
-  z-index: 3;
-  top: max(118px, 19%);
-  right: clamp(10px, 3vw, 42px);
-  width: clamp(132px, 36vw, 275px);
+  z-index: 6;
+  top: max(130px, 21%);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(80vw, 580px);
   pointer-events: none;
   isolation: isolate;
 }
 #boss-reveal[hidden] { display: none; }
 #boss-reveal[data-kind="rift"] { --rim: #88e7f6; --deep: #522b91; --halo: #a650ef89; }
 #boss-reveal[data-kind="sector"] { --rim: #ffe0a4; --deep: #564532; --halo: #d8894d68; }
-.boss-reveal-image { position: relative; height: clamp(115px, 24vh, 270px); }
+.boss-reveal-image { position: relative; height: clamp(120px, 35vh, 390px); }
 .boss-reveal-image img {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: contain; image-rendering: pixelated;
 }
 .boss-reveal-light {
-  position: absolute; inset: 5% -3%;
+  position: absolute; inset: -6% -12%;
   background: radial-gradient(ellipse, var(--halo), transparent 67%);
 }
 .boss-reveal-left, .boss-reveal-right {
@@ -49,7 +50,7 @@
   padding: 10px 10px 9px; border-bottom: 2px solid var(--rim);
   background: linear-gradient(104deg, #100e16fa, #1d1425f5 86%, #211722d9);
   clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 7px);
-  text-align: right;
+  text-align: center;
 }
 .boss-reveal-banner small {
   display: block; margin-bottom: 4px; color: var(--rim);
@@ -58,14 +59,13 @@
 }
 .boss-reveal-banner strong {
   display: block; color: #fff3dc;
-  font-size: clamp(15px, 2.25vw, 28px); line-height: 1.04; text-wrap: balance;
+  font-size: clamp(25px, 7vw, 58px); line-height: 1.04; text-wrap: balance;
 }
-#boss-reveal[data-calm] .boss-reveal-image { display: none; }
+#boss-reveal[data-calm] :is(.boss-reveal-light,.boss-reveal-left,.boss-reveal-right,i) { display: none; }
+#boss-reveal[data-calm] .boss-reveal-image { height: min(22vh, 190px); }
 @media (orientation: landscape) and (max-height: 550px) {
-  #boss-reveal { top: max(65px, 20%); width: clamp(120px, 19vw, 220px); }
-  .boss-reveal-image { height: clamp(70px, 29vh, 156px); }
-  .boss-reveal-banner { padding: 6px 8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .boss-reveal-image { display: none; }
+  #boss-reveal { top: max(83px, 23%); width: min(62vw, 500px); }
+  .boss-reveal-image { height: clamp(80px, 33vh, 175px); }
+  .boss-reveal-banner { padding: 7px 10px; }
+  .boss-reveal-banner strong { font-size: clamp(22px, 4.5vh, 34px); }
 }

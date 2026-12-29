@@ -2,7 +2,7 @@
 G.BossReveal = (() => {
   'use strict';
 
-  const duration = 1.5;
+  const duration = 3.3;
   const folder = 'assets/ui/boss-reveal/';
   const portraits = ['hambriento', 'custodio', 'esporario', 'larva', 'malla', 'portador', 'huesped'];
   const pending = [];
@@ -102,13 +102,13 @@ G.BossReveal = (() => {
     tween(view.portrait, [
       { opacity: 0, transform: 'translateY(15%) scale(.62)', clipPath: 'inset(23% 46% 0)' },
       { opacity: 1, transform: 'translateY(-2%) scale(1.04)', clipPath: 'inset(0 0 0)', offset: .36 },
-      { opacity: 1, transform: 'translateY(0) scale(1)', clipPath: 'inset(0 0 0)', offset: .72 },
+      { opacity: 1, transform: 'translateY(0) scale(1)', clipPath: 'inset(0 0 0)', offset: .83 },
       { opacity: 0, transform: 'translate(12%, 9%) scale(.80)', clipPath: 'inset(0 0 0)' }
     ]);
     tween(view.banner, [
       { opacity: 0, transform: 'translateX(9px)', offset: 0 },
-      { opacity: 0, transform: 'translateX(9px)', offset: .29 },
-      { opacity: 1, transform: 'translateX(0)', offset: .40 },
+      { opacity: 0, transform: 'translateX(9px)', offset: .21 },
+      { opacity: 1, transform: 'translateX(0)', offset: .31 },
       { opacity: 1, transform: 'translateX(0)', offset: .87 },
       { opacity: 0, transform: 'translateX(8px)' }
     ]);
@@ -157,5 +157,6 @@ G.BossReveal = (() => {
   }
 
   return { preload, start, tick, holds, render, clear, suspend, resume,
+    get active() { return !!current; },
     coversName(enemy) { return current?.enemy === enemy; } };
 })();

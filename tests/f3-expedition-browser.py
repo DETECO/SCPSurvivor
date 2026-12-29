@@ -108,7 +108,7 @@ def run(page, url):
     room_frames = frames(page)
     victory = page.evaluate("""() => {
         const e = G.Expedition, p = G.Game.player;
-        for (let i=0; i<220; i++) e.update(.10);
+        for (let i=0; i<265; i++) e.update(.10);
         const r = G.RiftExpedition.state;
         const boss = G.EnemyMgr.all().find(enemy => enemy.dimensional);
         const count = G.Pickups.all().length;

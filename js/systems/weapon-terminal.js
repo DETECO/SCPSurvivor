@@ -65,6 +65,7 @@ G.WeaponTerminal=(()=>{
  function canOpen(reachable=near){return !!(enabled()&&!opened&&reachable&&(!G.Hungry?.trap||G.EnemyMgr.count<G.Expedition.enemyCap)&&G.Game?.state==='playing'&&!G.RiftExpedition?.state?.active&&['combat','boss'].includes(G.Expedition.state.phase)&&!G.Expedition.state.pending&&!G.ArmamentRewards?.state.pending&&owner?.fieldWeapons?.length);}
  function prompt(){if(G.Hungry?.trap&&G.EnemyMgr.count>=G.Expedition.enemyCap)return 'Zona saturada · Despeja el área.';if(G.Supply?.active())return 'Suministros · Inspecciona el contenedor.';return 'Terminal de armas · cambia un arma equipada.'+(owner?.fieldWeapons?.length===1?' Ranura 2: cofre de armamento.':'')+' La partida se pausa al abrir.';}
  function open(){
+  if(G.BossReveal?.active)return false;
   if(!canOpen(inRange()))return false;
   if(G.Hungry?.trap){
    if(!G.Hungry.wake(point,owner))return false;

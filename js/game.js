@@ -520,15 +520,15 @@ G.Game = (() => {
       if (state === 'playing' && pl) {
         hordeResolution(real);
         const e = G.Expedition.state;
-        if (!e.dimension && !['finished','levelup','armament','terminal','riftReward','riftTransition'].includes(e.phase)) time += dt;
-        G.CombatStyle?.tick((e.phase==='combat'||e.phase==='boss'||e.phase==='finished')?dt:0,pl);
+        if (!G.BossReveal?.active && !e.dimension && !['finished','levelup','armament','terminal','riftReward','riftTransition'].includes(e.phase)) time += dt;
+        G.CombatStyle?.tick((!G.BossReveal?.active&&(e.phase==='combat'||e.phase==='boss'||e.phase==='finished'))?dt:0,pl);
         G.Expedition.update(dt);
-        if((e.phase==='combat'||e.phase==='boss')&&G.RunContinuity?.canAdvance()!==false)
+        if(!G.BossReveal?.active&&(e.phase==='combat'||e.phase==='boss')&&G.RunContinuity?.canAdvance()!==false)
           G.SoldadosS1?.update(pl,dt);
       }
       // Sound is presentation only; no changes to the expedition or its RNG.
       if(G.Audio?.scene){
-        const e=state==='playing'&&pl?G.Expedition?.state:null,active=state==='playing'&&!!pl&&!!e&&['combat','boss','exploration','preparation','escaping','extracting'].includes(e.phase)&&G.RunContinuity?.canAdvance()!==false;
+        const e=state==='playing'&&pl?G.Expedition?.state:null,active=state==='playing'&&!G.BossReveal?.active&&!!pl&&!!e&&['combat','boss','exploration','preparation','escaping','extracting'].includes(e.phase)&&G.RunContinuity?.canAdvance()!==false;
         const id=G.World?.fixture?.p1full?.id;
         const map=e?.dimension?5:Number(String(id||'').replace(/[^0-9]/g,''))||Math.min(4,e?.sector||1);
         G.Audio.scene({active,map,sector:e?.sector,player:pl,enemies:active?G.EnemyMgr?.all?.():null,blocked:G.World?.projectileBlock?(x,y)=>G.World.projectileBlock(x,y,1):null,dt});
