@@ -125,6 +125,8 @@ G.RiftAnomalies=(()=>{
    this.idleTime=0;
    this.turn=0;
    this.sincePool=0;
+   this.trackTime=0;
+   this.bend=0;
    this.pt=.65;
    this.tune();
   }
@@ -132,7 +134,7 @@ G.RiftAnomalies=(()=>{
    const s=this.stage;
    this.profile.speed=[102,122,144][s];
    this.profile.windup=[.95,.82,.72][s];
-   this.profile.recovery=[.55,.48,.42][s];
+   this.profile.recovery=[.64,.62,.56][s];
   }
   get exposed(){return this.phase==='recovery'&&!this.chain;}
   get cue(){return this.exposed?'Núcleo abierto':['Acecho','Mutación','Frenesí'][this.stage];}
@@ -147,25 +149,60 @@ G.RiftAnomalies=(()=>{
     if(!G.World.isFree(this.x+Math.cos(angle)*n,this.y+Math.sin(angle)*n,this.r))return false;
    return G.World.isFree(this.x+Math.cos(angle)*length,this.y+Math.sin(angle)*length,this.r);
   }
+  // Observe actual displacement, not joystick input. Ignore teleports and turns
+  // too abrupt to extrapolate. Only sample the forecast when committing a move.
+  observe(p,dt){
+   const vx=(p.x-this.lastX)/dt,vy=(p.y-this.lastY)/dt;
+   this.lastX=p.x;this.lastY=p.y;
+   const speed=Math.hypot(vx,vy);
+   this.idleTime=speed<8?this.idleTime+dt:0;
+   if(!(speed>=55&&speed<=290)){
+    this.trackTime=this.bend=this.headingSpeed=0;
+    return;
+   }
+   const heading=Math.atan2(vy,vx),delta=heading-this.heading;
+   const rate=Math.atan2(Math.sin(delta),Math.cos(delta))/dt;
+   if(!this.trackTime||Math.abs(rate)>4){
+    this.trackTime=0;this.bend=0;
+   }else this.bend+=(rate-this.bend)*Math.min(1,dt*6);
+   this.trackTime+=dt;
+   this.heading=heading;this.headingSpeed=speed;
+  }
+  forecast(p){
+   const seconds=[.46,.68,.79][this.stage]*Math.min(1,this.trackTime/.38);
+   const turn=Math.max(-1.35,Math.min(1.35,this.bend*seconds));
+   const heading=(this.heading||0)+turn*.5;
+   const length=Math.min(126,(this.headingSpeed||0)*seconds);
+   let x=p.x,y=p.y;
+   for(let n=1;n<=6&&length>0;n++){
+    const tx=p.x+Math.cos(heading)*length*n/6,ty=p.y+Math.sin(heading)*length*n/6;
+    if(!G.World.isFree(tx,ty,this.r))break;
+    x=tx;y=ty;
+   }
+   return {x,y,forward:heading+turn*.5};
+  }
+  healthStage(){
+   return this.hp*100<=this.maxHp*35?2:this.hp*100<=this.maxHp*70?1:0;
+  }
   prepare(p){
    const dx=p.x-this.x,dy=p.y-this.y,d=Math.hypot(dx,dy);
    const angle=Math.atan2(dy,dx),length=Math.min(248,Math.max(108,d+60));
    const lane=this.clearRun(angle,length);
    const follow=this.chain;
    this.chain=false;
-   // Commit once. Lead a moving target briefly, never steer during a warning.
-   const lead=this.stage*.21;
-   const aim={x:p.x+(p.svx||0)*lead,y:p.y+(p.svy||0)*lead};
-   if(!G.World.isFree(aim.x,aim.y,this.r))Object.assign(aim,{x:p.x,y:p.y});
+   const aim=this.forecast(p);
+   const crossing=this.trackTime>.38&&Math.abs(this.bend)>.5;
+   this.finisher=follow;
    let move;
    if(follow)move=this.pattern==='jump'||!lane||d>188?'jump':'dash';
    // Break a jump/charge loop when the operator circles at constant range.
-   else if(this.sincePool>=3&&d<248)move='pool';
+   else if(this.sincePool>=(crossing?2:3)&&d<248)move='pool';
    else if(d>210||!lane)move=this.pattern==='jump'&&d<235?'pool':'jump';
    else if(this.idleTime>1.25&&this.pattern!=='dash')move='dash';
    else if(d<120)move=this.pattern==='dash'?(this.turn%3===0?'jump':'pool'):'dash';
    else move=this.pattern==='pool'?'jump':this.pattern==='jump'?'dash':'pool';
    this.sincePool=move==='pool'?0:this.sincePool+1;
+   if(move==='dash'&&crossing&&this.stage>0&&this.pattern!=='jump')move='jump';
    this.turn++;
    this.attackIndex=this.profile.patterns.indexOf(move)-1;
    super.prepare(move==='dash'?p:aim);
@@ -188,7 +225,11 @@ G.RiftAnomalies=(()=>{
      for(let i=0;i<this.stage;i++){
       const lateral=ux*(p.svy||0)-uy*(p.svx||0);
       const side=(Math.sign(lateral)||(this.turn%2?1:-1))*(i===0?1:-1);
-      const x=z.x-uy*84*side,y=z.y+ux*84*side;
+      // Block the continuation of a run, leaving the opposite side open.
+      const forward=i===0&&this.trackTime>.38;
+      const x=z.x+(forward?Math.cos(aim.forward)*76:-uy*84*side);
+      const y=z.y+(forward?Math.sin(aim.forward)*76:ux*84*side);
+      if(this.zones.some(a=>Math.hypot(x-a.x,y-a.y)<66))continue;
       if(G.World.isFree(x,y,32))this.zones.push({...z,x,y,r:32});
      }
     }
@@ -202,8 +243,7 @@ G.RiftAnomalies=(()=>{
   }
   update(dt,p){
    if(!(dt>0&&Number.isFinite(dt))||this.dead)return super.update(dt,p);
-   this.idleTime=Math.hypot(p.x-this.lastX,p.y-this.lastY)<dt*8?this.idleTime+dt:0;
-   this.lastX=p.x;this.lastY=p.y;
+   this.observe(p,dt);
    for(let i=this.acid.length-1;i>=0;i--){
     const z=this.acid[i];
     z.life-=dt;
@@ -212,8 +252,11 @@ G.RiftAnomalies=(()=>{
    }
    const before=this.phase;
    if(before==='rest'){
-    const stage=this.hp*100<=this.maxHp*35?2:this.hp*100<=this.maxHp*70?1:0;
-    if(stage>this.stage){this.stage=stage;this.tune();}
+    const stage=this.healthStage();
+    if(stage>this.stage){
+     this.stage=stage;this.tune();
+     this.chain=false;this.pt=Math.max(this.pt,.38);
+    }
     this.angle=Math.atan2(p.y-this.y,p.x-this.x);
    }
    const splash=before==='attack'&&this.pattern==='pool'?this.zones:null;
@@ -224,10 +267,16 @@ G.RiftAnomalies=(()=>{
      this.acid.push(...splash);
      while(this.acid.length>3)this.acid.shift();
     }
-    this.pt=this.chain ? .12 : this.profile.recovery;
+    // Finish the announced strike. A mutation breaks the chain and exposes
+    // the core for a full laser cycle, as does completing a combination.
+    const mutation=this.healthStage()>this.stage;
+    if(mutation)this.chain=false;
+    if(mutation||this.finisher)this.profile.recovery=.82;
+    this.pt=this.chain ? .16 : this.profile.recovery;
    }
    if(before==='recovery'&&this.phase==='rest'){
-    this.pt=this.chain ? 0 : this.pattern==='pool' ? .65 : .36;
+    this.tune();
+    this.pt=this.chain ? 0 : this.pattern==='pool' ? .48 : .26;
    }
   }
   drawGround(ctx){

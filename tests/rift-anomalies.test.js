@@ -64,3 +64,37 @@ test('D2: orbit cannot force an endless jump and dash loop',()=>{
  }
  assert.ok(l.turn>10);assert.ok(peak<=5,peak);
 });
+test('D2: forecast bends both ways, stops at walls, and discards abrupt reversals',()=>{
+ for(const sign of [-1,1]){
+  const {G,l,p}=pilot(0);
+  for(let i=0;i<35;i++){
+   p.x=100*Math.sin(i*.05);p.y=sign*100*(1-Math.cos(i*.05));
+   l.observe(p,1/30);
+  }
+  const a=l.forecast(p);
+  assert.ok(sign*(a.y-p.y)>30&&a.x<p.x);
+  assert.ok(Math.hypot(a.x-p.x,a.y-p.y)<=126);
+  G.World.isFree=(x,y)=>Math.abs(y-p.y)<28;
+  assert.ok(Math.abs(l.forecast(p).y-p.y)<28);
+  p.y-=5*sign;l.observe(p,1/30);
+  assert.equal(l.bend,0);assert.ok(l.trackTime<.04);
+ }
+});
+test('D2: a threshold during a warned combo preserves impact, cancels follow-up and opens core',()=>{
+ const {l,p,until}=pilot(290);
+ l.hp=800;l.turn=1;until(()=>l.phase==='windup');
+ assert.ok(l.chain);const target={...l.target};
+ l.hp=450;p.y=200;until(()=>l.phase==='recovery');
+ assert.deepEqual({...l.target},target);
+ assert.equal(l.stage,1);assert.equal(l.chain,false);assert.ok(l.exposed&&l.pt>=.8);
+ until(()=>l.stage===2);assert.ok(l.phase==='rest'&&l.pt>.3);
+});
+test('D2: position is locked when acid is announced and reversing escapes the spread',()=>{
+ const {l,p,until}=pilot(180);
+ l.hp=450;l.stage=2;l.tune();l.sincePool=3;
+ for(let i=0;i<20;i++){p.y=-95+i*5;l.observe(p,1/30);}
+ l.prepare(p);assert.equal(l.pattern,'pool');
+ const marks=l.zones.map(z=>[z.x,z.y]);assert.ok(marks.length>=2&&marks.length<=3);
+ while(l.phase!=='recovery'){p.y-=5;l.update(1/30,p);}
+ assert.deepEqual(l.acid.map(z=>[z.x,z.y]),marks);assert.equal(p.hits,0);
+});
