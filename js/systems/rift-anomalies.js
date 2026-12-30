@@ -69,7 +69,7 @@ G.RiftAnomalies=(()=>{
    if(this.dead)return;
    this.pt-=dt;
    if(this.phase==='rest'){
-    const dx=player.x-this.x,dy=player.y-this.y,d=Math.hypot(dx,dy);const direct=()=>{for(let n=8;n<d;n+=8)if(G.World.projectileBlock?.(this.x+dx*n/d,this.y+dy*n/d,2))return false;return true;};if(d>160||!direct()){const route=G.Path?.dirFor(this,player)||[dx/d,dy/d];this.x+=route[0]*this.profile.speed*(1-this.slow)*dt;this.y+=route[1]*this.profile.speed*(1-this.slow)*dt;G.World.collide(this);this.action='Walk';}else this.action='Idle';
+    const dx=player.x-this.x,dy=player.y-this.y,d=Math.hypot(dx,dy);const direct=()=>{for(let n=8;n<d;n+=8)if(G.World.projectileBlock?.(this.x+dx*n/d,this.y+dy*n/d,2))return false;return true;};if(d>(this.approachRange??160)||!direct()){const route=G.Path?.dirFor(this,player)||[dx/d,dy/d];this.x+=route[0]*this.profile.speed*(1-this.slow)*dt;this.y+=route[1]*this.profile.speed*(1-this.slow)*dt;G.World.collide(this);this.action='Walk';}else this.action='Idle';
     if(this.pt<=0)this.prepare(player);return;
    }
    if(this.phase==='windup'){if(this.pt<=0)this.execute();return;}
@@ -107,13 +107,157 @@ G.RiftAnomalies=(()=>{
    const angles=window.BIO_CATALOGO.angles;let dir=0,best=99;angles.forEach((angle,i)=>{const d=Math.abs(Math.atan2(Math.sin(angle-this.angle),Math.cos(angle-this.angle)));if(d<best){best=d;dir=i;}});
    const size=this.profile.visualSize,scale=size/mode,im=image(a.path);ctx.save();ctx.globalAlpha=this.dead?Math.max(0,this.fade/1.8):1;
    ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(this.x,this.y,this.r,10,0,0,Math.PI*2);ctx.fill();
-   if(this.pattern==='pool'&&this.phase==='attack'&&this.attackElapsed<.65){const k=this.attackElapsed/.65,x=this.start.x+(this.target.x-this.start.x)*k,y=this.start.y+(this.target.y-this.start.y)*k-Math.sin(Math.PI*k)*60;ctx.fillStyle=this.profile.color;ctx.beginPath();ctx.ellipse(x,y,9,6,-this.angle,0,Math.PI*2);ctx.fill();}
+   if(this.pattern==='pool'&&this.phase==='attack'&&this.attackElapsed<this.attackDuration){const k=this.attackElapsed/this.attackDuration,x=this.start.x+(this.target.x-this.start.x)*k,y=this.start.y+(this.target.y-this.start.y)*k-Math.sin(Math.PI*k)*60;ctx.fillStyle=this.profile.color;ctx.beginPath();ctx.ellipse(x,y,9,6,-this.angle,0,Math.PI*2);ctx.fill();}
    const paintBody=surface=>{if(im.complete&&im.naturalWidth)surface.drawImage(im,frame*mode,dir*mode,mode,mode,this.x-a.bodyAnchor.x*scale,this.y-a.bodyAnchor.y*scale,size,size);};
       if(!G.CombatStyle?.paint(ctx,this,paintBody,size))paintBody(ctx);
    if(a.fx){const fx=image(a.fx),n=a.fxFrameWidth;if(fx.complete&&fx.naturalWidth)ctx.drawImage(fx,frame*n,dir*n,n,n,this.x-a.fxAnchor.x*scale,this.y-a.fxAnchor.y*scale,n*scale,n*scale);}
    ctx.restore();
   }
  }
- function create({tier,geometry,anomalyId,mapNumber=2}){const base=catalog.find(p=>p.id===anomalyId)||catalog.find(p=>p.tier===tier);if(!base)throw Error('Unknown biological anomaly');const profile={...base,hp:Math.round(base.hp*Math.min(2.5,1+.10*Math.max(0,mapNumber-2)))};return new Biological(profile,geometry);}
+ // D2 alone owns its residual acid. Never keep the attack animation alive for a puddle.
+ class GlassLarva extends Biological {
+  constructor(profile,geometry){
+   super(profile,geometry);
+   this.stage=0;
+   this.approachRange=76;
+   this.acid=[];
+   this.chain=false;
+   this.idleTime=0;
+   this.turn=0;
+   this.sincePool=0;
+   this.pt=.65;
+   this.tune();
+  }
+  tune(){
+   const s=this.stage;
+   this.profile.speed=[102,122,144][s];
+   this.profile.windup=[.95,.82,.72][s];
+   this.profile.recovery=[.55,.48,.42][s];
+  }
+  get exposed(){return this.phase==='recovery'&&!this.chain;}
+  get cue(){return this.exposed?'Núcleo abierto':['Acecho','Mutación','Frenesí'][this.stage];}
+  hurt(amount,...args){
+   // A bonus must never turn a companion's nonlethal hit into a kill.
+   const bonus=this.exposed?Math.min(amount*1.5,Math.max(0,this.hp-1-amount)):0;
+   super.hurt(amount+bonus,...args);
+  }
+  die(){this.acid.length=0;super.die();}
+  clearRun(angle,length){
+   for(let n=6;n<length;n+=6)
+    if(!G.World.isFree(this.x+Math.cos(angle)*n,this.y+Math.sin(angle)*n,this.r))return false;
+   return G.World.isFree(this.x+Math.cos(angle)*length,this.y+Math.sin(angle)*length,this.r);
+  }
+  prepare(p){
+   const dx=p.x-this.x,dy=p.y-this.y,d=Math.hypot(dx,dy);
+   const angle=Math.atan2(dy,dx),length=Math.min(248,Math.max(108,d+60));
+   const lane=this.clearRun(angle,length);
+   const follow=this.chain;
+   this.chain=false;
+   // Commit once. Lead a moving target briefly, never steer during a warning.
+   const lead=this.stage*.21;
+   const aim={x:p.x+(p.svx||0)*lead,y:p.y+(p.svy||0)*lead};
+   if(!G.World.isFree(aim.x,aim.y,this.r))Object.assign(aim,{x:p.x,y:p.y});
+   let move;
+   if(follow)move=this.pattern==='jump'||!lane||d>188?'jump':'dash';
+   // Break a jump/charge loop when the operator circles at constant range.
+   else if(this.sincePool>=3&&d<248)move='pool';
+   else if(d>210||!lane)move=this.pattern==='jump'&&d<235?'pool':'jump';
+   else if(this.idleTime>1.25&&this.pattern!=='dash')move='dash';
+   else if(d<120)move=this.pattern==='dash'?(this.turn%3===0?'jump':'pool'):'dash';
+   else move=this.pattern==='pool'?'jump':this.pattern==='jump'?'dash':'pool';
+   this.sincePool=move==='pool'?0:this.sincePool+1;
+   this.turn++;
+   this.attackIndex=this.profile.patterns.indexOf(move)-1;
+   super.prepare(move==='dash'?p:aim);
+   if(move==='dash'){
+    this.target={x:this.x+Math.cos(angle)*length,y:this.y+Math.sin(angle)*length};
+    this.zones[0].b=this.target;
+   }else{
+    // A blocked landing should not waste an entire turn jumping in place.
+    const ux=Math.cos(this.angle),uy=Math.sin(this.angle);
+    if(this.target.x===this.x&&this.target.y===this.y){
+     for(let n=Math.min(d,240);n>20;n-=12){
+      const x=this.x+ux*n,y=this.y+uy*n;
+      if(G.World.isFree(x,y,this.r)){this.target={x,y};break;}
+     }
+    }
+    const z=this.zones[0];
+    z.x=this.target.x;z.y=this.target.y;
+    if(move==='pool'){
+     z.r=48;z.delay=.42;z.life=2.6;
+     for(let i=0;i<this.stage;i++){
+      const lateral=ux*(p.svy||0)-uy*(p.svx||0);
+      const side=(Math.sign(lateral)||(this.turn%2?1:-1))*(i===0?1:-1);
+      const x=z.x-uy*84*side,y=z.y+ux*84*side;
+      if(G.World.isFree(x,y,32))this.zones.push({...z,x,y,r:32});
+     }
+    }
+   }
+   this.chain=!follow&&this.stage>0&&(
+    (move==='jump'&&this.turn%2===0)||(this.stage===2&&move==='pool'));
+  }
+  execute(){
+   super.execute();
+   this.pt=this.attackDuration=this.pattern==='pool' ? .42 : this.pattern==='jump' ? .46 : .36;
+  }
+  update(dt,p){
+   if(!(dt>0&&Number.isFinite(dt))||this.dead)return super.update(dt,p);
+   this.idleTime=Math.hypot(p.x-this.lastX,p.y-this.lastY)<dt*8?this.idleTime+dt:0;
+   this.lastX=p.x;this.lastY=p.y;
+   for(let i=this.acid.length-1;i>=0;i--){
+    const z=this.acid[i];
+    z.life-=dt;
+    if(z.life<=0)this.acid.splice(i,1);
+    else if(contains(z,p))p.hurt(this.dmg);
+   }
+   const before=this.phase;
+   if(before==='rest'){
+    const stage=this.hp*100<=this.maxHp*35?2:this.hp*100<=this.maxHp*70?1:0;
+    if(stage>this.stage){this.stage=stage;this.tune();}
+    this.angle=Math.atan2(p.y-this.y,p.x-this.x);
+   }
+   const splash=before==='attack'&&this.pattern==='pool'?this.zones:null;
+   super.update(dt,p);
+   if(this.dead)return;
+   if(before==='attack'&&this.phase==='recovery'){
+    if(splash){
+     this.acid.push(...splash);
+     while(this.acid.length>3)this.acid.shift();
+    }
+    this.pt=this.chain ? .12 : this.profile.recovery;
+   }
+   if(before==='recovery'&&this.phase==='rest'){
+    this.pt=this.chain ? 0 : this.pattern==='pool' ? .65 : .36;
+   }
+  }
+  drawGround(ctx){
+   if(this.dead)return;
+   ctx.save();
+   for(const z of this.acid){
+    ctx.globalAlpha=Math.min(1,z.life*4);
+    ctx.fillStyle='#78cc4777';ctx.strokeStyle='#cefc83';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#daffad';
+    for(let i=0;i<5;i++){
+     const a=i*2.4,r=z.r*(.25+i*.12);
+     ctx.fillRect(z.x+Math.cos(a)*r,z.y+Math.sin(a)*r,4,4);
+    }
+   }
+   ctx.restore();
+   super.drawGround(ctx);
+   if(this.phase!=='windup')return;
+   ctx.save();
+   ctx.lineWidth=3;ctx.strokeStyle='#ffe2a5';
+   const k=G.Settings?.get('calm')?1:1-Math.max(0,this.pt)/this.profile.windup;
+   for(const z of this.zones){
+    ctx.beginPath();
+    if(z.type==='line'){ctx.moveTo(z.a.x,z.a.y);ctx.lineTo(z.a.x+(z.b.x-z.a.x)*k,z.a.y+(z.b.y-z.a.y)*k);}
+    else ctx.arc(z.x,z.y,z.r-5,-Math.PI/2,2*Math.PI*k-Math.PI/2);
+    ctx.stroke();
+   }
+   ctx.restore();
+  }
+ }
+ function create({tier,geometry,anomalyId,mapNumber=2}){const base=catalog.find(p=>p.id===anomalyId)||catalog.find(p=>p.tier===tier);if(!base)throw Error('Unknown biological anomaly');const profile={...base,hp:Math.round(base.hp*Math.min(2.5,1+.10*Math.max(0,mapNumber-2)))};return base.id==="larva"?new GlassLarva(profile,geometry):new Biological(profile,geometry);}
  return{catalog,create,preload,ready,loading,retryFailed,contains};
 })();
